@@ -66081,6 +66081,12 @@ function snEnsureStyles_() {
   .sn-icgrid button:hover{border-color:#4f46e5;background:#eef2ff}
   .sn-icgrid svg{width:30px;height:30px}
   .sn-icgrid span{font-size:10px;color:#475569;line-height:1.15;text-align:center}
+  .sn-lggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .sn-lgt{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0}
+  .sn-lgt .im{height:96px;border:1px solid #e2e8f0;border-radius:10px;background:#e2e8f0;padding:10px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .sn-lgt .im:hover{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(99,102,241,.2)}.sn-lgt .im img{max-width:100%;max-height:100%;object-fit:contain}
+  .sn-lgt .nm{font-size:11.5px;font-weight:700;color:#334155;text-align:center}.sn-lgt input.sn-in{font-size:11.5px;padding:4px 6px;text-align:center}
+  .sn-lgt .x{position:absolute;top:5px;right:5px;width:22px;height:22px;border:0;border-radius:6px;background:rgba(255,255,255,.9);color:#64748b;font-size:12px;cursor:pointer;line-height:1}.sn-lgt .x:hover{background:#fee2e2;color:#dc2626}
   .sn-ia-btn{background:linear-gradient(120deg,#6d28d9,#db2777);color:#fff;border-color:#a21caf}
   .sn-ia-btn:hover{background:linear-gradient(120deg,#5b21b6,#be185d)}
   .sn-opt{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#334155;cursor:pointer;user-select:none}
@@ -66209,7 +66215,7 @@ function snRenderEditor_() {
         <button onclick="snAdd_('line')">➖ Línea</button>
         <button onclick="snAdd_('arrow')">➡️ Flecha</button>
         <button onclick="document.getElementById('sn-file').click()">🖼️ Imagen</button>
-        <button onclick="snAdd_('logo')">📍 Logo</button>
+        <button onclick="snLogoPicker_()">📍 Logo</button>
         <button onclick="snAdd_('qr')">▦ Código QR</button>
         <button onclick="snIconPicker_(n=>snAdd_('icon',n))">⭐ Ícono</button>
         <input type="file" id="sn-file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="display:none" onchange="snUpload_(this)">
@@ -66598,9 +66604,59 @@ window.snMarcaOpen_ = function () {
       <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
         ${['logo', 'logoIcono'].map(k => `<div style="text-align:center"><img id="sn-mk-${k}" src="${snSrc_('$' + k)}" style="height:70px;max-width:110px;object-fit:contain;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:4px"><div><button class="sn-btn sm" style="margin-top:4px" onclick="snMarcaImg_('${k}')">${k === 'logo' ? 'Cambiar logo' : 'Cambiar ícono'}</button></div></div>`).join('')}
       </div>
+      <div style="font-size:10.5px;font-weight:800;color:#64748b;margin:14px 0 6px">Logos oficiales</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:#64748b"><button class="sn-btn sm" onclick="snLogoPicker_()">📍 Administrar logos oficiales</button><span>${(m.logos || []).length} guardado${(m.logos || []).length === 1 ? '' : 's'} · son los que aparecen al oprimir «Logo» en el editor.</span></div>
     </div>
     <div class="ft"><button class="sn-btn" onclick="document.getElementById('sn-modal').remove()">Cancelar</button><button class="sn-btn ok" id="sn-mk-save" onclick="snMarcaSave_()">💾 Guardar y aplicar a todas</button></div></div>`;
   document.body.appendChild(el);
+};
+/* logos oficiales: lista en marca.logos = [{n, src}], además del logo y el ícono principales del kit. El botón «Logo» del editor abre este selector; aquí mismo se agregan, renombran y quitan (se guarda al momento). */
+window.snLogoPicker_ = function () {
+  const old = document.getElementById('sn-modal-lg'); if (old) old.remove();
+  const el = document.createElement('div'); el.className = 'sn-modal sn'; el.id = 'sn-modal-lg'; el.style.zIndex = 10001;
+  el.innerHTML = `<div class="pn" style="max-width:760px"><div class="hd">📍 Logos oficiales <button class="sn-btn sm" onclick="document.getElementById('sn-modal-lg').remove()">✕</button></div>
+    <div class="bd"><div style="font-size:12px;color:#64748b;margin-bottom:12px">${SN.view === 'editor' ? '<b>Haz clic en un logo para insertarlo en la señal.</b> ' : ''}Puedes agregar más logos oficiales, cambiarles el nombre o quitarlos. Conviene subirlos en PNG o SVG sin fondo.</div><div id="sn-lg-grid" class="sn-lggrid"></div></div>
+    <div class="ft"><span id="sn-lg-est" style="flex:1;font-size:11.5px;color:#64748b;align-self:center"></span><button class="sn-btn ok" id="sn-lg-add" onclick="snLogoAdd_()">＋ Agregar logo oficial</button></div></div>`;
+  document.body.appendChild(el); snLogoGrid_();
+};
+function snLogoGrid_() {
+  const g = document.getElementById('sn-lg-grid'); if (!g) return; const m = snM_(), L = m.logos || [], ed = SN.view === 'editor', tt = ed ? 'Insertar en la señal' : 'Abre una señal para insertarlo';
+  const fijos = [[-1, '$logo', 'Logo principal (kit)'], [-2, '$logoIcono', 'Ícono (kit)']].filter(f => m[f[1].slice(1)]);
+  g.innerHTML = fijos.map(([i, k, t]) => `<div class="sn-lgt"><button type="button" class="im" title="${tt}" onclick="snLogoIns_(${i})"><img src="${snEsc_(snSrc_(k))}" alt=""></button><div class="nm">${t}</div></div>`).join('')
+    + L.map((l, i) => `<div class="sn-lgt"><button type="button" class="im" title="${tt}" onclick="snLogoIns_(${i})"><img src="${snEsc_(snSrc_(l.src))}" alt=""></button><input class="sn-in" value="${snEsc_(l.n || '')}" placeholder="Nombre del logo" maxlength="60" onchange="snLogoName_(${i},this.value)"><button type="button" class="x" title="Quitar de los logos oficiales" onclick="snLogoDel_(${i})">✕</button></div>`).join('')
+    + (fijos.length || L.length ? '' : '<div style="color:#94a3b8;font-size:12px">Aún no hay logos. Usa «＋ Agregar logo oficial».</div>');
+}
+async function snLogoSave_(logos, msg) {
+  const est = document.getElementById('sn-lg-est'); if (est) est.textContent = '⏳ Guardando…';
+  try { const m = Object.assign({}, snM_(), { logos }); await snApi_('/senal/marca', { marca: m }); SN.data.marca = m; if (SN._mk) SN._mk.logos = logos; if (est) est.textContent = msg || 'Guardado.'; }
+  catch (e) { if (est) est.textContent = ''; alert('No se pudo guardar: ' + e.message); }
+  snLogoGrid_();
+}
+window.snLogoAdd_ = function () {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'image/png,image/svg+xml,image/webp,image/jpeg';
+  inp.onchange = async () => {
+    const F = [...(inp.files || [])]; if (!F.length) return; const est = document.getElementById('sn-lg-est'), b = document.getElementById('sn-lg-add'), logos = (snM_().logos || []).slice(); let ok = 0; if (b) b.disabled = true;
+    for (const f of F) {
+      if (f.size > 12 * 1024 * 1024) { alert(f.name + ' pesa más de 12 MB.'); continue; }
+      if (est) est.textContent = '⏳ Subiendo ' + f.name + '…';
+      try { const data = await new Promise((si, no) => { const r = new FileReader(); r.onload = () => si(r.result); r.onerror = no; r.readAsDataURL(f); }); const j = await snApi_('/senal/upload', { data, name: f.name }); if (!j || !j.path) throw new Error((j && j.error) || 'sin respuesta'); logos.push({ n: f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').slice(0, 60), src: j.path }); ok++; }
+      catch (e) { alert('No se pudo subir ' + f.name + ': ' + e.message); }
+    }
+    if (b) b.disabled = false; if (ok) await snLogoSave_(logos, ok === 1 ? 'Logo agregado.' : ok + ' logos agregados.'); else if (est) est.textContent = '';
+  };
+  inp.click();
+};
+window.snLogoName_ = function (i, v) { const logos = (snM_().logos || []).map(l => Object.assign({}, l)); if (!logos[i]) return; logos[i].n = String(v || '').trim().slice(0, 60); snLogoSave_(logos, 'Nombre guardado.'); };
+window.snLogoDel_ = function (i) { const logos = (snM_().logos || []).slice(), l = logos[i]; if (!l || !confirm('¿Quitar «' + (l.n || 'este logo') + '» de los logos oficiales? Las señales que ya lo usan no cambian.')) return; logos.splice(i, 1); snLogoSave_(logos, 'Logo quitado.'); };
+window.snLogoIns_ = async function (i) {
+  if (SN.view !== 'editor' || !SN.canvas) return; const m = snM_(), src = i === -1 ? '$logo' : i === -2 ? '$logoIcono' : ((m.logos || [])[i] || {}).src; if (!src) return;
+  const md = document.getElementById('sn-modal-lg'); if (md) md.remove();
+  try {
+    const img = await snLoadImg_(snSrc_(src)); if (!img || !img.width) throw new Error('la imagen no cargó');
+    const d = SN.cur, kk = Math.max(0.25, Math.min(3, snK_(d))), r = img.height / img.width; let w = Math.min(3 * kk, d.w - 0.5), h = w * r; if (h > 1.8 * kk) { h = 1.8 * kk; w = h / r; }
+    const o = await snToFabric_({ t: 'image', x: (d.w - w) / 2, y: (d.h - h) / 2, w, h, src, nat: [img.width, img.height] });
+    SN.canvas.add(o); SN.canvas.setActiveObject(o); SN.canvas.renderAll(); SN.dirty = true; snPushUndo_(); snProps_();
+  } catch (e) { alert('No se pudo insertar el logo: ' + e.message); }
 };
 window.snMarcaImg_ = function (k) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png,image/svg+xml,image/webp,image/jpeg';
