@@ -65847,9 +65847,19 @@ async function snEnsureLibs_() {
   if (!document.getElementById('sn-gfonts')) {
     const l = document.createElement('link'); l.id = 'sn-gfonts'; l.rel = 'stylesheet';
     l.href = 'https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&family=Poppins:ital,wght@0,400;0,700;1,400;1,700&family=Lato:ital,wght@0,400;0,700;1,400;1,700&family=Kanit:ital,wght@0,400;0,700;1,400;1,700&family=Didact+Gothic&family=Questrial&family=Anton&display=swap';
-    document.head.appendChild(l);
+    /* hay que esperar a que la hoja de fuentes termine de bajar: antes de eso no existen las tipografías y document.fonts.load() regresa de inmediato sin cargar nada (el texto se medía con la fuente de reserva y quedaba encimado, con el cursor fuera de lugar) */
+    await new Promise(r => { const t = setTimeout(r, 8000); l.onload = l.onerror = () => { clearTimeout(t); r(); }; document.head.appendChild(l); });
   }
-  try { await Promise.race([Promise.all(Object.keys(SN_FONTS).flatMap(f => [document.fonts.load(`16px "${f}"`), document.fonts.load(`bold 16px "${f}"`)])), new Promise(r => setTimeout(r, 6000))]); } catch (_) {}
+  const muestra = 'AaÁáÉéÍíÑñÓóÚúÜü0123456789 ¿?¡!';
+  try { await Promise.race([Promise.all(Object.keys(SN_FONTS).flatMap(f => ['', 'bold ', 'italic ', 'italic bold '].map(v => document.fonts.load(`${v}16px "${f}"`, muestra).catch(() => null)))), new Promise(r => setTimeout(r, 8000))]); } catch (_) {}
+  snFontsRefit_();
+  if (!window._snFontsEv && document.fonts && document.fonts.addEventListener) { window._snFontsEv = true; let t = 0; document.fonts.addEventListener('loadingdone', () => { clearTimeout(t); t = setTimeout(snFontsRefit_, 60); }); }
+}
+/* cuando llega una tipografía se descartan las medidas guardadas por Fabric y se vuelven a medir los textos del lienzo (sin marcar la señal como modificada) */
+function snFontsRefit_() {
+  try { if (typeof fabric === 'undefined') return; fabric.util.clearFabricFontCache(); const c = window.SN && SN.canvas; if (!c) return;
+    const ve = o => { if (!o) return; if (o._objects) o._objects.forEach(ve); if (o.type === 'textbox' || o.type === 'i-text' || o.type === 'text') { if (o._clearCache) o._clearCache(); o.dirty = true; o.initDimensions(); o.setCoords(); } };
+    c.getObjects().forEach(ve); c.requestRenderAll(); } catch (e) { console.warn('[señalética] no se pudo reajustar el texto:', e.message); }
 }
 async function snApi_(path, body) {
   const r = await fetch(`${BACKEND}${path}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
