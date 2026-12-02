@@ -66042,6 +66042,10 @@ function snEnsureStyles_() {
   .sn-tools .h{font-size:10px;font-weight:900;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;margin:8px 8px 4px}
   .sn-stage{background:#e2e8f0;border-radius:12px;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:20px}
   .sn-stage .canvas-container{box-shadow:0 10px 30px rgba(15,23,42,.18)}
+  .sn-stw{position:relative;min-width:0;min-height:0;background:#e2e8f0;border-radius:12px;overflow:hidden}
+  .sn-stw .sn-stage{position:absolute;left:20px;top:20px;right:0;bottom:0;border-radius:0}
+  .sn-rh,.sn-rv{position:absolute;display:block;background:#f8fafc}.sn-rh{left:20px;top:0;width:calc(100% - 20px);height:20px;border-bottom:1px solid #cbd5e1}.sn-rv{left:0;top:20px;width:20px;height:calc(100% - 20px);border-right:1px solid #cbd5e1}
+  .sn-rc{position:absolute;left:0;top:0;width:20px;height:20px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#f1f5f9;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font:800 8.5px system-ui,sans-serif;color:#475569;cursor:pointer;user-select:none}.sn-rc:hover{background:#e0e7ff;color:#4338ca}
   .sn-props .h{font-size:10px;font-weight:900;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;margin:10px 0 5px}
   .sn-props label{display:block;font-size:10.5px;font-weight:800;color:#64748b;margin:6px 0 3px}
   .sn-in{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font-size:12.5px;font-family:inherit}
@@ -66214,7 +66218,7 @@ function snRenderEditor_() {
         <button onclick="snIaOpen_()">✨ Crear con IA</button>
         <button onclick="snMarcaOpen_()">🎨 Kit de marca</button>
       </div>
-      <div class="sn-stage" id="sn-stage"><canvas id="sn-canvas"></canvas></div>
+      <div class="sn-stw" id="sn-stw"><canvas class="sn-rh" id="sn-rh"></canvas><canvas class="sn-rv" id="sn-rv"></canvas><div class="sn-rc" id="sn-rc" onclick="snReglaUni_()" title="Unidad de la regla: clic para cambiar entre centímetros y pulgadas"></div><div class="sn-stage" id="sn-stage"><canvas id="sn-canvas"></canvas></div></div>
       <div class="sn-props" id="sn-props"></div>
     </div>`;
   const cv = new fabric.Canvas('sn-canvas', { preserveObjectStacking: true, backgroundColor: '#fff', selection: true });
@@ -66227,7 +66231,58 @@ function snRenderEditor_() {
   cv.on('object:modified', () => { SN.dirty = true; snPushUndo_(); snProps_(); });
   cv.on('text:changed', () => { SN.dirty = true; });
   cv.on('text:editing:exited', () => { snPushUndo_(); });
+  /* guías de alineación al arrastrar y reglas */
+  SN.guias = []; cv.on('object:moving', snGuiasMov_); cv.on('mouse:up', () => { if (SN.guias && SN.guias.length) { SN.guias = []; cv.requestRenderAll(); } });
+  cv.on('after:render', e => { snGuiasPinta_(e && e.ctx); snReglas_(); });
+  let rq = 0; const reg = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; snReglas_(); }); };
+  stage.addEventListener('scroll', reg); stage.addEventListener('mousemove', e => { SN.rm = { x: e.clientX, y: e.clientY }; reg(); }); stage.addEventListener('mouseleave', () => { SN.rm = null; reg(); });
+  if (!window._snReglaRz) { window._snReglaRz = true; window.addEventListener('resize', () => snReglas_()); }
   document.removeEventListener('keydown', snKeys_); document.addEventListener('keydown', snKeys_);
+}
+/* guías inteligentes: al arrastrar, los bordes y el centro del objeto se comparan con los bordes y centros de los demás objetos y de la hoja; si coinciden (a menos de 6 px de pantalla) el objeto se ajusta y se dibuja una línea punteada. Con Alt presionado no se ajusta. */
+function snGuiasMov_(ev) {
+  const cv = SN.canvas, o = ev && ev.target, d = SN.cur; if (!cv || !o || !d) return; SN.guias = []; if (ev.e && ev.e.altKey) return;
+  const W = d.w * SN_PX, H = d.h * SN_PX, tol = 6 / (SN.zoom || 1); o.setCoords(); let b = o.getBoundingRect(true, true);
+  const otros = cv.getObjects().filter(x => x !== o && !x.group && x.visible !== false).map(x => x.getBoundingRect(true, true));
+  const CX = [{ v: 0, a: 0, b: H, pg: 1 }, { v: W / 2, a: 0, b: H, pg: 2 }, { v: W, a: 0, b: H, pg: 1 }], CY = [{ v: 0, a: 0, b: W, pg: 1 }, { v: H / 2, a: 0, b: W, pg: 2 }, { v: H, a: 0, b: W, pg: 1 }];
+  otros.forEach(r => { [r.left, r.left + r.width / 2, r.left + r.width].forEach((v, k) => CX.push({ v, a: r.top, b: r.top + r.height, c: k === 1 })); [r.top, r.top + r.height / 2, r.top + r.height].forEach((v, k) => CY.push({ v, a: r.left, b: r.left + r.width, c: k === 1 })); });
+  const mejor = (P, C) => { let m = null; P.forEach(p => C.forEach(c => { const dd = c.v - p; if (Math.abs(dd) <= tol && (!m || Math.abs(dd) < Math.abs(m))) m = dd; })); return m; };
+  const dx = mejor([b.left, b.left + b.width / 2, b.left + b.width], CX), dy = mejor([b.top, b.top + b.height / 2, b.top + b.height], CY);
+  if (dx != null || dy != null) { o.set({ left: o.left + (dx || 0), top: o.top + (dy || 0) }); o.setCoords(); b = { left: b.left + (dx || 0), top: b.top + (dy || 0), width: b.width, height: b.height }; }
+  const G = [], eps = 0.6;
+  if (dx != null) [b.left, b.left + b.width / 2, b.left + b.width].forEach(p => CX.forEach(c => { if (Math.abs(c.v - p) <= eps) G.push({ x: c.v, a: c.pg ? 0 : Math.min(c.a, b.top), b: c.pg ? H : Math.max(c.b, b.top + b.height), pg: c.pg }); }));
+  if (dy != null) [b.top, b.top + b.height / 2, b.top + b.height].forEach(p => CY.forEach(c => { if (Math.abs(c.v - p) <= eps) G.push({ y: c.v, a: c.pg ? 0 : Math.min(c.a, b.left), b: c.pg ? W : Math.max(c.b, b.left + b.width), pg: c.pg }); }));
+  SN.guias = G;
+}
+function snGuiasPinta_(ctx) {
+  const cv = SN.canvas, G = SN.guias; if (!cv || !ctx || !G || !G.length || ctx !== cv.contextContainer) return; const v = cv.viewportTransform, z = SN.zoom || 1;
+  ctx.save(); ctx.transform(v[0], v[1], v[2], v[3], v[4], v[5]); ctx.lineWidth = 1.2 / z; ctx.setLineDash([5 / z, 4 / z]);
+  G.forEach(g => { ctx.strokeStyle = g.pg === 2 ? '#7c3aed' : '#ec4899'; ctx.beginPath(); if (g.x != null) { ctx.moveTo(g.x, g.a); ctx.lineTo(g.x, g.b); } else { ctx.moveTo(g.a, g.y); ctx.lineTo(g.b, g.y); } ctx.stroke(); });
+  ctx.restore();
+}
+/* reglas superior e izquierda (cm o pulgadas): el cero es la esquina de la hoja; marcan la posición del cursor y la extensión del objeto seleccionado */
+window.snReglaUni_ = function () { SN.rU = SN.rU === 'in' ? 'cm' : 'in'; try { localStorage.setItem('sn_ru', SN.rU); } catch (_) { } snReglas_(); };
+function snReglas_() {
+  const cv = SN.canvas, d = SN.cur, rh = document.getElementById('sn-rh'), rv = document.getElementById('sn-rv'), rc = document.getElementById('sn-rc'); if (!cv || !d || !rh || !rv || !cv.wrapperEl) return;
+  if (!SN.rU) { try { SN.rU = localStorage.getItem('sn_ru') === 'in' ? 'in' : 'cm'; } catch (_) { SN.rU = 'cm'; } } if (rc && rc.textContent !== SN.rU) rc.textContent = SN.rU;
+  const cc = cv.wrapperEl.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, cm = SN.rU !== 'in', z = SN.zoom || 1, ppu = z * SN_PX / (cm ? 2.54 : 1), G = 20; let sel = null;
+  try { const o = cv.getActiveObject(); if (o) sel = o.getBoundingRect(true, true); } catch (_) { }
+  const sub = cm ? (ppu >= 40 ? 10 : ppu >= 14 ? 2 : 1) : (ppu >= 96 ? 8 : ppu >= 48 ? 4 : ppu >= 24 ? 2 : 1), paso = ppu / sub, etq = ppu >= 22 ? 1 : ppu >= 9 ? (cm ? 5 : 2) : 10;
+  [[rh, 0], [rv, 1]].forEach(([el, ver]) => {
+    const r = el.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (!w || !h) return; if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { el.width = Math.round(w * dpr); el.height = Math.round(h * dpr); }
+    const x = el.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); x.fillStyle = '#eef2f7'; x.fillRect(0, 0, w, h);
+    const o0 = ver ? cc.top - r.top : cc.left - r.left, L = ver ? h : w, tot = (ver ? d.h : d.w) * SN_PX * z;
+    x.fillStyle = '#fff'; if (ver) x.fillRect(0, o0, G, tot); else x.fillRect(o0, 0, tot, G);
+    if (sel) { const a = o0 + (ver ? sel.top : sel.left) * z, t = (ver ? sel.height : sel.width) * z; x.fillStyle = 'rgba(236,72,153,.25)'; if (ver) x.fillRect(0, a, G, t); else x.fillRect(a, 0, t, G); }
+    x.strokeStyle = '#94a3b8'; x.fillStyle = '#475569'; x.font = '9px system-ui,sans-serif'; x.lineWidth = 1; x.beginPath();
+    for (let k = Math.floor(-o0 / paso); k <= Math.ceil((L - o0) / paso); k++) {
+      const p = Math.round(o0 + k * paso) + .5, m = ((k % sub) + sub) % sub, ent = m === 0, med = sub % 2 === 0 && m === sub / 2, len = ent ? 10 : med ? 6 : 3;
+      if (ver) { x.moveTo(G - len, p); x.lineTo(G, p); } else { x.moveTo(p, G - len); x.lineTo(p, G); }
+      if (ent && (k / sub) % etq === 0) { const tx = String(k / sub); if (ver) { x.save(); x.translate(9, p - 2); x.rotate(-Math.PI / 2); x.fillText(tx, 0, 0); x.restore(); } else x.fillText(tx, p + 2, 9); }
+    }
+    x.stroke();
+    if (SN.rm) { const p = Math.round(ver ? SN.rm.y - r.top : SN.rm.x - r.left) + .5; x.strokeStyle = '#ec4899'; x.beginPath(); if (ver) { x.moveTo(0, p); x.lineTo(G, p); } else { x.moveTo(p, 0); x.lineTo(p, G); } x.stroke(); }
+  });
 }
 function snApplyZoom_() {
   const cv = SN.canvas, d = SN.cur; if (!cv) return;
@@ -66332,7 +66387,7 @@ function snProps_() {
   const box = document.getElementById('sn-props'); if (!box || !SN.canvas) return;
   const o = SN.canvas.getActiveObject();
   if (!o) {
-    box.innerHTML = `<div class="h">Señal</div><div style="font-size:12px;color:#64748b;line-height:1.6">Tamaño: <b>${SN.cur.w} × ${SN.cur.h} in</b> (${(SN.cur.w * 2.54).toFixed(1)} × ${(SN.cur.h * 2.54).toFixed(1)} cm)<br>Selecciona un elemento para editarlo. Doble clic en un texto para escribir.<br><br><b>Atajos:</b> Supr = borrar · Ctrl+D = duplicar · Ctrl+Z / Ctrl+Y · flechas = mover (Shift ×10) · Ctrl+S = guardar.</div>`;
+    box.innerHTML = `<div class="h">Señal</div><div style="font-size:12px;color:#64748b;line-height:1.6">Tamaño: <b>${SN.cur.w} × ${SN.cur.h} in</b> (${(SN.cur.w * 2.54).toFixed(1)} × ${(SN.cur.h * 2.54).toFixed(1)} cm)<br>Selecciona un elemento para editarlo. Doble clic en un texto para escribir.<br><br><b>Atajos:</b> Supr = borrar · Ctrl+D = duplicar · Ctrl+Z / Ctrl+Y · flechas = mover (Shift ×10) · Ctrl+S = guardar.<br><br><b>Alineación:</b> al arrastrar aparecen líneas punteadas cuando un borde o el centro coincide con otro elemento (rosa) o con el centro de la hoja (morado), y el objeto se ajusta solo; con Alt se mueve libre. La regla marca el cursor y el ancho/alto del elemento; clic en su esquina cambia cm ↔ in.</div>`;
     return;
   }
   const multi = o.type === 'activeSelection';
