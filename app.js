@@ -65954,7 +65954,7 @@ async function snToFabric_(e) {
   return o;
 }
 async function snBuild_(canvas, d) {
-  canvas.clear(); canvas.backgroundColor = '#ffffff';
+  canvas.clear(); canvas.backgroundColor = snColor_(d.bg) || '#ffffff';
   for (const e of d.els) { try { const o = await snToFabric_(e); if (o) canvas.add(o); } catch (err) { console.warn('[senal] elemento', e.t, err.message); } }
   canvas.renderAll();
 }
@@ -66196,7 +66196,7 @@ function snRenderEditor_() {
     <div class="sn-top">
       <button class="sn-btn sm" onclick="snVolver_()">← Galería</button>
       <input class="sn-in" style="max-width:280px;font-weight:800" value="${snEsc_(d.nombre)}" oninput="SN.cur.nombre=this.value;SN.dirty=true">
-      <span class="sn-szlbl" title="Formato de la hoja">📐 ${snEsc_(snSizeLbl_(d))}</span>
+      <button class="sn-szlbl" style="border:1px solid #cbd5e1;cursor:pointer;font-family:inherit" title="Cambiar tamaño, orientación y fondo de la hoja" onclick="snHojaOpen_()">📐 ${snEsc_(snSizeLbl_(d))} ✏️</button>
       <input class="sn-in" style="max-width:170px" list="sn-dl-cat" value="${snEsc_(d.cat || '')}" oninput="SN.cur.cat=this.value;SN.dirty=true" placeholder="Categoría"><datalist id="sn-dl-cat">${cats.map(c => `<option value="${snEsc_(c)}">`).join('')}</datalist>
       <div style="flex:1"></div>
       <button class="sn-btn sm" title="Deshacer (Ctrl+Z)" onclick="snUndo_()">↶</button><button class="sn-btn sm" title="Rehacer (Ctrl+Y)" onclick="snRedo_()">↷</button>
@@ -66290,6 +66290,50 @@ function snReglas_() {
     if (SN.rm) { const p = Math.round(ver ? SN.rm.y - r.top : SN.rm.x - r.left) + .5; x.strokeStyle = '#ec4899'; x.beginPath(); if (ver) { x.moveTo(0, p); x.lineTo(G, p); } else { x.moveTo(p, 0); x.lineTo(p, G); } x.stroke(); }
   });
 }
+/* Hoja: cambiar tamaño / orientación / fondo de una señal ya creada */
+window.snSetBg_ = function (v) {
+  const d = SN.cur, cv = SN.canvas; if (!d || !cv) return;
+  if (!v || String(v).toUpperCase() === '#FFFFFF') delete d.bg; else d.bg = v;
+  cv.backgroundColor = snColor_(d.bg) || '#ffffff'; cv.requestRenderAll(); SN.dirty = true; if (!cv.getActiveObject()) snProps_();
+};
+function snEscalaEls_(els, k, ox, oy) {
+  const r1 = v => Math.round(v * 10) / 10;
+  return els.map(e => {
+    e = JSON.parse(JSON.stringify(e));
+    if (e.t === 'line') { e.x1 = e.x1 * k + ox; e.x2 = e.x2 * k + ox; e.y1 = e.y1 * k + oy; e.y2 = e.y2 * k + oy; if (e.sw) e.sw = e.sw * k; return e; }
+    e.x = e.x * k + ox; e.y = e.y * k + oy; e.w *= k; e.h *= k;
+    if (e.r) e.r *= k;
+    if (e.sw && e.t !== 'icon') e.sw = e.sw * k;
+    if (Array.isArray(e.pts)) e.pts = e.pts.map(p => [p[0] * k, p[1] * k]);
+    if (Array.isArray(e.pad)) e.pad = e.pad.map(v => v * k);
+    (e.paras || []).forEach(p => (p.runs || []).forEach(r => { if (r.size) r.size = Math.max(1, r1(r.size * k)); }));
+    return e;
+  });
+}
+window.snHojaOpen_ = function () {
+  const d = SN.cur; if (!d || !SN.canvas) return;
+  const f = SN_SIZES.find(z => z.k === d.fmt) || SN_SIZES.find(z => (Math.abs(z.w - d.w) < .02 && Math.abs(z.h - d.h) < .02) || (Math.abs(z.w - d.h) < .02 && Math.abs(z.h - d.w) < .02));
+  SN._sz = { fmt: f ? f.k : 'custom', ori: d.w > d.h ? 'h' : 'v', cw: +(d.w * 2.54).toFixed(1), ch: +(d.h * 2.54).toFixed(1), cu: 'cm' };
+  SN._hj = { aj: true };
+  const old = document.getElementById('sn-modal-hj'); if (old) old.remove();
+  const el = document.createElement('div'); el.className = 'sn-modal sn'; el.id = 'sn-modal-hj';
+  const draw = () => { const n = snSizeDims_(SN._sz); el.innerHTML = `<div class="pn" style="max-width:760px"><div class="hd">📐 Tamaño de la hoja <button class="sn-btn sm" onclick="document.getElementById('sn-modal-hj').remove()">✕</button></div>
+    <div class="bd"><div style="font-size:12px;color:#64748b;margin-bottom:10px">Actual: <b>${snEsc_(snSizeLbl_(d))}</b> → nuevo: <b>${n.w} × ${n.h} in</b> (${(n.w * 2.54).toFixed(1)} × ${(n.h * 2.54).toFixed(1)} cm)</div>${snSizePicker_(SN._sz, draw)}
+      <div style="margin-top:12px"><span class="sn-opt" onclick="SN._hj.aj=!SN._hj.aj;this.querySelector('.sn-ck').classList.toggle('on',SN._hj.aj);this.querySelector('.sn-ck').textContent=SN._hj.aj?'✓':''"><span class="sn-ck ${SN._hj.aj ? 'on' : ''}">${SN._hj.aj ? '✓' : ''}</span>Ajustar el contenido al nuevo tamaño (se agranda o reduce en proporción y se centra)</span></div>
+      <div style="font-size:11.5px;color:#94a3b8;margin-top:6px">Si lo desmarcas, los elementos conservan su tamaño y posición; lo que quede fuera de la hoja no se imprime.</div></div>
+    <div class="ft"><button class="sn-btn" onclick="document.getElementById('sn-modal-hj').remove()">Cancelar</button><button class="sn-btn ok" onclick="snHojaAplicar_()">Aplicar</button></div></div>`; };
+  draw(); document.body.appendChild(el);
+};
+window.snHojaAplicar_ = function () {
+  const d = SN.cur, cv = SN.canvas; if (!d || !cv) return;
+  document.querySelectorAll('#sn-modal-hj input[type=number]').forEach(i => i.dispatchEvent(new Event('change')));
+  const n = snSizeDims_(SN._sz), m = document.getElementById('sn-modal-hj'); if (m) m.remove();
+  if (Math.abs(n.w - d.w) < .005 && Math.abs(n.h - d.h) < .005) { d.fmt = n.fmt; return; }
+  cv.discardActiveObject(); let els = snSceneFromCanvas_();
+  if (SN._hj && SN._hj.aj) { const k = Math.min(n.w / d.w, n.h / d.h); els = snEscalaEls_(els, k, (n.w - d.w * k) / 2, (n.h - d.h * k) / 2); }
+  d.els = els; d.w = n.w; d.h = n.h; d.fmt = n.fmt;
+  cv.dispose(); SN.canvas = null; SN.dirty = true; snRenderEditor_();
+};
 function snApplyZoom_() {
   const cv = SN.canvas, d = SN.cur; if (!cv) return;
   cv.setZoom(SN.zoom); cv.setWidth(d.w * SN_PX * SN.zoom); cv.setHeight(d.h * SN_PX * SN.zoom); cv.renderAll();
@@ -66393,7 +66437,7 @@ function snProps_() {
   const box = document.getElementById('sn-props'); if (!box || !SN.canvas) return;
   const o = SN.canvas.getActiveObject();
   if (!o) {
-    box.innerHTML = `<div class="h">Señal</div><div style="font-size:12px;color:#64748b;line-height:1.6">Tamaño: <b>${SN.cur.w} × ${SN.cur.h} in</b> (${(SN.cur.w * 2.54).toFixed(1)} × ${(SN.cur.h * 2.54).toFixed(1)} cm)<br>Selecciona un elemento para editarlo. Doble clic en un texto para escribir.<br><br><b>Atajos:</b> Supr = borrar · Ctrl+D = duplicar · Ctrl+Z / Ctrl+Y · flechas = mover (Shift ×10) · Ctrl+S = guardar.<br><br><b>Alineación:</b> al arrastrar aparecen líneas punteadas cuando un borde o el centro coincide con otro elemento (rosa) o con el centro de la hoja (morado), y el objeto se ajusta solo; con Alt se mueve libre. La regla marca el cursor y el ancho/alto del elemento; clic en su esquina cambia cm ↔ in.</div>`;
+    box.innerHTML = `<div class="h">Señal</div><div style="font-size:12px;color:#64748b;line-height:1.6">Tamaño: <b>${SN.cur.w} × ${SN.cur.h} in</b> (${(SN.cur.w * 2.54).toFixed(1)} × ${(SN.cur.h * 2.54).toFixed(1)} cm)<br><button class="sn-btn sm" style="margin:6px 0 10px" onclick="snHojaOpen_()">📐 Cambiar tamaño de la hoja</button><div style="font-weight:800;color:#475569">Fondo de la hoja</div>${snPalette_(SN.cur.bg || '#FFFFFF', 'snSetBg_')}<br>Selecciona un elemento para editarlo. Doble clic en un texto para escribir.<br><br><b>Atajos:</b> Supr = borrar · Ctrl+D = duplicar · Ctrl+Z / Ctrl+Y · flechas = mover (Shift ×10) · Ctrl+S = guardar.<br><br><b>Alineación:</b> al arrastrar aparecen líneas punteadas cuando un borde o el centro coincide con otro elemento (rosa) o con el centro de la hoja (morado), y el objeto se ajusta solo; con Alt se mueve libre. La regla marca el cursor y el ancho/alto del elemento; clic en su esquina cambia cm ↔ in.</div>`;
     return;
   }
   const multi = o.type === 'activeSelection';
