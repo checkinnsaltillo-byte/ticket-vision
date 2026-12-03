@@ -65913,6 +65913,7 @@ async function snToFabric_(e) {
     if (e.t === 'rect') o = new fabric.Rect({ ...common, width: e.w * P, height: e.h * P, rx: (e.r || 0) * P, ry: (e.r || 0) * P, fill, stroke, strokeWidth: sw });
     else if (e.t === 'ellipse') o = new fabric.Ellipse({ ...common, rx: e.w * P / 2, ry: e.h * P / 2, fill, stroke, strokeWidth: sw });
     else o = new fabric.Polygon(e.pts.map(([a, b]) => ({ x: a * P, y: b * P })), { ...common, fill, stroke, strokeWidth: sw });
+    if (fill === 'transparent' && stroke) o.perPixelTargetFind = true; /* marco sin relleno: solo se toma del borde, para poder arrastrar una selección por dentro */
   } else if (e.t === 'line') {
     o = new fabric.Line([e.x1 * P, e.y1 * P, e.x2 * P, e.y2 * P], { stroke: snColor_(e.stroke) || '#000', strokeWidth: e.sw || 1, opacity: e.opacity == null ? 1 : e.opacity, strokeUniform: true });
   } else if (e.t === 'qr') {
@@ -66228,7 +66229,7 @@ function snRenderEditor_() {
       <div class="sn-stw" id="sn-stw"><canvas class="sn-rh" id="sn-rh"></canvas><canvas class="sn-rv" id="sn-rv"></canvas><div class="sn-rc" id="sn-rc" onclick="snReglaUni_()" title="Unidad de la regla: clic para cambiar entre centímetros y pulgadas"></div><div class="sn-stage" id="sn-stage"><canvas id="sn-canvas"></canvas></div></div>
       <div class="sn-props" id="sn-props"></div>
     </div>`;
-  const cv = new fabric.Canvas('sn-canvas', { preserveObjectStacking: true, backgroundColor: '#fff', selection: true });
+  const cv = new fabric.Canvas('sn-canvas', { preserveObjectStacking: true, backgroundColor: '#fff', selection: true, targetFindTolerance: 8 });
   SN.canvas = cv;
   const stage = document.getElementById('sn-stage');
   SN.zoom = snZoomFit_();
@@ -66243,6 +66244,29 @@ function snRenderEditor_() {
   cv.on('after:render', e => { snGuiasPinta_(e && e.ctx); snReglas_(); });
   let rq = 0; const reg = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; snReglas_(); }); };
   stage.addEventListener('scroll', reg); stage.addEventListener('mousemove', e => { SN.rm = { x: e.clientX, y: e.clientY }; reg(); }); stage.addEventListener('mouseleave', () => { SN.rm = null; reg(); });
+  /* selección por arrastre que empieza fuera de la hoja (zona gris): rectángulo propio; al soltar selecciona lo que toque */
+  stage.addEventListener('mousedown', e => {
+    if (e.button !== 0 || !SN.canvas || (cv.wrapperEl && cv.wrapperEl.contains(e.target))) return;
+    const sr = stage.getBoundingClientRect(); if (e.clientX > sr.left + stage.clientWidth || e.clientY > sr.top + stage.clientHeight) return; /* barras de desplazamiento */
+    e.preventDefault(); const x0 = e.clientX, y0 = e.clientY; let bx = null;
+    const mv = ev => {
+      if (!bx) { if (Math.abs(ev.clientX - x0) < 4 && Math.abs(ev.clientY - y0) < 4) return; bx = document.createElement('div'); bx.style.cssText = 'position:fixed;z-index:9000;border:1px solid #4f46e5;background:rgba(79,70,229,.12);pointer-events:none'; document.body.appendChild(bx); }
+      bx.style.left = Math.min(x0, ev.clientX) + 'px'; bx.style.top = Math.min(y0, ev.clientY) + 'px'; bx.style.width = Math.abs(ev.clientX - x0) + 'px'; bx.style.height = Math.abs(ev.clientY - y0) + 'px';
+    };
+    const up = ev => {
+      document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up);
+      if (!SN.canvas || SN.canvas !== cv) { if (bx) bx.remove(); return; }
+      if (!bx) { cv.discardActiveObject(); cv.requestRenderAll(); snProps_(); return; }
+      bx.remove();
+      const r = cv.upperCanvasEl.getBoundingClientRect(), z = SN.zoom || 1;
+      const L = (Math.min(x0, ev.clientX) - r.left) / z, T = (Math.min(y0, ev.clientY) - r.top) / z, R = (Math.max(x0, ev.clientX) - r.left) / z, B = (Math.max(y0, ev.clientY) - r.top) / z;
+      cv.discardActiveObject();
+      const hit = cv.getObjects().filter(o => { if (o.snGuide || o.selectable === false || o.visible === false) return false; const b = o.getBoundingRect(true, true); return b.left < R && b.left + b.width > L && b.top < B && b.top + b.height > T; });
+      if (hit.length === 1) cv.setActiveObject(hit[0]); else if (hit.length > 1) cv.setActiveObject(new fabric.ActiveSelection(hit, { canvas: cv }));
+      cv.requestRenderAll(); snProps_();
+    };
+    document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+  });
   if (!window._snReglaRz) { window._snReglaRz = true; window.addEventListener('resize', () => snReglas_()); }
   document.removeEventListener('keydown', snKeys_); document.addEventListener('keydown', snKeys_);
 }
@@ -66439,7 +66463,7 @@ function snProps_() {
   const box = document.getElementById('sn-props'); if (!box || !SN.canvas) return;
   const o = SN.canvas.getActiveObject();
   if (!o) {
-    box.innerHTML = `<div class="h">Señal</div><div style="font-size:12px;color:#64748b;line-height:1.6">Tamaño: <b>${SN.cur.w} × ${SN.cur.h} in</b> (${(SN.cur.w * 2.54).toFixed(1)} × ${(SN.cur.h * 2.54).toFixed(1)} cm)<br><button class="sn-btn sm" style="margin:6px 0 10px" onclick="snHojaOpen_()">📐 Cambiar tamaño de la hoja</button><div style="font-weight:800;color:#475569">Fondo de la hoja</div>${snPalette_(SN.cur.bg || '#FFFFFF', 'snSetBg_')}<br>Selecciona un elemento para editarlo. Doble clic en un texto para escribir.<br><br><b>Atajos:</b> Supr = borrar · Ctrl+D = duplicar · Ctrl+Z / Ctrl+Y · flechas = mover (Shift ×10) · Ctrl+S = guardar.<br><br><b>Alineación:</b> al arrastrar aparecen líneas punteadas cuando un borde o el centro coincide con otro elemento (rosa) o con el centro de la hoja (morado), y el objeto se ajusta solo; con Alt se mueve libre. La regla marca el cursor y el ancho/alto del elemento; clic en su esquina cambia cm ↔ in.</div>`;
+    box.innerHTML = `<div class="h">Señal</div><div style="font-size:12px;color:#64748b;line-height:1.6">Tamaño: <b>${SN.cur.w} × ${SN.cur.h} in</b> (${(SN.cur.w * 2.54).toFixed(1)} × ${(SN.cur.h * 2.54).toFixed(1)} cm)<br><button class="sn-btn sm" style="margin:6px 0 10px" onclick="snHojaOpen_()">📐 Cambiar tamaño de la hoja</button><div style="font-weight:800;color:#475569">Fondo de la hoja</div>${snPalette_(SN.cur.bg || '#FFFFFF', 'snSetBg_')}<br>Selecciona un elemento para editarlo. Doble clic en un texto para escribir.<br><br><b>Atajos:</b> Supr = borrar · Ctrl+D = duplicar · Ctrl+Z / Ctrl+Y · flechas = mover (Shift ×10) · Ctrl+S = guardar.<br><br><b>Seleccionar varios:</b> mantén oprimido el botón y arrastra un recuadro desde un espacio vacío (dentro o fuera de la hoja); o Shift + clic para sumar elementos.<br><br><b>Alineación:</b> al arrastrar aparecen líneas punteadas cuando un borde o el centro coincide con otro elemento (rosa) o con el centro de la hoja (morado), y el objeto se ajusta solo; con Alt se mueve libre. La regla marca el cursor y el ancho/alto del elemento; clic en su esquina cambia cm ↔ in.</div>`;
     return;
   }
   const multi = o.type === 'activeSelection';
