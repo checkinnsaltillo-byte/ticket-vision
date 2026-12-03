@@ -66200,7 +66200,8 @@ function snRenderEditor_() {
       <input class="sn-in" style="max-width:170px" list="sn-dl-cat" value="${snEsc_(d.cat || '')}" oninput="SN.cur.cat=this.value;SN.dirty=true" placeholder="Categoría"><datalist id="sn-dl-cat">${cats.map(c => `<option value="${snEsc_(c)}">`).join('')}</datalist>
       <div style="flex:1"></div>
       <button class="sn-btn sm" title="Deshacer (Ctrl+Z)" onclick="snUndo_()">↶</button><button class="sn-btn sm" title="Rehacer (Ctrl+Y)" onclick="snRedo_()">↷</button>
-      <button class="sn-btn sm" onclick="snZoom_(-0.1)">－</button><span id="sn-zoom" style="font-size:12px;font-weight:800;min-width:42px;text-align:center"></span><button class="sn-btn sm" onclick="snZoom_(0.1)">＋</button>
+      <button class="sn-btn sm" onclick="snZoom_(-0.1)">－</button><span id="sn-zoom" style="font-size:12px;font-weight:800;min-width:42px;text-align:center;cursor:pointer" title="Clic: ajustar la hoja a la pantalla" onclick="snZoom_(0)"></span><button class="sn-btn sm" onclick="snZoom_(0.1)">＋</button>
+      <button class="sn-btn sm" title="Ver la hoja completa en pantalla" onclick="snZoom_(0)">⛶ Ajustar</button>
       <button class="sn-btn" onclick="snDuplicarDiseno_()">📄 Duplicar</button>
       ${d.id ? '<button class="sn-btn" onclick="snEliminarDiseno_()">🗑️</button>' : ''}
       <button class="sn-btn" onclick="snExportCur_()">⬇️ Exportar</button>
@@ -66230,7 +66231,7 @@ function snRenderEditor_() {
   const cv = new fabric.Canvas('sn-canvas', { preserveObjectStacking: true, backgroundColor: '#fff', selection: true });
   SN.canvas = cv;
   const stage = document.getElementById('sn-stage');
-  SN.zoom = Math.max(0.3, Math.min(1.6, (stage.clientHeight - 40) / (d.h * SN_PX), (stage.clientWidth - 40) / (d.w * SN_PX)));
+  SN.zoom = snZoomFit_();
   snApplyZoom_();
   snBuild_(cv, d).then(() => { snPushUndo_(true); snProps_(); });
   cv.on('selection:created', snProps_); cv.on('selection:updated', snProps_); cv.on('selection:cleared', snProps_);
@@ -66339,7 +66340,8 @@ function snApplyZoom_() {
   cv.setZoom(SN.zoom); cv.setWidth(d.w * SN_PX * SN.zoom); cv.setHeight(d.h * SN_PX * SN.zoom); cv.renderAll();
   const z = document.getElementById('sn-zoom'); if (z) z.textContent = Math.round(SN.zoom * 100) + '%';
 }
-window.snZoom_ = dz => { SN.zoom = Math.max(0.25, Math.min(3, SN.zoom + dz)); snApplyZoom_(); };
+function snZoomFit_() { const st = document.getElementById('sn-stage'), d = SN.cur; if (!st || !d) return 1; return Math.max(0.05, Math.min(16, (st.clientHeight - 40) / (d.h * SN_PX), (st.clientWidth - 40) / (d.w * SN_PX))); }
+window.snZoom_ = dz => { SN.zoom = dz === 0 ? snZoomFit_() : Math.max(0.05, Math.min(16, SN.zoom * (1 + dz))); snApplyZoom_(); };
 window.snVolver_ = function () {
   if (SN.dirty && !confirm('Hay cambios sin guardar. ¿Salir sin guardar?')) return;
   document.removeEventListener('keydown', snKeys_);
