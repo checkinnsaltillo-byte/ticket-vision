@@ -52649,6 +52649,7 @@ function _botcRenderMain(phone) {
   `;
   if (window.__botcProgGuardado && BOTC_STATE.progAbierto === String(phone)) { const g = window.__botcProgGuardado, c = main.querySelector('.wa-comp'); if (c) { c.parentNode.insertBefore(g, c); const b = g.querySelector('.bp-cuerpo'); if (b) b.scrollTop = +g.dataset.top || 0; } document.querySelector('#botc-main .wa-prog')?.classList.add('on'); }
   window.__botcProgGuardado = null;
+  if (window._BSIM && typeof bsimPinta_ === 'function') bsimPinta_(); // la caja de respuesta simulada sigue visible tras repintar
   if (BOTC_STATE.progAbierto === String(phone)) setTimeout(() => { if (!document.getElementById('botc-prog-pop')) botcProgToggle_(); }, 0); // el panel de programados sigue abierto tras repintar
   // Scroll: si hay anchors pendientes (desde Notificaciones → Ir a chat),
   // ir al primer mensaje relevante en lugar de al final del chat.
@@ -75328,10 +75329,72 @@ function bkLibMenu_(ev, tipo, i) {
   const msg = tipo === 'wa' ? ((BOTC_STATE.messages || [])[i] || {}) : null, mt = String((msg && msg.meta && msg.meta.media_type) || ''), hasImg = !!(msg && msg.meta && msg.meta.media_url && /image/.test(mt)), hasAud = !!(msg && msg.meta && msg.meta.media_url && /audio/.test(mt));
   const sep = '<div style="height:1px;background:#f3f4f6;margin:4px 0"></div>';
   m.innerHTML = (tipo === 'wa' ? `${hasImg ? `<button type="button" onclick="_botcAnalizarImagen_(${i})">🔍 Analizar imagen</button>` : ''}<button type="button" onclick="_botcChevComprobante_(${i})">💳 Registrar como pago</button>${sep}${hasAud ? `<button type="button" onclick="_botcTranscribir_(${i})">🎙 Transcribir de nuevo</button>${sep}` : ''}
-    <button type="button" onclick="_botcChevSel_(${i})">☑ Seleccionar varios</button><button type="button" onclick="_botcChevCopiar_(${i})">📋 Copiar</button><button type="button" onclick="_botcChevReenviar_(${i})">📤 Reenviar</button>${sep}` : '') + `<button type="button" onclick="bkLibAbrir_('${tipo}',${i})">📚 Enviar a biblioteca</button>`;
+    <button type="button" onclick="_botcChevSel_(${i})">☑ Seleccionar varios</button><button type="button" onclick="_botcChevCopiar_(${i})">📋 Copiar</button><button type="button" onclick="_botcChevReenviar_(${i})">📤 Reenviar</button>${sep}` : '') + `<button type="button" onclick="bsimIr_('${tipo}',${i})">🤖 Simular respuesta IA</button><button type="button" onclick="bkLibAbrir_('${tipo}',${i})">📚 Enviar a biblioteca</button>`;
   document.body.appendChild(m); const r = ev.currentTarget.getBoundingClientRect();
   m.style.top = Math.min(r.bottom + 4, innerHeight - 60) + 'px'; m.style.left = Math.max(8, Math.min(r.right - 200, innerWidth - 210)) + 'px';
   setTimeout(() => document.addEventListener('click', function f() { m.remove(); document.removeEventListener('click', f); }), 0);
+}
+// ═══ 🤖 Simular respuesta IA sobre un mensaje (⌄ del mensaje): caja arriba de la barra de escritura, con evaluación y retroalimentación ═══
+function bsimCss_() { if (document.getElementById('bsim-css')) return; const st = document.createElement('style'); st.id = 'bsim-css';
+  st.textContent = `#bsim-box{border-top:1px solid #ddd6fe;background:#faf5ff;padding:10px 16px;max-height:46vh;overflow:auto;font-size:13px;color:#111827}
+  #bsim-box .hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}#bsim-box .hd b{font-size:12px;color:#5b21b6;letter-spacing:.03em;flex:1}
+  #bsim-box .x{all:unset;cursor:pointer;font-size:18px;color:#7c3aed;line-height:1;padding:0 4px}
+  #bsim-box .q{font-size:12px;color:#6b7280;border-left:3px solid #c4b5fd;padding:2px 8px;margin-bottom:8px;white-space:pre-wrap;max-height:60px;overflow:auto}
+  #bsim-box .rs{display:flex;gap:8px;align-items:flex-start}#bsim-box .av{flex:none;width:30px;height:30px;border-radius:50%;background:#ede9fe;display:flex;align-items:center;justify-content:center;font-size:17px}
+  #bsim-box .tx{flex:1;min-width:0;white-space:pre-wrap;line-height:1.45}#bsim-box .mt{font-size:11.5px;color:#6b7280;margin-top:6px}
+  #bsim-box .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  #bsim-box .bt button{all:unset;cursor:pointer;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;border:1px solid #d1d5db;background:#fff}
+  #bsim-box .bt button.ok{background:#16a34a;border-color:#16a34a;color:#fff}#bsim-box .bt button.no{background:#fff;border-color:#dc2626;color:#b91c1c}#bsim-box .bt button.pr{background:#7c3aed;border-color:#7c3aed;color:#fff}
+  #bsim-box textarea{width:100%;box-sizing:border-box;border:1px solid #c4b5fd;border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;resize:vertical;background:#fff;margin-top:6px}
+  #bsim-box label{display:block;font-size:11.5px;font-weight:700;color:#5b21b6;margin-top:8px}`;
+  document.head.appendChild(st); }
+function bsimIr_(tipo, i) {
+  const old = document.getElementById('bklib-menu'); if (old) old.remove();
+  const conv = tipo === 'wa' ? String(BOTC_STATE.selectedPhone || '') : String((BOTC_STATE.libHilo || {}).conv || BOTC_STATE.selectedPhone || '');
+  const M = bkLibMsgs_(tipo); let fin = Math.min(i, M.length - 1); while (fin >= 0 && M[fin].rol !== 'huesped') fin--; // si el mensaje elegido no es del huésped, se toma el último del huésped anterior
+  if (!conv || fin < 0) return alert('Elige un mensaje del huésped (o uno posterior a un mensaje del huésped).');
+  const mensajes = M.slice(Math.max(0, fin - 14), fin + 1).filter(m => String(m.texto || '').trim()); // el mensaje y hasta 14 anteriores como contexto
+  window._BSIM = { tipo, conv, mensajes, nombre: tipo === 'wa' ? ((BOTC_STATE.state || {}).name || '') : (BOTC_STATE.libHilo || {}).nombre || '', est: 'cargando', r: null, fb: '', ideal: '', com: '' };
+  bsimPinta_(); bsimCorrer_();
+}
+async function bsimCorrer_() {
+  const S = window._BSIM; if (!S) return; S.est = 'cargando'; S.fb = ''; bsimPinta_();
+  try { const r = await fetch(`${BACKEND}/bot/control/simular-mensaje`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conv: S.conv, mensajes: S.mensajes, nombre: S.nombre }) }).then(r => r.json());
+    if (window._BSIM !== S) return; if (!r.ok) throw new Error(r.error || 'Error'); S.r = r; S.est = 'listo';
+  } catch (e) { if (window._BSIM !== S) return; S.est = 'error'; S.err = e.message || String(e); }
+  bsimPinta_();
+}
+function bsimCerrar_() { window._BSIM = null; const b = document.getElementById('bsim-box'); if (b) b.remove(); }
+function bsimPinta_() {
+  const S = window._BSIM; let box = document.getElementById('bsim-box'); if (!S) { if (box) box.remove(); return; }
+  const conv = String(S.tipo === 'wa' ? (BOTC_STATE.selectedPhone || '') : ((BOTC_STATE.libHilo || {}).conv || BOTC_STATE.selectedPhone || '')); if (conv !== S.conv) { if (box) box.remove(); return; }
+  const main = document.getElementById('botc-main'); if (!main) return; bsimCss_();
+  if (!box || !main.contains(box)) { if (box) box.remove(); box = document.createElement('div'); box.id = 'bsim-box'; const comp = main.querySelector('.wa-comp'); if (comp) comp.parentNode.insertBefore(box, comp); else main.appendChild(box); }
+  const r = S.r || {}, e = _botcEsc, ult = S.mensajes[S.mensajes.length - 1] || {};
+  let cuerpo = '';
+  if (S.est === 'cargando') cuerpo = '<div class="rs"><div class="av">🤖</div><div class="tx" style="color:#6b7280">⏳ Generando la respuesta que daría la IA… (puede tardar unos segundos)</div></div>';
+  else if (S.est === 'error') cuerpo = `<div class="rs"><div class="av">🤖</div><div class="tx" style="color:#b91c1c">No se pudo simular: ${e(S.err || '')}</div></div><div class="bt"><button type="button" onclick="bsimCorrer_()">↻ Reintentar</button></div>`;
+  else {
+    const sinR = !String(r.respuesta || '').trim() || /SIN_RESPUESTA/i.test(r.respuesta), dec = r.decision || {};
+    const txt = !String(r.respuesta || '').trim() ? `<i style="color:#6b7280">La IA no respondería este mensaje${dec.motivo ? ' · ' + e(dec.motivo) : ''}${dec.msg ? '<br>Mensaje del sistema: ' + e(dec.msg) : ''}</i>` : sinR ? `<i style="color:#6b7280">La IA no tiene la respuesta: se quedaría callada y lo dejaría para atención manual.</i>` : e(r.respuesta);
+    cuerpo = `<div class="rs"><div class="av">🤖</div><div class="tx">${txt}</div></div>
+      <div class="mt">${[r.aloj ? '🏠 ' + e(r.aloj) : '', r.reserva ? 'Reserva ' + e(r.reserva) : 'sin reserva vinculada', r.fecha ? '🕐 ' + e(r.fecha) + ' ' + e(r.hora || '') : '', (r.herramientas || []).length ? '🛠 ' + e(r.herramientas.join(', ')) + ' (simulado, no se ejecutó)' : '', S.mensajes.length + ' mensaje(s) de contexto'].filter(Boolean).join(' · ')}</div>
+      ${S.fb === 'guardado' ? '<div class="mt" style="color:#166534;font-weight:700">✅ Evaluación guardada.' + (S.califG === 'mal' ? ' La IA la tomará en cuenta en situaciones parecidas; puedes simular de nuevo para comprobarlo.' : '') + '</div><div class="bt"><button type="button" onclick="bsimCorrer_()">↻ Simular de nuevo</button><button type="button" onclick="bsimCerrar_()">Cerrar</button></div>'
+      : S.fb === 'mal' ? `<label>¿Cómo sería una respuesta adecuada?</label><textarea id="bsim-ideal" rows="3" placeholder="Escribe la respuesta que debió dar" oninput="_BSIM.ideal=this.value">${e(S.ideal)}</textarea>
+        <label>¿Qué estuvo mal? (opcional)</label><textarea id="bsim-com" rows="2" placeholder="Ej. dato incorrecto, muy larga, tono frío, debió pedir la hora de llegada…" oninput="_BSIM.com=this.value">${e(S.com)}</textarea>
+        <div class="bt"><button type="button" class="pr" id="bsim-go" onclick="bsimGuardar_('mal')">Guardar retroalimentación</button><button type="button" onclick="_BSIM.fb='';bsimPinta_()">Cancelar</button></div>`
+      : `<div class="bt"><span style="font-size:12px;color:#6b7280">¿La respuesta es adecuada?</span><button type="button" class="ok" onclick="bsimGuardar_('bien')">👍 Adecuada</button><button type="button" class="no" onclick="_BSIM.fb='mal';bsimPinta_()">👎 No es adecuada</button><button type="button" onclick="bsimCorrer_()">↻ Simular de nuevo</button>${sinR ? '' : '<button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText(_BSIM.r.respuesta)">📋 Copiar</button>'}</div>`}`;
+  }
+  box.innerHTML = `<div class="hd"><b>🤖 RESPUESTA SIMULADA DE LA IA · no se envía al huésped</b><button type="button" class="x" title="Cerrar" onclick="bsimCerrar_()">×</button></div><div class="q">${e(String(r.userMsg || ult.texto || ''))}</div>${cuerpo}`;
+  if (S.fb === 'mal') { const t = document.getElementById('bsim-ideal'); if (t && document.activeElement !== t && !S.ideal) t.focus(); }
+}
+async function bsimGuardar_(calif) {
+  const S = window._BSIM; if (!S || !S.r) return; const ideal = String(S.ideal || '').trim(), com = String(S.com || '').trim();
+  if (calif === 'mal' && !ideal && !com) return alert('Escribe cómo sería una respuesta adecuada.');
+  const b = document.getElementById('bsim-go'); if (b) b.textContent = '⏳ Guardando…';
+  try { const r = await fetch(`${BACKEND}/bot/control/retro`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conv: S.conv, canal: S.r.canal || '', aloj: S.r.aloj || '', userMsg: S.r.userMsg || '', respuesta: S.r.respuesta || '', calif, ideal: calif === 'mal' ? ideal : '', comentario: calif === 'mal' ? com : '', usuario: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
+    if (!r.ok) throw new Error(r.error || 'Error'); S.fb = 'guardado'; S.califG = calif; bsimPinta_();
+  } catch (err) { alert('No se pudo guardar: ' + (err.message || err)); if (b) b.textContent = 'Guardar retroalimentación'; }
 }
 // Mensajes de la conversación abierta, normalizados {rol, texto, ts}.
 function bkLibMsgs_(tipo) {

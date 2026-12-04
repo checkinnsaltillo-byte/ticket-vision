@@ -18593,7 +18593,19 @@ async function _bcSinRespPrompt() { const cfg = await _bcCfg().catch(() => ({}))
 const _bcEsSinResp = t => String(t || "").includes(_BOT_SIN_RESP);
 // Cuando la respuesta va a quedar como BORRADOR (Supervisado) no se calla: se pide la mejor propuesta marcando lo que falte confirmar.
 const _BC_BORRADOR_PROMPT = `\n\nBORRADOR PARA EL EQUIPO (REGLA PRIORITARIA): tu respuesta NO se envía sola; una persona la revisa y decide. Por eso NUNCA respondas ${_BOT_SIN_RESP}: redacta la mejor respuesta posible con lo que tengas y, si falta un dato que no tienes (p. ej. un código de acceso, una fecha o un precio), déjalo señalado entre corchetes así: [CONFIRMAR: qué falta]. Mantén el idioma del huésped.`;
-async function _bcPromptCierre(esBorrador) { return esBorrador ? _BC_BORRADOR_PROMPT : await _bcSinRespPrompt(); }
+async function _bcPromptCierre(esBorrador) { return (esBorrador ? _BC_BORRADOR_PROMPT : await _bcSinRespPrompt()) + await _bcRetroPrompt(); }
+// ── 🤖 Retroalimentación de respuestas simuladas (Chats bot › ⌄ › Simular respuesta IA) ──
+// Cada evaluación queda en bot/retro.json. Las marcadas «no adecuada» con una respuesta ideal se le muestran al bot como ejemplos corregidos.
+const _RETRO_OBJ = "bot/retro.json"; let _retroCache = { at: 0, txt: "" };
+async function _bcRetroPrompt() {
+  if (Date.now() - _retroCache.at < 60000) return _retroCache.txt;
+  let txt = "";
+  try { const d = await _rhdGetJson(_RETRO_OBJ).catch(() => ({})), L = ((d && d.items) || []).filter(x => x.calif === "mal" && String(x.ideal || "").trim()).slice(-25);
+    if (L.length) txt = "\n\nCORRECCIONES DEL EQUIPO (ejemplos reales evaluados por un administrador; ante una situación parecida responde con el estilo y el contenido de la «respuesta adecuada», adaptando los datos al huésped y la reserva actuales; no copies datos específicos de otro huésped):\n"
+      + L.map((x, i) => `${i + 1}. Huésped: «${String(x.userMsg || "").slice(0, 300)}»\n   Respuesta NO adecuada: «${String(x.respuesta || "").slice(0, 300)}»\n   Respuesta adecuada: «${String(x.ideal || "").slice(0, 600)}»${x.comentario ? `\n   Por qué: ${String(x.comentario).slice(0, 300)}` : ""}`).join("\n");
+  } catch (_) {}
+  _retroCache = { at: Date.now(), txt }; return txt;
+}
 function _bcSinRespRegistrar(conv, canal, texto) { _bcLog({ tipo: "sin_respuesta", conv, canal, resultado: "el bot no tenía la respuesta: no contestó; espera atención manual", motivo: String(texto || "").slice(0, 160) });
   _bcMut(_BC.CONV, d => { const c = d[conv] = d[conv] || {}; Object.assign(c, { canal, at: new Date().toISOString(), estado: "nueva", asignado: "equipo", accion: "sin_respuesta", motivo: "El bot no tenía la respuesta: espera atención manual", ult: String(texto || "").slice(0, 200) }); }).catch(() => {}); }
 const _bcQ = {};
@@ -19343,6 +19355,54 @@ app.post("/bot/control/casos/borrar", async (req, res) => {
   try { const id = String((req.body || {}).id || ""); await _bcMut(_CASOS_OBJ, d => { d.items = (d.items || []).filter(x => x.id !== id); }); res.json({ ok: true }); }
   catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
+async function _casoSimular(c) {
+  const M = c.mensajes; let fin = M.length - 1; while (fin >= 0 && M[fin].rol !== "huesped") fin--;
+  let ini = fin; while (ini > 0 && M[ini - 1].rol === "huesped") ini--;
+  const userMsg = M.slice(ini, fin + 1).map(m => m.texto).join("\n"), history = M.slice(0, ini).map(m => ({ role: m.rol === "huesped" ? "user" : "assistant", body: m.texto })), real = M.slice(fin + 1).filter(m => m.rol !== "huesped");
+  const t = new Date(c.ahora), fecha = isNaN(t) ? _bcHoy() : t.toLocaleDateString("sv-SE", { timeZone: _BC_TZ });
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: _BC_TZ, hour12: false, weekday: "short", hour: "2-digit", minute: "2-digit" }).formatToParts(isNaN(t) ? new Date() : t), gp = k => (p.find(x => x.type === k) || {}).value;
+  const now = { dia: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(gp("weekday")), min: (Number(gp("hour")) % 24) * 60 + Number(gp("minute")), fecha };
+  const { arr, dep } = _bcFechas(c.booking), estancia = !!(arr && dep && arr <= fecha && fecha <= dep);
+  const g = await _bcGate({ texto: userMsg, canal: c.canal, conv: "caso", booking: c.booking, control: "bot", mensajes: M.slice(0, fin + 1).map(m => ({ role: m.rol === "huesped" ? "user" : "assistant", body: m.texto })), nombre: c.huesped, aloj: c.aloj, simular: { now, estanciaActiva: estancia } });
+  const context = c.booking ? _botBuildAlojamientoContext(c.alojRow, c.booking, c.allBookings) : "";
+  const hora = `${String(Math.floor(now.min / 60)).padStart(2, "0")}:${String(now.min % 60).padStart(2, "0")}`;
+  const system = BOT_SYSTEM_PROMPT_BASE + _botBuildPromptsBlock(await _botGetPrompts({ claves: g.detectados })) + `\n\nCONTEXTO TEMPORAL:\n- HOY es: ${fecha}, ${hora} h (America/Monterrey).\n- AÑO ACTUAL: ${fecha.slice(0, 4)}.` + context + g.prompt
+    + (c.canal !== "whatsapp" ? `\n\nCANAL: esta conversación es por la mensajería de ${c.canal === "booking" ? "BOOKING" : "AIRBNB"} (no WhatsApp). Responde dentro de este chat; no pidas que escriban por WhatsApp y no compartas teléfonos, correos ni enlaces externos.` : "")
+    + (c.perfil ? `\n\nPERFIL DEL HUÉSPED (guardado con el caso): ${JSON.stringify(c.perfil).slice(0, 1500)}` : "") + await _bcSinRespPrompt() + await _bcRetroPrompt();
+  const llm = await _botLlmLoop({ system, history, userMsg, tools: g.tools, ctx: { phone10: "caso", fromRaw: "", booking: c.booking || {}, alojRow: c.alojRow || {}, simular: true, simHuesped: true, msgTs: isNaN(t) ? Date.now() : t.getTime(), userMsg } });
+  return { ok: true, decision: Object.assign({}, g, { tools: g.tools.map(x => x.name) }), respuesta: String(llm.text || "").trim(), herramientas: (llm.toolsUsed || []).map(x => x.name), real, userMsg, fecha, hora };
+}
+// Simula la respuesta a un mensaje de una conversación abierta (sin guardar caso): el contexto son los mensajes previos que manda la pantalla.
+app.post("/bot/control/simular-mensaje", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try {
+    const b = req.body || {}, conv = String(b.conv || "").trim();
+    const M = (Array.isArray(b.mensajes) ? b.mensajes : []).slice(-30).map(m => ({ rol: _casoRol(m.rol || m.role || m.de), texto: String(m.texto || m.body || "").slice(0, 4000), ts: String(m.ts || m.timestamp || m.fecha || "") })).filter(m => m.texto.trim());
+    if (!conv || !M.some(m => m.rol === "huesped")) return res.status(400).json({ ok: false, error: "Se necesita al menos un mensaje del huésped" });
+    const ultH = [...M].reverse().find(m => m.rol === "huesped"), ahora = ultH.ts && !isNaN(new Date(ultH.ts)) ? ultH.ts : new Date().toISOString();
+    const ctx = await _casoContexto(conv, new Date(ahora).toLocaleDateString("sv-SE", { timeZone: _BC_TZ }));
+    const c = Object.assign({ conv, mensajes: M, ahora, huesped: (ctx.booking && ctx.booking.GuestName) || String(b.nombre || ""), aloj: ctx.alojRow ? `${ctx.alojRow.Propiedad || ""}${ctx.alojRow["# Departamento"] ? " #" + ctx.alojRow["# Departamento"] : ""}`.trim() : "" }, ctx);
+    const r = await _casoSimular(c);
+    res.json(Object.assign(r, { decision: { accion: r.decision.accion, motivo: r.decision.motivo, msg: r.decision.msg }, canal: c.canal, huesped: c.huesped, aloj: c.aloj, reserva: c.booking && c.booking.Id }));
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+app.get("/bot/control/retro", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try { const d = await _rhdGetJson(_RETRO_OBJ).catch(() => ({})); res.json({ ok: true, items: ((d && d.items) || []).slice().reverse() }); } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+app.post("/bot/control/retro", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try {
+    const b = req.body || {}, calif = b.calif === "bien" ? "bien" : "mal";
+    const it = { id: _bcId(), at: new Date().toISOString(), por: String(b.usuario || "").slice(0, 60), conv: String(b.conv || "").slice(0, 40), canal: String(b.canal || "").slice(0, 20), aloj: String(b.aloj || "").slice(0, 80),
+      userMsg: String(b.userMsg || "").slice(0, 2000), respuesta: String(b.respuesta || "").slice(0, 3000), calif, ideal: String(b.ideal || "").slice(0, 3000), comentario: String(b.comentario || "").slice(0, 1000) };
+    if (!it.userMsg.trim()) return res.status(400).json({ ok: false, error: "Falta el mensaje del huésped" });
+    if (calif === "mal" && !it.ideal.trim() && !it.comentario.trim()) return res.status(400).json({ ok: false, error: "Escribe cómo sería una respuesta adecuada" });
+    await _bcMut(_RETRO_OBJ, d => { d.items = (d.items || []).concat(it).slice(-1000); });
+    _retroCache.at = 0; _bcLog({ tipo: "config", seccion: "retro_simulacion", clave: it.id, usuario: it.por, despues: `${calif}: ${it.userMsg.slice(0, 80)}` });
+    res.json({ ok: true, id: it.id });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
 // Simula el caso con el bot de hoy: mismo prompt que un mensaje real (gate, fichas, guía del alojamiento, reserva, fecha y hora del caso),
 // con el historial previo del extracto. Las herramientas que guardan o avisan no se ejecutan.
 app.post("/bot/control/casos/simular", async (req, res) => {
@@ -19350,21 +19410,7 @@ app.post("/bot/control/casos/simular", async (req, res) => {
   try {
     const d = await _rhdGetJson(_CASOS_OBJ).catch(() => ({})), c = (d.items || []).find(x => x.id === String((req.body || {}).id || ""));
     if (!c) return res.status(404).json({ ok: false, error: "Caso no encontrado" });
-    const M = c.mensajes; let fin = M.length - 1; while (fin >= 0 && M[fin].rol !== "huesped") fin--;
-    let ini = fin; while (ini > 0 && M[ini - 1].rol === "huesped") ini--;
-    const userMsg = M.slice(ini, fin + 1).map(m => m.texto).join("\n"), history = M.slice(0, ini).map(m => ({ role: m.rol === "huesped" ? "user" : "assistant", body: m.texto })), real = M.slice(fin + 1).filter(m => m.rol !== "huesped");
-    const t = new Date(c.ahora), fecha = isNaN(t) ? _bcHoy() : t.toLocaleDateString("sv-SE", { timeZone: _BC_TZ });
-    const p = new Intl.DateTimeFormat("en-US", { timeZone: _BC_TZ, hour12: false, weekday: "short", hour: "2-digit", minute: "2-digit" }).formatToParts(isNaN(t) ? new Date() : t), gp = k => (p.find(x => x.type === k) || {}).value;
-    const now = { dia: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(gp("weekday")), min: (Number(gp("hour")) % 24) * 60 + Number(gp("minute")), fecha };
-    const { arr, dep } = _bcFechas(c.booking), estancia = !!(arr && dep && arr <= fecha && fecha <= dep);
-    const g = await _bcGate({ texto: userMsg, canal: c.canal, conv: "caso", booking: c.booking, control: "bot", mensajes: M.slice(0, fin + 1).map(m => ({ role: m.rol === "huesped" ? "user" : "assistant", body: m.texto })), nombre: c.huesped, aloj: c.aloj, simular: { now, estanciaActiva: estancia } });
-    const context = c.booking ? _botBuildAlojamientoContext(c.alojRow, c.booking, c.allBookings) : "";
-    const hora = `${String(Math.floor(now.min / 60)).padStart(2, "0")}:${String(now.min % 60).padStart(2, "0")}`;
-    const system = BOT_SYSTEM_PROMPT_BASE + _botBuildPromptsBlock(await _botGetPrompts({ claves: g.detectados })) + `\n\nCONTEXTO TEMPORAL:\n- HOY es: ${fecha}, ${hora} h (America/Monterrey).\n- AÑO ACTUAL: ${fecha.slice(0, 4)}.` + context + g.prompt
-      + (c.canal !== "whatsapp" ? `\n\nCANAL: esta conversación es por la mensajería de ${c.canal === "booking" ? "BOOKING" : "AIRBNB"} (no WhatsApp). Responde dentro de este chat; no pidas que escriban por WhatsApp y no compartas teléfonos, correos ni enlaces externos.` : "")
-      + (c.perfil ? `\n\nPERFIL DEL HUÉSPED (guardado con el caso): ${JSON.stringify(c.perfil).slice(0, 1500)}` : "") + await _bcSinRespPrompt();
-    const llm = await _botLlmLoop({ system, history, userMsg, tools: g.tools, ctx: { phone10: "caso", fromRaw: "", booking: c.booking || {}, alojRow: c.alojRow || {}, simular: true, simHuesped: true, msgTs: isNaN(t) ? Date.now() : t.getTime(), userMsg } });
-    res.json({ ok: true, decision: Object.assign({}, g, { tools: g.tools.map(x => x.name) }), respuesta: String(llm.text || "").trim(), herramientas: (llm.toolsUsed || []).map(x => x.name), real, userMsg, fecha, hora });
+    res.json(await _casoSimular(c));
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
