@@ -69480,7 +69480,28 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adm-s .k{margin-left:auto;color:#4f46e5;font-weight:900;visibility:hidden}
   #ad-drawer .adm-s.on{color:#0f172a;font-weight:800}#ad-drawer .adm-s.on .k{visibility:visible}
   #ad-drawer.emp-lim .adx-adm{display:none!important}
-  #ad-drawer .ad-db:has(.adx){background:#f1f5f9;padding-top:12px}`;
+  /* v2560 · sin cajas anidadas: secciones a todo el ancho separadas por una línea; el contenido usa el ancho completo */
+  #ad-drawer .adx-db{padding:0;background:#fff}
+  #ad-drawer .adx-db>:not(.adx):not(.adx-pl):not(.adx-al){margin-left:14px;margin-right:14px}
+  #ad-drawer .adx-db .adx,#ad-drawer .adx-db .adx-al{border:0;border-radius:0;margin:0;border-bottom:1px solid #e5e7eb;background:#fff}
+  #ad-drawer .adx-db .adx-al{padding:10px 14px;background:#fff7f7}
+  #ad-drawer .adx-db .adx>summary{padding:10px 14px;background:#f8fafc}
+  #ad-drawer .adx-db .adx[open]>summary{border-bottom:0}
+  #ad-drawer .adx-db .adx-b{padding:10px 14px 12px}
+  #ad-drawer .adx-db .adx-b .ad-guia{border:0;border-radius:0;background:transparent;padding:8px 0 0;margin-top:8px;border-top:1px dashed #e2e8f0}
+  #ad-drawer .adx-db .adx-b .ad-tgl{border:0;border-radius:0;background:transparent;padding:10px 0 0;margin-top:8px!important;border-top:1px solid #f1f5f9}
+  #ad-drawer .adx-db .adx-b .ad-box{border:0;border-radius:0;background:transparent;padding:0}
+  #ad-drawer .adx-db .adm{border:0;border-radius:0;margin:-10px -14px 0}
+  #ad-drawer .adx-db .adm-t{padding:10px 14px}#ad-drawer .adx-db .adm-s{padding:9px 14px 9px 44px}
+  #ad-drawer .adx-db .adm+.ad-hint,#ad-drawer .adx-db .adm~.ad-hint{margin-top:8px}
+  #ad-drawer .adx-db .adx-pl{margin:0;border-bottom:1px solid #e5e7eb}
+  #ad-drawer .adx-db .adx-pl .plf{border:0;border-radius:0;margin:0;border-top:3px solid #4f46e5}
+  #ad-drawer .adx-db .adx-pl .plf-h{padding:12px 14px}
+  #ad-drawer .adx-db .adx-pl .plf-h::after{margin-top:6px;padding:10px}
+  #ad-drawer .adx-db .plf-sec>summary{padding:9px 14px}
+  #ad-drawer .adx-db .plf-it{padding:9px 14px 10px}
+  #ad-drawer .adx-db .plf-bd{padding-left:0}
+  #ad-drawer .adx-db .plf-q{font-size:13px;line-height:1.3}`;
   document.head.appendChild(st); }
 function adPintar_(nuevo) {
   if (!ASEO._dr || ASEO._dr.form) return; // el formulario no se re-dibuja con los refrescos
@@ -69536,7 +69557,7 @@ function adPintar_(nuevo) {
       <div class="ad-sub">${I.esHoyC ? 'Hoy' : aseoDiaTxt_(I.hoy)} · <i style="background:${E.c}"></i>${E.t} · ${prio4Html_(I.prio)}${I.prioritaria ? ' · <b style="color:#4f46e5">Prioritaria</b>' : ''}</div>
       ${I.xs && I.esHoyC && !I.esCopia ? `<div style="margin-top:8px">${aseoNoSaleChip_(I.xs.b.Id, I.hid)}</div>` : ''}
       ${I.aviso ? `<div class="ad-badge ${I.aviso.c}"><i></i>${pcEsc(I.aviso.t)}</div>` : ''}</div>
-    <div class="ad-db">
+    <div class="ad-db adx-db">
       ${(() => { const L = I.hid ? rtAbiertosDe_(I.hid) : []; return L.length ? `<div class="adx-al" data-sec="mant"><div class="lab" style="margin-top:0">Mantenimiento abierto en este alojamiento</div><div class="ad-ppl">${L.map(t => `<div class="ad-pp" style="cursor:pointer" onclick="rtAbrirA_('${pcEsc(t.rtId)}')">${prio4Html_(t.prioridad, true)}<span>🔧 ${pcEsc(t.titulo)}</span><em>${t.bloquea ? '<b style="color:#dc2626">🚫 Inhabitable</b>' : PRIO4[t.prioridad].t}</em></div>`).join('')}</div></div>` : ''; })()}
       ${sec('estado', '🧽', 'Estado de aseo', pcEsc(E.t), `<div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div>`, true)}
       ${plHtml ? `<div class="adx-pl" data-sec="plantilla">${plHtml}</div>` : ''}
