@@ -55981,20 +55981,26 @@ async function _rtFileToBase64(file) {
 }
 // Fotos ligeras: antes de subir se reducen a máx. 1600 px por lado en JPEG (~0.25 MB en vez de 3–8 MB de la cámara).
 // Respeta la orientación de la foto. Si algo falla (formato no soportado) o no ahorra, se sube la original.
-async function imgLigera_(file, max = 1280, q = 0.6) { // 2026-10-10: más ligeras (datos móviles); la calidad no es prioridad
+// 2026-12-05: las fotos se procesan UNA A LA VEZ (cola). Antes, varias a la vez decodificaban cada foto completa del celular
+// (≈ 50 MB por foto de 12 MP) en paralelo y el navegador del teléfono se quedaba sin memoria (la página se cerraba o se trababa).
+let _imgLigQ = Promise.resolve();
+function imgLigera_(file, max = 1280, q = 0.6) { const run = () => _imgLigera1_(file, max, q), p = _imgLigQ.then(run, run); _imgLigQ = p.catch(() => {}); return p; }
+async function _imgLigera1_(file, max = 1280, q = 0.6) { // 2026-10-10: más ligeras (datos móviles); la calidad no es prioridad
+  let tmpUrl = '', cv = null;
   try {
     if (!file || !/^image\//.test(file.type || '') || /gif|svg/i.test(file.type)) return file;
     let src, w, h;
     try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); w = src.width; h = src.height; }
-    catch (_) { src = await new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = URL.createObjectURL(file); }); w = src.naturalWidth; h = src.naturalHeight; }
+    catch (_) { tmpUrl = URL.createObjectURL(file); src = await new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = tmpUrl; }); w = src.naturalWidth; h = src.naturalHeight; }
     const k = Math.min(1, max / Math.max(w, h)), cw = Math.round(w * k), ch = Math.round(h * k);
-    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+    cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
     const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cw, ch); cx.drawImage(src, 0, 0, cw, ch);
-    if (src.close) src.close();
+    if (src.close) src.close(); else src.src = '';
     const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', q));
     if (!blob || blob.size >= file.size) return file;
     return new File([blob], String(file.name || 'foto').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
   } catch (_) { return file; }
+  finally { if (tmpUrl) try { URL.revokeObjectURL(tmpUrl); } catch (_) {} if (cv) { cv.width = cv.height = 0; } } // libera la imagen y el lienzo (Safari de iPhone acumula lienzos)
 }
 
 window.rtSave = async function() {
@@ -74069,7 +74075,7 @@ window.plEdQuitarSec_ = function (si) { const s = ASEO.pl.ed.secciones[si]; if (
 window.plEdMover_ = function (si, ii, d) { const L = ASEO.pl.ed.secciones[si].items, j = ii + d; if (j < 0 || j >= L.length) return; [L[ii], L[j]] = [L[j], L[ii]]; plEdPintar_(); };
 window.plEdMoverSec_ = function (si, d) { const L = ASEO.pl.ed.secciones, j = si + d; if (j < 0 || j >= L.length) return; [L[si], L[j]] = [L[j], L[si]]; plEdPintar_(); };
 // Foto ligera (1024 px) + miniatura (~6 KB, 200 px): las listas muestran la miniatura y la foto completa solo se baja al abrirla.
-async function plSubirFoto_(f0) {
+async function plSubirFoto_(f0, onMin) {
   const sube = async (f, nombre) => {
     if (f.size > 15 * 1024 * 1024) throw new Error(`«${f.name}» pesa más de 15 MB`);
     const data = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(f); });
@@ -74077,14 +74083,16 @@ async function plSubirFoto_(f0) {
     if (!r.ok) throw new Error(r.error || 'Error');
     return r.adjunto;
   };
-  const [f, t] = await Promise.all([imgLigera_(f0, 1024, 0.55), imgLigera_(f0, 200, 0.5)]);
-  const [a, m] = await Promise.all([sube(f), sube(t, 'min-' + (t.name || 'foto.jpg')).catch(() => null)]);
+  const f = await imgLigera_(f0, 1024, 0.55), t = await imgLigera_(f, 200, 0.5); // la miniatura sale de la foto ya reducida (no se vuelve a abrir la original)
+  if (onMin && t !== f0) { try { onMin(URL.createObjectURL(t)); } catch (_) {} } // vista previa = miniatura de ~6 KB, nunca la foto original
+  const a = await sube(f), m = await sube(t, 'min-' + (t.name || 'foto.jpg')).catch(() => null);
   return { k: a.k, url: a.url, nombre: a.nombre, ...(m ? { tk: m.k, turl: m.url } : {}) };
 }
 window.plEdRef_ = async function (inp, si, ii) {
   const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
   const lab = inp.parentNode; const t0 = lab.firstChild.textContent; lab.firstChild.textContent = '⏳ Subiendo… ';
-  try { const a = await plSubirFoto_(f); const i = ASEO.pl.ed.secciones[si].items[ii]; (i.ref = i.ref || []).push(a); plEdPintar_(); }
+  const it0 = ASEO.pl.ed.secciones[si].items[ii]; // el campo se fija ANTES de subir: si mientras tanto se mueven o agregan campos, la foto no cae en otro
+  try { const a = await plSubirFoto_(f); (it0.ref = it0.ref || []).push(a); plEdPintar_(); }
   catch (e) { alert('No se pudo subir la foto: ' + (e.message || e)); lab.firstChild.textContent = t0; }
 };
 window.plEdCerrar_ = function () { if (!confirm('¿Salir sin guardar los cambios de la plantilla?')) return; ASEO.pl.ed = null; plPintar_(); window.scrollTo(0, 0); };
@@ -74187,8 +74195,8 @@ function plFillItem_(it, r, s) {
   // Íconos discretos a la derecha de las opciones (como Breezeway): cámara (roja si es obligatoria y falta, verde ya con foto) y lápiz de nota.
   const CAM = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
   const PEN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
-  const iconos = `<span class="plf-ico"><label class="plf-ic cam ${req ? (falta ? 'req' : 'ok') : 'opt'}" title="${req ? 'Foto obligatoria' : 'Foto opcional'}">${CAM}${fotos.length ? `<i>${fotos.length}</i>` : ''}<input type="file" accept="image/*" multiple hidden onchange="plFotoSubir_(this,'${id}')"></label><span class="plf-ic pen ${r.nota ? 'has' : ''}" title="${r.nota ? 'Editar o quitar la nota' : 'Agregar una nota'}" onclick="plNotaTg_('${id}')">${PEN}</span></span>`;
-  const fotosHtml = fotos.length ? `<div class="plf-fotos">${fotos.map((f, i) => `<span class="${f.subiendo ? 'sub' : ''}"><img src="${f.loc || BACKEND + ((TAR_STATE.drFull && f.url) || f.turl || f.url)}" alt="" loading="lazy" decoding="async" onclick="plFotoVer_('${id}',${i})">${f.subiendo ? '<i>⏳</i>' : `<b onclick="plQuitarFoto_('${id}',${i})">✕</b>`}</span>`).join('')}</div>` : '';
+  const iconos = `<span class="plf-ico"><label class="plf-ic cam ${req ? (falta ? 'req' : 'ok') : 'opt'}" title="${req ? 'Foto obligatoria' : 'Foto opcional'}">${CAM}${fotos.length ? `<i>${fotos.length}</i>` : ''}<input type="file" accept="image/*" multiple hidden onclick="ASEO.pl._pick=Date.now()" onchange="plFotoSubir_(this,'${id}')"></label><span class="plf-ic pen ${r.nota ? 'has' : ''}" title="${r.nota ? 'Editar o quitar la nota' : 'Agregar una nota'}" onclick="plNotaTg_('${id}')">${PEN}</span></span>`;
+  const fotosHtml = fotos.length ? `<div class="plf-fotos">${fotos.map((f, i) => f.subiendo && !f.loc ? '<span class="sub"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="background:#e2e8f0"><i>⏳</i></span>' : `<span class="${f.subiendo ? 'sub' : ''}"><img src="${f.loc || BACKEND + ((TAR_STATE.drFull && innerWidth > 1000 && f.url) || f.turl || f.url)}" alt="" loading="lazy" decoding="async" onclick="plFotoVer_('${id}',${i})">${f.subiendo ? '<i>⏳</i>' : `<b onclick="plQuitarFoto_('${id}',${i})">✕</b>`}</span>`).join('')}</div>` : '';
   const notaAb = !!(ASEO.pl.notaAb || {})[it.id] || !!String(r.nota || '').trim() || (it.tipo === 'condicion' && (r.v === 'regular' || r.v === 'malo'));
   const notaHtml = notaAb ? `<textarea class="pl-in plf-nota" rows="2" placeholder="${it.tipo === 'condicion' && (r.v === 'regular' || r.v === 'malo') ? '¿Qué se encontró?' : 'Nota (texto libre)'}" oninput="plNota_('${id}',this.value)">${pcEsc(r.nota || '')}</textarea>` : '';
   let ctl = '';
@@ -74299,18 +74307,27 @@ window.plSub_ = function (id, i) { const C = plCtx_(); if (!C) return; const r =
 window.plCont_ = function (id, d) { const C = plCtx_(); if (!C) return; const r = C.resp[id] = C.resp[id] || {}; r.v = Math.max(0, (Number(r.v) || 0) + d); plRepinta_(); plGuardarLuego_(); };
 window.plFotoVer_ = function (id, i) { const C = plCtx_(); if (!C) return; fotoVer_(((C.resp[id] || {}).fotos || []).map(f => f.loc || BACKEND + f.url), i); };
 window.plQuitarFoto_ = function (id, i) { const C = plCtx_(); if (!C) return; const r = C.resp[id] || {}; (r.fotos || []).splice(i, 1); plRepinta_(); plGuardarLuego_(); };
+// Repinta SOLO el campo indicado (no todo el formulario): los demás campos no se mueven ni pierden su cámara abierta.
+function plItemRepinta_(id, key) {
+  const C = plCtx_(); if (!C || (key && C.key !== key)) return;
+  let sec = null, it = null; for (const x of plSecs_(C.p, C.resp)) for (const y of x.items || []) if (y.id === id) { sec = x; it = y; }
+  const el = [...C.el.querySelectorAll('.plf-it')].find(e => e.dataset.i === String(id));
+  if (!el || !it) { plRepinta_(); return; }
+  el.outerHTML = plFillItem_(it, C.resp[id] || {}, sec); plRepinta_(true);
+}
 window.plFotoSubir_ = async function (inp, id) {
-  const files = [...(inp.files || [])]; inp.value = ''; if (!files.length) return;
+  const files = [...(inp.files || [])]; inp.value = ''; ASEO.pl._pick = 0; if (!files.length) return;
   const C = plCtx_(); if (!C) return; const key = C.key, pid = C.p.id, r = C.resp[id] = C.resp[id] || {};
   (ASEO.pl.pend = ASEO.pl.pend || {})[key] = 1;
-  const nuevas = files.map(f => ({ subiendo: true, loc: URL.createObjectURL(f) }));
-  r.fotos = (r.fotos || []).concat(nuevas); plRepinta_(); // se ve al instante; sube en segundo plano
-  await Promise.all(files.map(async (f, i) => {
+  const nuevas = files.map(() => ({ subiendo: true }));
+  r.fotos = (r.fotos || []).concat(nuevas); plItemRepinta_(id, key); // aparece al instante en SU campo; sube en segundo plano
+  for (let i = 0; i < files.length; i++) { // una por una: varias fotos del celular abiertas a la vez agotan la memoria
     const x = nuevas[i];
-    try { Object.assign(x, await plSubirFoto_(f)); delete x.subiendo; }
+    try { Object.assign(x, await plSubirFoto_(files[i], u => { x.loc = u; plItemRepinta_(id, key); })); delete x.subiendo; }
     catch (e) { r.fotos = (r.fotos || []).filter(y => y !== x); alert('No se pudo subir una foto: ' + (e.message || e)); }
-    const D = plCtx_(); if (D && D.key === key) plRepinta_();
-  }));
+    if (x.loc && !x.subiendo && (x.turl || x.url)) { const u = x.loc; delete x.loc; setTimeout(() => { try { URL.revokeObjectURL(u); } catch (_) {} }, 4000); } // ya está en el servidor: se suelta la copia local
+    plItemRepinta_(id, key);
+  }
   plGuardarLuego_(key, pid);
 };
 // Avance de plantillas que llega con cada actualización automática (/aseo/live): repinta los % y, si la ventana
@@ -74339,7 +74356,7 @@ function plSyncAbierta_() {
     ASEO.pl.resp[k] = (j.resp && j.resp.resp) || {}; if (nAt) at[k] = nAt;
     if (j.resp && j.resp.avance) ASEO.pl.idx[k] = Object.assign({}, ASEO.pl.idx[k], j.resp.avance, { at: nAt });
     const D = plCtx_(), ae = document.activeElement;
-    if (D && D.key === k && !(ae && D.el.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName))) plRepinta_();
+    if (D && D.key === k && !(ae && D.el.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) && !(ASEO.pl._pick && Date.now() - ASEO.pl._pick < 180000)) plRepinta_();
   }).catch(() => {}).finally(() => { if (ASEO.pl._sync === k) ASEO.pl._sync = null; });
 }
 // Barra de avance de la plantilla debajo de los botones de estado: fondo gris = 100 %, relleno con color continuo
