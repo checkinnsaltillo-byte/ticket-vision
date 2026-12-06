@@ -70939,6 +70939,10 @@ html body .ad-card.bw .bw-top .flag{background:transparent!important;padding:0!i
 html body .ad-card.bw .bw-b b{display:inline;margin-right:6px}
 html body .ad-card.bw .bw-b .bw-l{display:inline}
 html body .ad-card.bw .ad-qs{padding:0;background:transparent;border-radius:0}
+/* v2587 · «¿No ha desalojado?» en su propio renglón; los chips del personal bajan al siguiente y ya no se recortan */
+html body #aseo-side .ad-card.bw .r3,html body .ad-card.bw .r3,html body #aseo-side .ad-card.bw .r3.ad-r3w,html body .ad-card.bw .r3.ad-r3w{flex-wrap:wrap!important;row-gap:5px}
+html body .ad-card.bw .r3>.mv-ns{flex:0 0 auto;margin-right:100%}
+html body .ad-card.bw .r3>.ad-avs{flex:0 1 auto;min-width:0}
 `;
   document.head.appendChild(st);
 }
