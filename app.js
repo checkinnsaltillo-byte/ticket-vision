@@ -69485,6 +69485,10 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx-rv .pc-mv-chips{margin-top:6px}
   #ad-drawer .adx-rv .mv-acts{margin-top:8px}
   #ad-drawer .adx-b .ad-tl .ev+.ev{margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9}
+  #ad-drawer .adx-b .ad-tl .ev{display:block}
+  #ad-drawer .adx-b .ad-tl .ev .h{display:block;min-width:0;padding:0;margin-bottom:2px}
+  #ad-drawer .adx-b .ad-tl .ev:before{top:6px}
+  #ad-drawer .adx-b .ad-tl .ev+.ev:before{top:14px}
   #ad-drawer .adx-db .adx-pl>.adx{border-bottom:0;border-top:1px solid #e5e7eb}
   #ad-drawer .axr{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #f1f5f9}
   #ad-drawer .axr:first-child{border-top:0;padding-top:0}
@@ -69623,12 +69627,7 @@ function adPintar_(nuevo) {
       <div class="adx-pl" data-sec="plantilla"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}${(() => { const nNot = (axEx_(I.asigId).fotos || []).filter(f => f.nota).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '📎', 'Reportes', nFot ? nFot + ' foto' + (nFot === 1 ? '' : 's') + (nNot ? ' · ' + nNot + ' con comentario' : '') : gen ? 'Con comentario' : 'Ninguno', axRepHtml_(I.asigId, I.hid), nFot > 0 || gen); })()}</div>
       ${evs.length ? sec('linea', '🚪', 'Línea del día', [I.g.sal.length ? I.g.sal.length + ' sale' : '', I.g.ent.length ? I.g.ent.length + ' entra' : '', (I.g.cur || []).length ? (I.g.cur || []).length + ' hospedado' : ''].filter(Boolean).join(' · '), `${evs.length ? `<div class="ad-tl">${evs.join('')}</div>` : ''}`, true) : ''}
       ${histSecHtml_([I.asigId].concat(I.ids || []).map(x => 'A:' + x), true)}
-    </div>
-    <div class="ad-ft">${smsId ? `<button type="button" class="ad-bt" onclick="aseoSmsPop_('${smsId}','${hid}')">Enviar SMS</button>` : ''}
-      ${I.xs && I.esHoyC && !I.esCopia ? `<button type="button" class="ad-bt" onclick="aseoNoSale_('${pcEsc(String(I.xs.b.Id))}','${hid}',${!I.noSale})">${I.noSale ? 'Ya desalojó' : 'No ha desalojado'}</button>` : ''}
-      ${I.selE === 'inspeccionado' ? '<button type="button" class="ad-bt ok" disabled>✓ Listo para recibir</button>'
-        : I.selE === 'terminado' ? `<button type="button" class="ad-bt pri" onclick="adEstClick_('${id}','${hid}','${I.validado ? 'inspeccionado' : 'terminado'}',false)">${I.validado ? 'Marcar inspeccionado' : '✓ Validar terminado'}</button>`
-        : `<button type="button" class="ad-bt pri" onclick="adEstClick_('${id}','${hid}','${sig.k}',false)">Marcar ${sig.t.toLowerCase()}</button>`}</div>`;
+    </div>`;
   if (!nuevo) { const b = dr.querySelector('.ad-db'); if (b) b.scrollTop = top; }
 }
 // ═══════════════════════════════════════════════════════════════════════════
