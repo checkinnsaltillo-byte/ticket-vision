@@ -68629,7 +68629,7 @@ function axTipoTareaHtml_(cur, fn) {
 function axComentHtml_(k, hid) { const c = axEx_(k), id = 'axc-' + String(k).replace(/\W/g, '');
   return `<div class="lab">💬 Comentarios</div><textarea class="at-in" id="${id}" rows="3" style="width:100%;box-sizing:border-box" placeholder="Escribe un comentario…" onchange="axComentGuardar_('${pcEsc(k)}','${pcEsc(String(hid || ''))}',this)">${pcEsc(c.comentarios || '')}</textarea><div class="at-hint" id="${id}-m" style="margin:2px 0 0">${c.comAt ? `Último cambio: ${pcEsc(c.comBy || '')} · ${new Date(c.comAt).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</div>`; }
 // v2139: indicador 💬 en la card cuando la tarea tiene comentarios (el texto aparece al pasar el cursor)
-function axComChip_(k) { const c = axEx_(k).comentarios; if (c) atGalCss_(); return c ? `<span class="ad-com" title="${pcEsc(String(c).slice(0, 300))}">💬</span>` : ''; }
+function axComChip_(k) { const c = [axEx_(k).comentarios].concat((axEx_(k).fotos || []).map(f => f.nota)).filter(Boolean).join(' · '); if (c) atGalCss_(); return c ? `<span class="ad-com" title="${pcEsc(String(c).slice(0, 300))}">💬</span>` : ''; }
 window.axComentGuardar_ = function (k, hid, el) {
   const v = String(el.value || '').trim(), user = (typeof currentUser !== 'undefined' && currentUser) || '', m = document.getElementById(el.id + '-m'); if (m) m.textContent = '⏳ Guardando…';
   ASEO.extra = ASEO.extra || {}; const prev = ASEO.extra[k], at = new Date().toISOString();
@@ -68643,6 +68643,23 @@ window.axComentGuardar_ = function (k, hid, el) {
 function axFotosHtml_(k) { const L = axEx_(k).fotos || []; if (!L.length) return '<div class="at-hint" style="margin:0 0 10px">Sin fotos. Puedes agregar varias a la vez.</div>';
   return `<div class="at-gal">${L.map((f, i) => `<div class="at-ph"><img src="${BACKEND}${f.url}" alt="" onclick="fotoVer_(axEx_('${pcEsc(k)}').fotos.map(x=>BACKEND+x.url),${i})"><b onclick="axFotoQuitar_('${pcEsc(k)}',${i})">✕</b></div>`).join('')}</div>`; }
 window.axFotoQuitar_ = function (k, i) { const L = (axEx_(k).fotos || []).slice(); L.splice(i, 1); axSet_(k, { fotos: L }); };
+// v2574 · «Otros reportes» (ventana de la tarea de aseo): cada foto con su comentario (fotos[i].nota). Varias fotos, cada una con el suyo.
+function axRepHtml_(k, hid) { const L = axEx_(k).fotos || [], sk = pcEsc(String(k)), sh = pcEsc(String(hid || '')), c = axEx_(k);
+  return `<div class="axr-l">${L.map((f, i) => `<div class="axr"><img src="${BACKEND}${f.url}" alt="" onclick="fotoVer_(axEx_('${sk}').fotos.map(x=>BACKEND+x.url),${i})"><textarea class="at-in" rows="2" placeholder="Comentario de esta foto…" onchange="axFotoNota_('${sk}','${sh}',${i},this)">${pcEsc(f.nota || '')}</textarea><button type="button" class="axr-x" title="Quitar esta foto y su comentario" onclick="if(confirm('¿Quitar esta foto y su comentario?'))axFotoQuitar_('${sk}',${i})">✕</button></div>`).join('')}</div>
+    <div class="axr-add"><label class="ad-link">＋ Agregar fotos<input type="file" accept="image/*" multiple hidden onchange="axFotoSubir_(this,'${sk}','${sh}')"></label><span class="at-hint" id="axr-m-${String(k).replace(/\W/g, '')}" style="margin:0">${L.length ? '' : 'Agrega una o varias fotos; cada una lleva su comentario.'}</span></div>
+    ${c.comentarios ? `<div class="axr-gen">${axComentHtml_(k, hid).replace('💬 Comentarios', 'Comentario general (anterior)')}</div>` : ''}`; }
+window.axFotoNota_ = function (k, hid, i, el) {
+  const L = (axEx_(k).fotos || []).map(f => Object.assign({}, f)); if (!L[i]) return;
+  const v = String(el.value || '').trim().slice(0, 1000), m = document.getElementById('axr-m-' + String(k).replace(/\W/g, '')), user = (typeof currentUser !== 'undefined' && currentUser) || '';
+  if ((L[i].nota || '') === v) return;
+  if (v) L[i].nota = v; else delete L[i].nota;
+  ASEO.extra = ASEO.extra || {}; const prev = ASEO.extra[k]; ASEO.extra[k] = Object.assign({}, prev, { fotos: L });
+  (ASEO._pend = ASEO._pend || {})['x:' + k] = { tipo: 'extra', id: k, rec: ASEO.extra[k], campos: ['fotos'], t: Date.now() };
+  if (m) m.textContent = '⏳ Guardando…'; // sin repintar: no se pierde el foco del siguiente comentario
+  fetch(`${BACKEND}/aseo/extra`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: k, hid: hid || '', user, fotos: L }) }).then(r => r.json())
+    .then(j => { if (!j.ok) throw new Error(j.error); if (m) m.textContent = '✓ Comentario guardado'; })
+    .catch(e => { if (prev) ASEO.extra[k] = prev; else delete ASEO.extra[k]; if (m) m.textContent = '⚠ No se pudo guardar'; alert('No se pudo guardar el comentario: ' + (e.message || e)); });
+};
 window.axFotoSubir_ = async function (inp, k, hid) {
   const files = [...(inp.files || [])]; inp.value = ''; if (!files.length) return;
   const lab = inp.parentNode, t0 = lab.firstChild.textContent; lab.firstChild.textContent = '⏳ Subiendo… ';
@@ -69463,6 +69480,15 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx>summary:hover{background:#f8fafc}
   #ad-drawer .adx-b{padding:12px 14px 14px}
   #ad-drawer .adx.ad-hist{margin-top:0}
+  #ad-drawer .axr{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #f1f5f9}
+  #ad-drawer .axr:first-child{border-top:0;padding-top:0}
+  #ad-drawer .axr img{width:76px;height:76px;object-fit:cover;border-radius:8px;flex:none;cursor:zoom-in;background:#f1f5f9}
+  #ad-drawer .axr textarea{flex:1;min-width:0;box-sizing:border-box;min-height:76px;resize:vertical}
+  #ad-drawer .axr-x{all:unset;cursor:pointer;flex:none;width:26px;height:26px;border-radius:50%;text-align:center;line-height:26px;color:#94a3b8;font-size:13px}
+  #ad-drawer .axr-x:hover{background:#fee2e2;color:#dc2626}
+  #ad-drawer .axr-add{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+  #ad-drawer .axr-l:not(:empty)+.axr-add{margin-top:8px;padding-top:10px;border-top:1px solid #f1f5f9}
+  #ad-drawer .axr-gen{margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0}
   #ad-drawer .adx-top{padding:10px 0 12px}
   #ad-drawer .adx-top .adx-tar{margin-bottom:12px}
   #ad-drawer .adx-top .mv-fecha{flex-wrap:nowrap;gap:10px;font-size:13.5px;font-weight:700;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;background:#fff}
@@ -69590,8 +69616,7 @@ function adPintar_(nuevo) {
       <div class="adx-pl" data-sec="plantilla"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}</div>
       ${evs.length ? sec('linea', '🚪', 'Línea del día', [I.g.sal.length ? I.g.sal.length + ' sale' : '', I.g.ent.length ? I.g.ent.length + ' entra' : '', (I.g.cur || []).length ? (I.g.cur || []).length + ' hospedado' : ''].filter(Boolean).join(' · '), `${evs.length ? `<div class="ad-tl">${evs.join('')}</div>` : ''}`, true) : ''}
       ${sec('solic', '📨', 'Solicitud entrada temprana y salida tardía', nSol ? nSol + ' registrada' + (nSol === 1 ? '' : 's') : 'Ninguna', `<div class="ad-grid2">${sol('tard', I.xs, I.trd)}${sol('temp', I.xe, I.temp)}</div>`, nSol > 0)}
-      ${sec('fotos', '📷', 'Fotos', nFot ? String(nFot) : 'Sin fotos', `<div style="margin-bottom:6px"><label class="ad-link">＋ Agregar fotos<input type="file" accept="image/*" multiple hidden onchange="axFotoSubir_(this,'${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}')"></label></div>${(atGalCss_(), axFotosHtml_(I.asigId))}`, nFot > 0)}
-      ${sec('coment', '💬', 'Comentarios', axEx_(I.asigId).comentarios ? 'Con comentario' : 'Sin comentarios', axComentHtml_(I.asigId, I.hid), !!axEx_(I.asigId).comentarios)}
+      ${(() => { const nNot = (axEx_(I.asigId).fotos || []).filter(f => f.nota).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '📎', 'Otros reportes', nFot ? nFot + ' foto' + (nFot === 1 ? '' : 's') + (nNot ? ' · ' + nNot + ' con comentario' : '') : gen ? 'Con comentario' : 'Ninguno', axRepHtml_(I.asigId, I.hid), nFot > 0 || gen); })()}
       ${reservas ? sec('reservas', '🧾', 'Reservas y acciones', String(I.ids.length), reservas, false) : ''}
       ${histSecHtml_([I.asigId].concat(I.ids || []).map(x => 'A:' + x), true)}
     </div>
@@ -69766,7 +69791,7 @@ function adEmpFiltrar_(dr) {
       let ver = !on || !!kind;
       if (on && kind === 'srv' && !(ini || el.classList.contains('ad-steps'))) ver = false;
       if (on && (el.classList.contains('ad-tgl') || el.classList.contains('ad-res') || el.classList.contains('ad-hist') || el.tagName === 'DETAILS')) ver = false;
-      if (el.dataset && el.dataset.sec) { kind = ''; ver = !on || ['estado', 'plantilla', 'tarea', 'linea', 'equipo', 'fotos', 'coment'].includes(el.dataset.sec); } // ventana rediseñada: secciones con data-sec
+      if (el.dataset && el.dataset.sec) { kind = ''; ver = !on || ['estado', 'plantilla', 'tarea', 'linea', 'equipo', 'fotos', 'coment', 'otros'].includes(el.dataset.sec); } // ventana rediseñada: secciones con data-sec
       el.style.display = ver ? '' : 'none';
     });
   } catch (_) {}

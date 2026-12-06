@@ -17463,7 +17463,7 @@ app.post("/aseo/extra", async (req, res) => {
       }
       if (typeof b.comentarios === "string") { const c = b.comentarios.trim().slice(0, 3000); if (c) { cur.comentarios = c; cur.comBy = user; cur.comAt = new Date().toISOString(); } else { delete cur.comentarios; delete cur.comBy; delete cur.comAt; } } // 2026-10-23: comentarios de la tarea/card
       if (Array.isArray(b.fotos)) { // 2026-10-23: fotos de la card (limpieza por reserva); la URL firmada se recalcula aquí
-        const F = b.fotos.filter(f => f && /^aseo\/adjuntos\//.test(String(f.k || ""))).slice(0, 40).map(f => ({ k: String(f.k), nombre: String(f.nombre || "").slice(0, 120), tipo: String(f.tipo || "").slice(0, 80), url: `/aseo/adjunto?k=${encodeURIComponent(f.k)}&s=${_aseoAdjSig(f.k)}` }));
+        const F = b.fotos.filter(f => f && /^aseo\/adjuntos\//.test(String(f.k || ""))).slice(0, 40).map(f => ({ k: String(f.k), nombre: String(f.nombre || "").slice(0, 120), tipo: String(f.tipo || "").slice(0, 80), url: `/aseo/adjunto?k=${encodeURIComponent(f.k)}&s=${_aseoAdjSig(f.k)}`, ...(String(f.nota || "").trim() ? { nota: String(f.nota).trim().slice(0, 1000) } : {}) })); // nota: comentario de esa foto («Otros reportes»)
         if (F.length) cur.fotos = F; else delete cur.fotos;
       }
       Object.assign(cur, { by: user, at: new Date().toISOString() });
