@@ -69502,7 +69502,7 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx-db .adx>summary:hover{background:#dfe6f0}
   #ad-drawer .adx-db .adx[open]>summary{border-bottom:1px solid #d5dde8}
   #ad-drawer .adx-db .adx-b{padding:10px 14px 12px}
-  #ad-drawer .adx-db .adx-b .ad-guia{border:0;border-radius:0;background:transparent;padding:8px 0 0;margin-top:8px;border-top:1px dashed #e2e8f0}
+  #ad-drawer .adx-db .adx-b .ad-guia,#ad-drawer .adx-db .adx-est .ad-guia{border:0;border-radius:0;background:transparent;padding:8px 0 0;margin-top:8px;border-top:1px dashed #e2e8f0}
   #ad-drawer .adx-db .adx-b .ad-tgl{border:0;border-radius:0;background:transparent;padding:10px 0 0;margin-top:8px!important;border-top:1px solid #f1f5f9}
   #ad-drawer .adx-db .adx-b .ad-box{border:0;border-radius:0;background:transparent;padding:0}
   #ad-drawer .adx-db .adm{border:0;border-radius:0;margin:8px -14px 0;border-top:1px solid #f1f5f9;display:none}
