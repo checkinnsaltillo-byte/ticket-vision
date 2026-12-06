@@ -69995,7 +69995,7 @@ function atFormPintar_() {
       <label class="at-l">Título de la tarea <i>*</i></label>
       <input class="at-in" placeholder="Introduce un título" value="${pcEsc(F.titulo)}" oninput="ASEO._tf.titulo=this.value">
       <textarea class="at-in" rows="4" placeholder="Añade una descripción…" oninput="ASEO._tf.desc=this.value">${pcEsc(F.desc)}</textarea>
-      <div class="at-sec"><span>📅 Programar</span><label class="at-tg">Recurrente ${sw(!!F.repite, "atRecTog_()")}</label></div>
+      <div class="at-sec"><span>📅 Programar</span>${!F.repite && ['correctivo', 'checkout'].includes(F.srv) ? '' : `<label class="at-tg">Recurrente ${sw(!!F.repite, "atRecTog_()")}</label>`}</div>
       ${F.repite ? atRecHtml_(F) : `<div class="at-row"><span class="at-k">Vence el</span>${F._sf ? '<span class="at-in" style="display:inline-flex;align-items:center;color:#64748b">Sin fecha (se asigna en la vista Semana)</span>' : `<input type="date" class="at-in" value="${pcEsc(F.fecha)}" ${atResRango_()} onchange="ASEO._tf.fecha=this.value;atFormPintar_()">`}
         <button type="button" class="ad-bt" style="flex:none" onclick="atSinFecha_()" title="${F._sf ? 'Elegir una fecha' : 'Dejar la tarea sin fecha para asignarla después'}">${F._sf ? '📅 Poner fecha' : '📥 Sin fecha'}</button>
         ${F._sf ? '' : `<select class="at-in" onchange="ASEO._tf.hora=this.value">${horas.map(h => `<option value="${h}" ${h === (F.hora || '') ? 'selected' : ''}>${h ? aseoHoraTxt_(h) : 'Sin hora'}</option>`).join('')}</select>`}</div>`}
@@ -72449,6 +72449,7 @@ function icLevHtml_(plano) {
   if (!L.fecha) L.fecha = aseoDiaNuevo_(); // la correctiva vence HOY por omisión (no en la fecha de la incidencia)
   if (L.comp == null || L.comp === '') L.comp = L.fecha;
   if (!L.manual) L.depto = icLevInfer_(F);
+  const sinRep = ['correctivo', 'checkout'].includes(L.srv); if (sinRep) L.repite = null;
   const sw = on => `<span class="ad-sw ${on ? '' : 'off'}"></span>`;
   const a = L.fecha ? atD_(L.fecha) : new Date();
   const rOpts = [['diario', 'Diariamente'], ['semanal', `Semanalmente los ${AT_DIAS[a.getDay()]}`], ['mensual', `Mensualmente el ${AT_ORD[Math.ceil(a.getDate() / 7)]} ${AT_DIAS[a.getDay()]}`], ['anual', `Anualmente el ${a.getDate()} de ${a.toLocaleDateString('es-MX', { month: 'long' })}`], ['cada', 'Personalizado…']];
@@ -72464,7 +72465,7 @@ function icLevHtml_(plano) {
       <div class="ad-tgl" style="margin-top:8px" onclick="IC.f.L.bloq=!IC.f.L.bloq;icFormPintar_()"><div><b>Bloquea habitabilidad</b><small>El alojamiento queda inhabitable hasta resolverlo</small></div>${sw(L.bloq).replace('ad-sw ', 'ad-sw ' + (L.bloq ? 'red ' : ''))}</div>
       <div class="ad-tgl" style="margin-top:6px" onclick="IC.f.L.rein=!IC.f.L.rein;icFormPintar_()"><div><b>Reincidente</b><small>Falla repetida del mismo activo</small></div>${sw(L.rein)}</div>
       <div class="at-row"><span class="at-k">Compromiso</span><input type="date" class="at-in" value="${pcEsc(L.comp)}" onchange="IC.f.L.comp=this.value"></div>`
-    : `<div class="ad-tgl" style="margin-top:8px" onclick="IC.f.L.repite=IC.f.L.repite?null:{tipo:'diario',n:1,fin:''};icFormPintar_()"><div><b>Hacer que se repita</b><small>A partir de la fecha «Vence el»</small></div>${sw(!!L.repite)}</div>
+    : `<div class="ad-tgl" style="margin-top:8px${sinRep ? ';display:none' : ''}" onclick="IC.f.L.repite=IC.f.L.repite?null:{tipo:'diario',n:1,fin:''};icFormPintar_()"><div><b>Hacer que se repita</b><small>A partir de la fecha «Vence el»</small></div>${sw(!!L.repite)}</div>
       ${L.repite ? `<div class="at-row"><span class="at-k">Se repite</span><select class="at-in" onchange="IC.f.L.repite.tipo=this.value;icFormPintar_()">${rOpts.map(([k, l]) => `<option value="${k}" ${L.repite.tipo === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <input type="date" class="at-in" title="Fecha de finalización (opcional)" value="${pcEsc(L.repite.fin || '')}" onchange="IC.f.L.repite.fin=this.value"></div>
         ${L.repite.tipo === 'cada' ? `<div class="at-row"><span class="at-k">Cada</span><input type="number" min="1" max="365" class="at-in" style="max-width:80px" value="${L.repite.n || 1}" oninput="IC.f.L.repite.n=Math.max(1,+this.value||1)"><span class="at-k">días</span></div>` : ''}` : ''}
