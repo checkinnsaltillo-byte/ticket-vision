@@ -67414,6 +67414,12 @@ function clEmpCss_() {
     .ad-syncrow{display:flex;align-items:stretch;gap:8px;margin:0 0 10px}
     .ad-syncrow>.ad-seg{align-self:stretch}
     #aseo-kpis .ad-kpis{margin:0 0 12px}
+    #aseo-kpis .ad-krow,.ad-kpis .ad-krow{grid-column:1/-1!important;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;min-width:0}
+    #aseo-kpis .ad-krow .ad-kpi,.ad-kpis .ad-krow .ad-kpi{padding:5px 9px!important;border-radius:9px;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+    #aseo-kpis .ad-krow .ad-kpi small,.ad-kpis .ad-krow .ad-kpi small{font-size:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;min-width:0}
+    #aseo-kpis .ad-krow .ad-kpi .n,.ad-kpis .ad-krow .ad-kpi .n{font-size:15px!important;margin:0;flex:none}
+    #aseo-kpis .ad-krow .ad-kpi .n em,.ad-kpis .ad-krow .ad-kpi .n em{display:none}
+    @media (max-width:640px){#aseo-kpis .ad-krow{gap:4px}#aseo-kpis .ad-krow .ad-kpi{flex-direction:column;align-items:flex-start;gap:0;padding:4px 6px!important}#aseo-kpis .ad-krow .ad-kpi small{font-size:9px!important;max-width:100%}}
     .ad-ktipo{display:flex;flex-direction:column;gap:4px}
     .ad-ktipo{container-type:inline-size}
     .ad-kdona .ad-kd{display:flex;align-items:center;gap:14px;margin-top:6px}
@@ -68672,12 +68678,12 @@ function axIncsPut_(k, hid, G, silencio) { // guarda los registros; silencio = s
     .then(j => { if (!j.ok) throw new Error(j.error); if (m) m.textContent = '✓ Guardado'; axIncSync_(k, j); })
     .catch(e => { if (prev) ASEO.extra[k] = prev; else delete ASEO.extra[k]; if (m) m.textContent = '⚠ No se pudo guardar'; alert('No se pudo guardar: ' + (e.message || e)); });
 }
-function axRepHtml_(k, hid) { const G = axIncsDe_(k), sk = pcEsc(String(k)), sh = pcEsc(String(hid || '')), c = axEx_(k); atGalCss_();
+function axRepHtml_(k, hid) { const G = axIncsDe_(k), sk = pcEsc(String(k)), sh = pcEsc(String(hid || '')), c = axEx_(k); atGalCss_(); try { icCss_(); } catch (_) {}
   return `<div class="axi-l">${G.map((x, n) => { const sg = pcEsc(x.g), r = axIncRowDe_(k, x.g), nT = r && typeof icLigsVal_ === 'function' ? icLigsVal_(r).length : 0;
       return `<div class="axi"><div class="axi-h"><b>⚠️ Incidencia ${n + 1}</b>${r ? `<span class="axi-e">${pcEsc(icEstT_(icEstK_(r.Estatus)))}</span>` : ''}<span style="flex:1"></span><button type="button" class="axr-x" title="Quitar esta incidencia con sus fotos" onclick="axiQuitar_('${sk}','${sh}','${sg}')">✕</button></div>
         <textarea class="at-in" rows="2" placeholder="Describe la incidencia…" onchange="axiNota_('${sk}','${sh}','${sg}',this)">${pcEsc(x.nota || '')}</textarea>
         <div class="at-gal">${x.fotos.map((f, i) => `<div class="at-ph"><img src="${BACKEND}${f.url}" alt="" onclick="fotoVer_((axIncsDe_('${sk}').find(y=>y.g==='${sg}')||{fotos:[]}).fotos.map(y=>BACKEND+y.url),${i})"><b title="Quitar esta foto" onclick="axiFotoQuitar_('${sk}','${sh}','${sg}',${i})">✕</b></div>`).join('')}<label class="axi-add" title="Agregar fotos a esta incidencia">＋ Fotos<input type="file" accept="image/*" multiple hidden onchange="axiFotoSubir_(this,'${sk}','${sh}','${sg}')"></label></div>
-        <div class="adx-adm"><button type="button" class="axi-ct" onclick="axiCorr_('${sk}','${sh}','${sg}')">🛠 ${nT ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}</button>${nT ? `<span class="at-hint" style="margin:0 0 0 8px">${nT} creada${nT === 1 ? '' : 's'}</span>` : ''}</div></div>`; }).join('')}</div>
+        <div class="adx-adm"><button type="button" class="ic-levbtn" style="margin-top:8px" onclick="axiCorr_('${sk}','${sh}','${sg}')">🛠 ${nT ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}<small>${nT ? `Ya hay ${nT} tarea${nT > 1 ? 's' : ''} correctiva${nT > 1 ? 's' : ''}; crea otra en «Aseo y Mantenimiento»` : 'Crea la tarea en «Aseo y Mantenimiento» con los datos de esta incidencia'}</small></button></div></div>`; }).join('')}</div>
     <div class="axr-add"><button type="button" class="ad-link" style="all:unset;cursor:pointer;color:#4f46e5;font-weight:700;font-size:13px" onclick="axiNueva_('${sk}','${sh}')">＋ Agregar incidencia</button><span class="at-hint" id="axr-m-${String(k).replace(/\W/g, '')}" style="margin:0">${G.length ? '' : 'Cada incidencia lleva su comentario y una o varias fotos.'}</span></div>
     ${c.comentarios ? `<div class="axr-gen">${axComentHtml_(k, hid).replace('💬 Comentarios', 'Comentario general (anterior)')}</div>` : ''}`; }
 function axiSuelta_() { const ae = document.activeElement; try { if (ae && ae.closest && ae.closest('#ad-drawer') && /^(TEXTAREA|INPUT)$/.test(ae.tagName)) { if (ae.tagName === 'TEXTAREA') ae.dispatchEvent(new Event('change')); /* guarda lo escrito aunque aún no salga del campo */ ae.blur(); } } catch (_) {} }
@@ -69102,9 +69108,9 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
         <span class="lg">${E.map(e => `<span><i style="background:${e.c}"></i>${e.t}<b>${e.n}</b></span>`).join('')}</span></div></div>`;
     })()}
     ${donas}
-    ${kpi(esHoy ? 'Entran hoy' : 'Entran', ent, temp ? `${temp} temprano` : '', '', 'ent', vivos.filter(I => I.g.ent.length))}
+    <div class="ad-krow">${kpi(esHoy ? 'Entran hoy' : 'Entran', ent, temp ? `${temp} temprano` : '', '', 'ent', vivos.filter(I => I.g.ent.length))}
     ${kpi('Pendientes', n('pendiente'), '', 'k-pend', 'pend', vivos.filter(I => I.selE === 'pendiente'))}${kpi('En proceso', n('en_proceso'), '', 'k-proc', 'proc', vivos.filter(I => I.selE === 'en_proceso'))}${kpi('Terminados', n('terminado'), porV ? `${porV} por validar` : '', 'k-term', 'term', vivos.filter(I => I.selE === 'terminado'))}
-    ${kpi('Alertas', aL.length, [aInc.length ? `${aInc.length} incidencia${aInc.length === 1 ? '' : 's'}` : '', aCorr.length ? `${aCorr.length} correctiva${aCorr.length === 1 ? '' : 's'}` : '', aNs.length ? `${aNs.length} sin desalojar` : ''].filter(Boolean).join(' · '), 'k-al', 'alert', aL)}
+    ${kpi('Alertas', aL.length, [aInc.length ? `${aInc.length} incidencia${aInc.length === 1 ? '' : 's'}` : '', aCorr.length ? `${aCorr.length} correctiva${aCorr.length === 1 ? '' : 's'}` : '', aNs.length ? `${aNs.length} sin desalojar` : ''].filter(Boolean).join(' · '), 'k-al', 'alert', aL)}</div>
   </div>`;
   // Barra de avance por columna (mismos colores que el KPI de arriba).
   const colProg = L => {
