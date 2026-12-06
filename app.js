@@ -508,7 +508,7 @@ async function tryLogin() {
     document.getElementById("app-root")?.classList.remove("hidden");
     const _ub = document.getElementById("current-user-badge");
     if (_ub) _ub.textContent = String(currentUser || '').toUpperCase();
-    setTimeout(() => { try { _bootModuleFromHash_(); } catch(_) {} }, 0);
+    setTimeout(() => { try { _bootModuleFromHash_('login'); } catch(_) {} }, 0);
   } catch (e) {
     if (err) { err.textContent = e.message || String(e); err.classList.remove("hidden"); }
   } finally {
@@ -579,7 +579,7 @@ window.addEventListener("DOMContentLoaded", () => {
       document.getElementById("app-root")?.classList.remove("hidden");
       const _ub = document.getElementById("current-user-badge");
       if (_ub) _ub.textContent = String(currentUser || '').toUpperCase();
-      setTimeout(() => { try { _bootModuleFromHash_(); } catch(_) {} }, 0);
+      setTimeout(() => { try { _bootModuleFromHash_('sesion'); } catch(_) {} }, 0);
     } else {
       document.getElementById("loginOverlay")?.classList.remove("hidden");
       document.getElementById("app-root")?.classList.add("hidden");
@@ -9261,11 +9261,12 @@ const _VALID_MODULES = new Set([
   'dashboard','calendario','rh','inquilinos','proveedores','dir-inquilinos','inventarios','tuya','guias','rentas-lp','marketing','mercado','geometrika',
   'config-admin','llaves','bot-chats','bot-control','reservas-nueva','pagos','tareas','panel-control','procesos','senaletica','plantillas','reglasbot','mantenimiento','mensajes',
 ]);
-function _bootModuleFromHash_() {
+function _bootModuleFromHash_(entrada) { // entrada: 'login' (recién ingresó) · 'sesion' (abrió el sistema con sesión guardada)
   const h = (location.hash || '').replace(/^#/, '').trim();
   // Personal (no administrativo): al entrar sin enlace directo, abre Operaciones.
   const _emp = document.body.classList.contains('cl-emp-u') && (!window.SYS_ALLOWED || window.SYS_ALLOWED.has('aseo'));
-  const target = _VALID_MODULES.has(h) ? h : (_emp ? 'aseo' : 'home');
+  // v2577: salvo administración, el personal entra directo a Operaciones (al ingresar siempre; al abrir con sesión guardada, si venía del inicio).
+  const target = _emp && (entrada === 'login' || (entrada === 'sesion' && (!h || h === 'home'))) ? 'aseo' : _VALID_MODULES.has(h) ? h : (_emp ? 'aseo' : 'home');
   switchModule(target);
 }
 // Sincroniza cambios de hash → módulo (back/forward del navegador, link
@@ -67815,6 +67816,7 @@ function aseoEnsureCss_() {
   #ad-drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:#fff;z-index:9000;box-shadow:-20px 0 50px rgba(15,23,41,.18);display:flex;flex-direction:column;
     font:12.5px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ad-tx,#0f1729);animation:adIn .22s cubic-bezier(.2,.7,.3,1)}
   #ad-drawer{transition:width .25s cubic-bezier(.2,.7,.3,1)}
+  @media (max-width:820px){#ad-drawer,#ad-drawer.rb-ancho{width:100vw!important;max-width:100vw!important;box-shadow:none}}
   .ad-exp{all:unset;cursor:pointer;margin-left:auto;color:#475569;font-size:17px;font-weight:700;line-height:1;padding:3px 9px;border-radius:7px;border:1px solid #e2e8f0}.ad-exp:hover{background:#eef2ff;color:#312e81;border-color:#c7d2fe}.ad-exp+.ad-close{margin-left:6px}
   @property --p{syntax:'<number>';inherits:false;initial-value:0}
   #ad-drawer.full{width:100vw;background:#f1f5f9}
