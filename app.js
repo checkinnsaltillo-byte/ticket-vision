@@ -69425,18 +69425,18 @@ function adDrawerInfo_() {
   return Object.assign(adInfo_(g, hoy, { esHoy }) /* las reprogramadas a hoy también son del día en curso (guía, avisos) */, { hoy });
 }
 // Eventos de la «Línea del día» (salida, entrada, hospedado). Se reutiliza en la ventana de detalle y en la card.
-function adEvsBuild_(I, adEv_) {
-  const evs = [];
+function adEvsBuild_(I, adEv_, ex) { // ex(x, tipo): detalle de la reserva bajo su renglón (chips e interruptores); con ex el subtítulo no repite medio ni clasificación
+  const evs = [], fch = x => ex ? `${pcFmtDiaC_(x.arr)} → ${pcFmtDiaC_(x.dep)}` : '';
   I.g.sal.forEach(x => {
     const t = aseoTardRec_(x.b.Id), canc = x.cambio && x.cambio.k === 'cancelada';
-    evs.push(adEv_('s', t ? aseoHoraTxt_(t.hora) : 'Sale', `${canc ? 'Cancelada · ' : 'Sale '}${pcEsc(x.b.GuestName || 'Sin nombre')}`, [`${x.noches} noche${x.noches === 1 ? '' : 's'}`, x.b.Source, t ? `salida tardía ${t.aceptada ? 'aceptada' : 'pendiente'}` : '', I.esCopia ? `salió el ${aseoDiaTxt_(I.g.reprogDe)}` : ''].filter(Boolean).map(pcEsc).join(' · ')));
+    evs.push(adEv_('s', t ? aseoHoraTxt_(t.hora) : 'Sale', `${canc ? 'Cancelada · ' : 'Sale '}${pcEsc(x.b.GuestName || 'Sin nombre')}`, [`${x.noches} noche${x.noches === 1 ? '' : 's'}`, fch(x), ex ? '' : x.b.Source, t ? `salida tardía ${t.aceptada ? 'aceptada' : 'pendiente'}` : '', I.esCopia ? `salió el ${aseoDiaTxt_(I.g.reprogDe)}` : ''].filter(Boolean).map(pcEsc).join(' · '), ex ? ex(x, 'sal') : ''));
   });
   if (I.noSale) { const r = (ASEO.nosale || {})[String(I.xs.b.Id)] || {}; evs.push(adEv_('a', r.at ? aseoHora_(r.at) : 'Ahora', '<span style="color:#dc2626">Aún no desaloja</span>', r.by ? 'Reportado por ' + pcEsc(String(r.by)) : '')); }
   I.g.ent.forEach(x => {
     const t = (ASEO.temprana || {})[String(x.b.Id)], canc = x.cambio && x.cambio.k === 'cancelada';
-    evs.push(adEv_('e', t && t.on ? aseoHoraTxt_(t.hora || '12:00') : 'Entra', `${canc ? 'Cancelada · ' : 'Entra '}${pcEsc(x.b.GuestName || 'Sin nombre')}`, [`${x.noches} noche${x.noches === 1 ? '' : 's'}`, x.b.Source, x.tier ? x.tier.label : (x.stats && x.stats.visitas <= (HU_REGLAS.primera_max_visitas ?? 1) ? '1ª visita' : ''), x.larga === 'mensual' ? 'estancia mensual' : x.larga ? 'estancia larga' : '', t && t.on ? `entrada temprana ${t.aceptada ? 'aceptada' : 'pendiente'}` : ''].filter(Boolean).map(pcEsc).join(' · ')));
+    evs.push(adEv_('e', t && t.on ? aseoHoraTxt_(t.hora || '12:00') : 'Entra', `${canc ? 'Cancelada · ' : 'Entra '}${pcEsc(x.b.GuestName || 'Sin nombre')}`, [`${x.noches} noche${x.noches === 1 ? '' : 's'}`, fch(x)].concat(ex ? [] : [x.b.Source, x.tier ? x.tier.label : (x.stats && x.stats.visitas <= (HU_REGLAS.primera_max_visitas ?? 1) ? '1ª visita' : ''), x.larga === 'mensual' ? 'estancia mensual' : x.larga ? 'estancia larga' : ''], [t && t.on ? `entrada temprana ${t.aceptada ? 'aceptada' : 'pendiente'}` : '']).filter(Boolean).map(pcEsc).join(' · '), ex ? ex(x, 'ent') : ''));
   });
-  (I.g.cur || []).forEach(x => evs.push(adEv_('c', '—', `Hospedado ${pcEsc(x.b.GuestName || '')}`, `hasta ${pcFmtDiaC_(x.dep)}`)));
+  (I.g.cur || []).forEach(x => evs.push(adEv_('c', '—', `Hospedado ${pcEsc(x.b.GuestName || '')}`, `hasta ${pcFmtDiaC_(x.dep)}`, ex ? ex(x, 'cur') : '')));
   return evs;
 }
 // «Sale» / «Entra» como dos cuadros (rojo / verde) con los datos de la Línea del día: nombre, noches, medio de reserva y clasificación.
@@ -69467,7 +69467,7 @@ function bwAvisoFlag_(I, simple) {
 function bwEvHtml_(I) {
   try { const L = adEvsBuild_(I, (cls, h, tit, sub) => cls === 'c' ? `<div class="bw-ev"><b>${tit}</b>${sub ? `<small> · ${sub}</small>` : ''}</div>` : ''); return L.join(''); } catch (_) { return ''; }
 }
-function adEv_(cls, h, tit, sub) { return `<div class="ev ${cls}"><span class="h">${h}</span><div><b>${tit}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`; }
+function adEv_(cls, h, tit, sub, ex) { return `<div class="ev ${cls}"><span class="h">${h}</span><div><b>${tit}</b>${sub ? `<small>${sub}</small>` : ''}${ex || ''}</div></div>`; }
 function adxCss_() { if (document.getElementById('adx-css')) return; const st = document.createElement('style'); st.id = 'adx-css';
   st.textContent = `#ad-drawer .adx,#ad-drawer .adx-al{background:#fff;border:1px solid #e2e8f0;border-radius:14px;margin:0 0 10px;overflow:hidden}
   #ad-drawer .adx-al{padding:10px 12px;border-color:#fecaca;background:#fff7f7}
@@ -69482,6 +69482,9 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx>summary:hover{background:#f8fafc}
   #ad-drawer .adx-b{padding:12px 14px 14px}
   #ad-drawer .adx.ad-hist{margin-top:0}
+  #ad-drawer .adx-rv .pc-mv-chips{margin-top:6px}
+  #ad-drawer .adx-rv .mv-acts{margin-top:8px}
+  #ad-drawer .adx-b .ad-tl .ev+.ev{margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9}
   #ad-drawer .adx-db .adx-pl>.adx{border-bottom:0;border-top:1px solid #e5e7eb}
   #ad-drawer .axr{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #f1f5f9}
   #ad-drawer .axr:first-child{border-top:0;padding-top:0}
@@ -69573,7 +69576,8 @@ function adPintar_(nuevo) {
   // Estado: Pendiente · En proceso · Terminado (+ palomita «Inspeccionado»)
   const pasos = AD_EST.map(e => `<button type="button" class="${e.k === adEstBase_(I.selE) ? 'on' : ''}" style="--c:${e.c}" onclick="aseoSetEstado_('${id}','${hid}','${e.k}',false)">${e.t}</button>`).join('');
   // Línea del día
-  const evs = adEvsBuild_(I, adEv_);
+  const evs = adEvsBuild_(I, adEv_, (x, tipo) => { const canc = x.cambio && x.cambio.k === 'cancelada', C = pcMovChips_(x, tipo);
+    return `<div class="adx-adm adx-rv">${C.aviso || ''}<div class="pc-mv-chips">${C.chips2}${C.chips}</div>${tipo === 'ent' ? aseoAccionesReserva_(x.b, I.hoy === aseoHoyIso_() ? 'ent' : 'man', x.aloj, '') : ''}${tipo === 'sal' && !canc ? aseoAccionesSalida_(x.b) : ''}</div>`; });
   // Solicitudes
   const sol = (tipo, x, rec) => {
     if (!x) return `<div class="ad-box mute"><div class="k">${tipo === 'tard' ? 'Salida tardía' : 'Entrada temprana'}</div><div class="v">—</div></div>`;
@@ -69618,8 +69622,6 @@ function adPintar_(nuevo) {
       ${(() => { const L = I.hid ? rtAbiertosDe_(I.hid) : []; return L.length ? `<div class="adx-al" data-sec="mant"><div class="lab" style="margin-top:0">Mantenimiento abierto en este alojamiento</div><div class="ad-ppl">${L.map(t => `<div class="ad-pp" style="cursor:pointer" onclick="rtAbrirA_('${pcEsc(t.rtId)}')">${prio4Html_(t.prioridad, true)}<span>🔧 ${pcEsc(t.titulo)}</span><em>${t.bloquea ? '<b style="color:#dc2626">🚫 Inhabitable</b>' : PRIO4[t.prioridad].t}</em></div>`).join('')}</div></div>` : ''; })()}
       <div class="adx-pl" data-sec="plantilla"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}${(() => { const nNot = (axEx_(I.asigId).fotos || []).filter(f => f.nota).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '📎', 'Reportes', nFot ? nFot + ' foto' + (nFot === 1 ? '' : 's') + (nNot ? ' · ' + nNot + ' con comentario' : '') : gen ? 'Con comentario' : 'Ninguno', axRepHtml_(I.asigId, I.hid), nFot > 0 || gen); })()}</div>
       ${evs.length ? sec('linea', '🚪', 'Línea del día', [I.g.sal.length ? I.g.sal.length + ' sale' : '', I.g.ent.length ? I.g.ent.length + ' entra' : '', (I.g.cur || []).length ? (I.g.cur || []).length + ' hospedado' : ''].filter(Boolean).join(' · '), `${evs.length ? `<div class="ad-tl">${evs.join('')}</div>` : ''}`, true) : ''}
-      ${sec('solic', '📨', 'Solicitud entrada temprana y salida tardía', nSol ? nSol + ' registrada' + (nSol === 1 ? '' : 's') : 'Ninguna', `<div class="ad-grid2">${sol('tard', I.xs, I.trd)}${sol('temp', I.xe, I.temp)}</div>`, nSol > 0)}
-      ${reservas ? sec('reservas', '🧾', 'Reservas y acciones', String(I.ids.length), reservas, false) : ''}
       ${histSecHtml_([I.asigId].concat(I.ids || []).map(x => 'A:' + x), true)}
     </div>
     <div class="ad-ft">${smsId ? `<button type="button" class="ad-bt" onclick="aseoSmsPop_('${smsId}','${hid}')">Enviar SMS</button>` : ''}
