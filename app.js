@@ -69480,6 +69480,7 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx>summary:hover{background:#f8fafc}
   #ad-drawer .adx-b{padding:12px 14px 14px}
   #ad-drawer .adx.ad-hist{margin-top:0}
+  #ad-drawer .adx-db .adx-pl>.adx{border-bottom:0;border-top:1px solid #e5e7eb}
   #ad-drawer .axr{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #f1f5f9}
   #ad-drawer .axr:first-child{border-top:0;padding-top:0}
   #ad-drawer .axr img{width:76px;height:76px;object-fit:cover;border-radius:8px;flex:none;cursor:zoom-in;background:#f1f5f9}
@@ -69613,10 +69614,9 @@ function adPintar_(nuevo) {
         ${desalojo ? `<div class="ad-tgl" onclick="aseoNoSale_('${pcEsc(String(I.xs.b.Id))}','${hid}',${!I.noSale})"><div><b>${I.noSale ? 'El huésped NO ha desalojado' : '¿No ha desalojado?'}</b><small>${I.noSale ? 'Clic cuando ya haya salido' : 'Activa la alerta si el huésped sigue adentro'}</small></div><span class="ad-sw ${I.noSale ? 'red' : 'off'}"></span></div>` : ''}
         <div class="ad-tgl" onclick="${axIncClick_(I.asigId, inc, I.hid, I.hoy || aseoDia_())}"><div><b>${inc ? axIncTxt_(I.asigId) : 'Reportar incidencia'}</b><small>${inc ? 'Ver los detalles de la incidencia' : 'Abre el formulario de incidencia con este alojamiento y fecha'}</small></div><span class="ad-sw ${inc ? 'red' : 'off'}"></span></div></div>
       ${(() => { const L = I.hid ? rtAbiertosDe_(I.hid) : []; return L.length ? `<div class="adx-al" data-sec="mant"><div class="lab" style="margin-top:0">Mantenimiento abierto en este alojamiento</div><div class="ad-ppl">${L.map(t => `<div class="ad-pp" style="cursor:pointer" onclick="rtAbrirA_('${pcEsc(t.rtId)}')">${prio4Html_(t.prioridad, true)}<span>🔧 ${pcEsc(t.titulo)}</span><em>${t.bloquea ? '<b style="color:#dc2626">🚫 Inhabitable</b>' : PRIO4[t.prioridad].t}</em></div>`).join('')}</div></div>` : ''; })()}
-      <div class="adx-pl" data-sec="plantilla"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}</div>
+      <div class="adx-pl" data-sec="plantilla"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}${(() => { const nNot = (axEx_(I.asigId).fotos || []).filter(f => f.nota).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '📎', 'Reportes', nFot ? nFot + ' foto' + (nFot === 1 ? '' : 's') + (nNot ? ' · ' + nNot + ' con comentario' : '') : gen ? 'Con comentario' : 'Ninguno', axRepHtml_(I.asigId, I.hid), nFot > 0 || gen); })()}</div>
       ${evs.length ? sec('linea', '🚪', 'Línea del día', [I.g.sal.length ? I.g.sal.length + ' sale' : '', I.g.ent.length ? I.g.ent.length + ' entra' : '', (I.g.cur || []).length ? (I.g.cur || []).length + ' hospedado' : ''].filter(Boolean).join(' · '), `${evs.length ? `<div class="ad-tl">${evs.join('')}</div>` : ''}`, true) : ''}
       ${sec('solic', '📨', 'Solicitud entrada temprana y salida tardía', nSol ? nSol + ' registrada' + (nSol === 1 ? '' : 's') : 'Ninguna', `<div class="ad-grid2">${sol('tard', I.xs, I.trd)}${sol('temp', I.xe, I.temp)}</div>`, nSol > 0)}
-      ${(() => { const nNot = (axEx_(I.asigId).fotos || []).filter(f => f.nota).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '📎', 'Reportes', nFot ? nFot + ' foto' + (nFot === 1 ? '' : 's') + (nNot ? ' · ' + nNot + ' con comentario' : '') : gen ? 'Con comentario' : 'Ninguno', axRepHtml_(I.asigId, I.hid), nFot > 0 || gen); })()}
       ${reservas ? sec('reservas', '🧾', 'Reservas y acciones', String(I.ids.length), reservas, false) : ''}
       ${histSecHtml_([I.asigId].concat(I.ids || []).map(x => 'A:' + x), true)}
     </div>
