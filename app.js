@@ -68634,7 +68634,7 @@ function axTipoTareaHtml_(cur, fn) {
 function axComentHtml_(k, hid) { const c = axEx_(k), id = 'axc-' + String(k).replace(/\W/g, '');
   return `<div class="lab">💬 Comentarios</div><textarea class="at-in" id="${id}" rows="3" style="width:100%;box-sizing:border-box" placeholder="Escribe un comentario…" onchange="axComentGuardar_('${pcEsc(k)}','${pcEsc(String(hid || ''))}',this)">${pcEsc(c.comentarios || '')}</textarea><div class="at-hint" id="${id}-m" style="margin:2px 0 0">${c.comAt ? `Último cambio: ${pcEsc(c.comBy || '')} · ${new Date(c.comAt).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</div>`; }
 // v2139: indicador 💬 en la card cuando la tarea tiene comentarios (el texto aparece al pasar el cursor)
-function axIncIco_(k) { const e = axEx_(k), n = Math.max(axIncIds_(k).length, (e.fotos || []).length ? 1 : 0); if (!n) return axComChip_(k); atGalCss_(); return `<span class="ad-com" style="color:#dc2626" title="${n > 1 ? n + ' incidencias reportadas' : 'Incidencia reportada'}">⚠️${n > 1 ? ' ' + n : ''}</span>`; }
+function axIncIco_(k) { const e = axEx_(k), n = Math.max(axIncIds_(k).length, axIncsDe_(k).filter(x => x.nota || x.fotos.length).length); if (!n) return axComChip_(k); atGalCss_(); return `<span class="ad-com" style="color:#dc2626" title="${n > 1 ? n + ' incidencias reportadas' : 'Incidencia reportada'}">⚠️${n > 1 ? ' ' + n : ''}</span>`; }
 function axComChip_(k) { const c = [axEx_(k).comentarios].concat((axEx_(k).fotos || []).map(f => f.nota)).filter(Boolean).join(' · '); if (c) atGalCss_(); return c ? `<span class="ad-com" title="${pcEsc(String(c).slice(0, 300))}">💬</span>` : ''; }
 window.axComentGuardar_ = function (k, hid, el) {
   const v = String(el.value || '').trim(), user = (typeof currentUser !== 'undefined' && currentUser) || '', m = document.getElementById(el.id + '-m'); if (m) m.textContent = '⏳ Guardando…';
@@ -68650,10 +68650,64 @@ function axFotosHtml_(k) { const L = axEx_(k).fotos || []; if (!L.length) return
   return `<div class="at-gal">${L.map((f, i) => `<div class="at-ph"><img src="${BACKEND}${f.url}" alt="" onclick="fotoVer_(axEx_('${pcEsc(k)}').fotos.map(x=>BACKEND+x.url),${i})"><b onclick="axFotoQuitar_('${pcEsc(k)}',${i})">✕</b></div>`).join('')}</div>`; }
 window.axFotoQuitar_ = function (k, i) { const L = (axEx_(k).fotos || []).slice(); L.splice(i, 1); axSet_(k, { fotos: L }); };
 // v2574 · «Otros reportes» (ventana de la tarea de aseo): cada foto con su comentario (fotos[i].nota). Varias fotos, cada una con el suyo.
-function axRepHtml_(k, hid) { const L = axEx_(k).fotos || [], sk = pcEsc(String(k)), sh = pcEsc(String(hid || '')), c = axEx_(k);
-  return `<div class="axr-l">${L.map((f, i) => `<div class="axr"><img src="${BACKEND}${f.url}" alt="" onclick="fotoVer_(axEx_('${sk}').fotos.map(x=>BACKEND+x.url),${i})"><textarea class="at-in" rows="2" placeholder="Comentario de esta foto…" onchange="axFotoNota_('${sk}','${sh}',${i},this)">${pcEsc(f.nota || '')}</textarea><button type="button" class="axr-x" title="Quitar esta foto y su comentario" onclick="if(confirm('¿Quitar esta foto y su comentario?'))axFotoQuitar_('${sk}',${i})">✕</button></div>`).join('')}</div>
-    <div class="axr-add"><label class="ad-link">＋ Agregar fotos<input type="file" accept="image/*" multiple hidden onchange="axFotoSubir_(this,'${sk}','${sh}')"></label><span class="at-hint" id="axr-m-${String(k).replace(/\W/g, '')}" style="margin:0">${L.length ? '' : 'Agrega una o varias fotos; cada una lleva su comentario. Se registra como incidencia.'}</span></div>
+// v2601 · «Incidencia» (ventana de la tarea): varios registros; cada uno = una incidencia con su comentario y sus fotos.
+// aseo/extra.json[k]: incs = [{g, nota}] · fotos[i].g = registro al que pertenece (sin g = fotos anteriores → registro "L").
+function axIncsDe_(k) {
+  const e = axEx_(k), F = e.fotos || [], I = Array.isArray(e.incs) ? e.incs : [], G = [], by = {};
+  const add = (g, nota) => { if (!by[g]) { by[g] = { g, nota: nota || '', fotos: [] }; G.push(by[g]); } return by[g]; };
+  if (F.some(f => !f.g) && !I.some(x => String(x.g) === 'L')) add('L', F.filter(f => !f.g).map(f => f.nota).filter(Boolean).join(' · '));
+  I.forEach(x => add(String(x.g), x.nota));
+  F.forEach(f => add(String(f.g || 'L')).fotos.push(f));
+  return G;
+}
+function axIncRowDe_(k, g) { return (typeof INC_STATE !== 'undefined' ? INC_STATE.list || [] : []).find(r => String(r.Auto_aseo || '') === String(k) && String(r.Auto_g || 'L') === String(g) && !/^s[ií]/i.test(String(r.Archivada || ''))) || null; }
+function axIncsPut_(k, hid, G, silencio) { // guarda los registros; silencio = sin repintar (mientras se escribe)
+  const incs = G.map(x => ({ g: x.g, nota: String(x.nota || '') })), fotos = G.flatMap(x => x.fotos.map(f => ({ k: f.k, nombre: f.nombre, tipo: f.tipo, url: f.url, g: x.g })));
+  if (!silencio) return axSet_(k, { incs, fotos }, hid);
+  const m = document.getElementById('axr-m-' + String(k).replace(/\W/g, '')), user = (typeof currentUser !== 'undefined' && currentUser) || '';
+  ASEO.extra = ASEO.extra || {}; const prev = ASEO.extra[k]; ASEO.extra[k] = Object.assign({}, prev, { incs, fotos });
+  (ASEO._pend = ASEO._pend || {})['x:' + k] = { tipo: 'extra', id: k, rec: ASEO.extra[k], campos: ['incs', 'fotos'], t: Date.now() };
+  if (m) m.textContent = '⏳ Guardando…';
+  fetch(`${BACKEND}/aseo/extra`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: k, hid: hid || '', user, incs, fotos, inc: axIncDatos_(hid) }) }).then(r => r.json())
+    .then(j => { if (!j.ok) throw new Error(j.error); if (m) m.textContent = '✓ Guardado'; axIncSync_(k, j); })
+    .catch(e => { if (prev) ASEO.extra[k] = prev; else delete ASEO.extra[k]; if (m) m.textContent = '⚠ No se pudo guardar'; alert('No se pudo guardar: ' + (e.message || e)); });
+}
+function axRepHtml_(k, hid) { const G = axIncsDe_(k), sk = pcEsc(String(k)), sh = pcEsc(String(hid || '')), c = axEx_(k); atGalCss_();
+  return `<div class="axi-l">${G.map((x, n) => { const sg = pcEsc(x.g), r = axIncRowDe_(k, x.g), nT = r && typeof icLigsVal_ === 'function' ? icLigsVal_(r).length : 0;
+      return `<div class="axi"><div class="axi-h"><b>⚠️ Incidencia ${n + 1}</b>${r ? `<span class="axi-e">${pcEsc(icEstT_(icEstK_(r.Estatus)))}</span>` : ''}<span style="flex:1"></span><button type="button" class="axr-x" title="Quitar esta incidencia con sus fotos" onclick="axiQuitar_('${sk}','${sh}','${sg}')">✕</button></div>
+        <textarea class="at-in" rows="2" placeholder="Describe la incidencia…" onchange="axiNota_('${sk}','${sh}','${sg}',this)">${pcEsc(x.nota || '')}</textarea>
+        <div class="at-gal">${x.fotos.map((f, i) => `<div class="at-ph"><img src="${BACKEND}${f.url}" alt="" onclick="fotoVer_((axIncsDe_('${sk}').find(y=>y.g==='${sg}')||{fotos:[]}).fotos.map(y=>BACKEND+y.url),${i})"><b title="Quitar esta foto" onclick="axiFotoQuitar_('${sk}','${sh}','${sg}',${i})">✕</b></div>`).join('')}<label class="axi-add" title="Agregar fotos a esta incidencia">＋ Fotos<input type="file" accept="image/*" multiple hidden onchange="axiFotoSubir_(this,'${sk}','${sh}','${sg}')"></label></div>
+        <div class="adx-adm"><button type="button" class="axi-ct" onclick="axiCorr_('${sk}','${sh}','${sg}')">🛠 ${nT ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}</button>${nT ? `<span class="at-hint" style="margin:0 0 0 8px">${nT} creada${nT === 1 ? '' : 's'}</span>` : ''}</div></div>`; }).join('')}</div>
+    <div class="axr-add"><button type="button" class="ad-link" style="all:unset;cursor:pointer;color:#4f46e5;font-weight:700;font-size:13px" onclick="axiNueva_('${sk}','${sh}')">＋ Agregar incidencia</button><span class="at-hint" id="axr-m-${String(k).replace(/\W/g, '')}" style="margin:0">${G.length ? '' : 'Cada incidencia lleva su comentario y una o varias fotos.'}</span></div>
     ${c.comentarios ? `<div class="axr-gen">${axComentHtml_(k, hid).replace('💬 Comentarios', 'Comentario general (anterior)')}</div>` : ''}`; }
+window.axiNueva_ = function (k, hid) { const G = axIncsDe_(k), g = 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); G.push({ g, nota: '', fotos: [] }); axIncsPut_(k, hid, G);
+  setTimeout(() => { const L = document.querySelectorAll('#ad-drawer .axi textarea'), t = L[L.length - 1]; if (t) { t.focus(); t.scrollIntoView({ block: 'center' }); } }, 80); };
+window.axiNota_ = function (k, hid, g, el) { const G = axIncsDe_(k), x = G.find(y => y.g === g); if (!x) return; const v = String(el.value || '').trim().slice(0, 2000); if ((x.nota || '') === v && (axEx_(k).incs || []).some(y => String(y.g) === g)) return; x.nota = v; axIncsPut_(k, hid, G, true); };
+window.axiQuitar_ = function (k, hid, g) { const G = axIncsDe_(k), x = G.find(y => y.g === g); if (!x) return; if ((x.nota || x.fotos.length) && !confirm('¿Quitar esta incidencia con sus fotos y su comentario?')) return; axIncsPut_(k, hid, G.filter(y => y.g !== g)); };
+window.axiFotoQuitar_ = function (k, hid, g, i) { if (!confirm('¿Quitar esta foto?')) return; const G = axIncsDe_(k), x = G.find(y => y.g === g); if (!x) return; x.fotos = x.fotos.filter((_, j) => j !== i); axIncsPut_(k, hid, G); };
+window.axiFotoSubir_ = async function (inp, k, hid, g) {
+  const files = [...(inp.files || [])]; inp.value = ''; if (!files.length) return;
+  const lab = inp.parentNode, t0 = lab.firstChild.textContent; lab.firstChild.textContent = '⏳ Subiendo… ';
+  const nuevas = [];
+  for (const f0 of files) {
+    try { const f = await imgLigera_(f0); if (f.size > 15 * 1024 * 1024) { alert(`«${f.name}» pesa más de 15 MB.`); continue; }
+      const data = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(f); });
+      const r = await fetch(`${BACKEND}/aseo/adjunto`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: f.name, tipo: f.type, data }) }).then(r => r.json());
+      if (!r.ok) throw new Error(r.error || 'Error'); nuevas.push(r.adjunto);
+    } catch (e) { alert(`No se pudo subir «${f0.name}»: ${e.message || e}`); }
+  }
+  try { lab.firstChild.textContent = t0; } catch (_) {}
+  if (!nuevas.length) return;
+  const G = axIncsDe_(k); let x = G.find(y => y.g === g); if (!x) { x = { g, nota: '', fotos: [] }; G.push(x); }
+  x.fotos = x.fotos.concat(nuevas); axIncsPut_(k, hid, G);
+};
+// «Crear tarea correctiva» de un registro: usa la incidencia que generó (si aún no llega la lista, se carga).
+window.axiCorr_ = async function (k, hid, g) {
+  let r = axIncRowDe_(k, g);
+  if (!r) { try { await incLoadIncidencias(); } catch (_) {} r = axIncRowDe_(k, g); }
+  if (!r) return alert('Primero agrega un comentario o una foto a esta incidencia (se registra al guardar).');
+  axIncCorrectiva_(k, hid, (ASEO._dr && ASEO._dr.dia) || aseoDia_(), String(r.ID));
+};
 window.axFotoNota_ = function (k, hid, i, el) {
   const L = (axEx_(k).fotos || []).map(f => Object.assign({}, f)); if (!L[i]) return;
   const v = String(el.value || '').trim().slice(0, 1000), m = document.getElementById('axr-m-' + String(k).replace(/\W/g, '')), user = (typeof currentUser !== 'undefined' && currentUser) || '';
@@ -68696,8 +68750,8 @@ window.axSet_ = function (k, patch, hid) {
   ASEO.extra[k] = Object.assign({}, prev, patch);
   (ASEO._pend = ASEO._pend || {})['x:' + k] = { tipo: 'extra', id: k, rec: ASEO.extra[k], campos: Object.keys(patch), t: Date.now() };
   ASEO.calSig = ''; aseoRender_(); if (ASEO._dr && !ASEO._dr.form) adPintar_();
-  fetch(`${BACKEND}/aseo/extra`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: k, hid: hid || '', user: (typeof currentUser !== 'undefined' && currentUser) || '' }, patch.fotos ? { inc: axIncDatos_(hid) } : {}, patch)) })
-    .then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error); if (patch.fotos) axIncSync_(k, j); })
+  fetch(`${BACKEND}/aseo/extra`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: k, hid: hid || '', user: (typeof currentUser !== 'undefined' && currentUser) || '' }, patch.fotos || patch.incs ? { inc: axIncDatos_(hid) } : {}, patch)) })
+    .then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error); if (patch.fotos || patch.incs) axIncSync_(k, j); })
     .catch(e => { if (prev) ASEO.extra[k] = prev; else delete ASEO.extra[k]; aseoRender_(); alert('No se pudo guardar: ' + (e.message || e)); });
 };
 // «Reportar incidencia» abre el formulario de Incidencias con el alojamiento y la fecha de la card;
@@ -69508,6 +69562,11 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx-b .ad-tl .ev:before{top:6px}
   #ad-drawer .adx-b .ad-tl .ev+.ev:before{top:14px}
   #ad-drawer .adx-db .adx-pl>.adx{border-bottom:0;border-top:1px solid #e5e7eb}
+  #ad-drawer .axi{padding:12px 0;border-top:1px solid #e5e7eb}#ad-drawer .axi:first-child{border-top:0;padding-top:0}
+  #ad-drawer .axi-h{display:flex;align-items:center;gap:8px;margin:0 0 6px}#ad-drawer .axi-h b{font-size:13px;color:#b91c1c}#ad-drawer .axi-e{font-size:10.5px;font-weight:700;color:#475569;background:#f1f5f9;border-radius:999px;padding:1px 8px}
+  #ad-drawer .axi textarea{width:100%;box-sizing:border-box;resize:vertical}
+  #ad-drawer .axi .at-gal{margin:8px 0 6px}#ad-drawer .axi-add{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border:1.5px dashed #cbd5e1;border-radius:10px;color:#4f46e5;font-size:12px;font-weight:700;cursor:pointer}
+  #ad-drawer .axi-ct{all:unset;cursor:pointer;color:#b91c1c;font-weight:700;font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
   #ad-drawer .axr{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #f1f5f9}
   #ad-drawer .axr:first-child{border-top:0;padding-top:0}
   #ad-drawer .axr img{width:76px;height:76px;object-fit:cover;border-radius:8px;flex:none;cursor:zoom-in;background:#f1f5f9}
@@ -69650,7 +69709,7 @@ function adPintar_(nuevo) {
         <div class="ad-addrow"><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'aseo')">＋ Asignar aseo</button><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'inspeccion')">＋ Asignar inspección</button></div></div>
         ${desalojo ? `<div class="ad-tgl" onclick="aseoNoSale_('${pcEsc(String(I.xs.b.Id))}','${hid}',${!I.noSale})"><div><b>${I.noSale ? 'El huésped NO ha desalojado' : '¿No ha desalojado?'}</b><small>${I.noSale ? 'Clic cuando ya haya salido' : 'Activa la alerta si el huésped sigue adentro'}</small></div><span class="ad-sw ${I.noSale ? 'red' : 'off'}"></span></div>` : ''}</div>
       ${(() => { const L = I.hid ? rtAbiertosDe_(I.hid) : []; return L.length ? `<div class="adx-al" data-sec="mant"><div class="lab" style="margin-top:0">Mantenimiento abierto en este alojamiento</div><div class="ad-ppl">${L.map(t => `<div class="ad-pp" style="cursor:pointer" onclick="rtAbrirA_('${pcEsc(t.rtId)}')">${prio4Html_(t.prioridad, true)}<span>🔧 ${pcEsc(t.titulo)}</span><em>${t.bloquea ? '<b style="color:#dc2626">🚫 Inhabitable</b>' : PRIO4[t.prioridad].t}</em></div>`).join('')}</div></div>` : ''; })()}
-      <div class="adx-pl" data-sec="plantilla"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}${(() => { const nNot = (axEx_(I.asigId).fotos || []).filter(f => f.nota).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '⚠️', 'Incidencia', nFot ? nFot + ' foto' + (nFot === 1 ? '' : 's') + (nNot ? ' · ' + nNot + ' con comentario' : '') : gen ? 'Con comentario' : 'Ninguno', axRepHtml_(I.asigId, I.hid), nFot > 0 || gen); })()}</div>
+      <div class="adx-pl" data-sec="plantilla"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}${(() => { const nInc = axIncsDe_(I.asigId).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '⚠️', 'Incidencia', nInc ? nInc + ' incidencia' + (nInc === 1 ? '' : 's') + (nFot ? ' · ' + nFot + ' foto' + (nFot === 1 ? '' : 's') : '') : gen ? 'Con comentario' : 'Ninguna', axRepHtml_(I.asigId, I.hid), nInc > 0 || gen); })()}</div>
       ${evs.length ? sec('linea', '🚪', 'Programación', [I.g.sal.length ? I.g.sal.length + ' sale' : '', I.g.ent.length ? I.g.ent.length + ' entra' : '', (I.g.cur || []).length ? (I.g.cur || []).length + ' hospedado' : ''].filter(Boolean).join(' · '), `${evs.length ? `<div class="ad-tl">${evs.join('')}</div>` : ''}`, true) : ''}
       ${histSecHtml_([I.asigId].concat(I.ids || []).map(x => 'A:' + x), true)}
     </div>`;

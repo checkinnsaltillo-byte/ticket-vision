@@ -17463,15 +17463,19 @@ app.post("/aseo/extra", async (req, res) => {
       }
       if (typeof b.comentarios === "string") { const c = b.comentarios.trim().slice(0, 3000); if (c) { cur.comentarios = c; cur.comBy = user; cur.comAt = new Date().toISOString(); } else { delete cur.comentarios; delete cur.comBy; delete cur.comAt; } } // 2026-10-23: comentarios de la tarea/card
       if (Array.isArray(b.fotos)) { // 2026-10-23: fotos de la card (limpieza por reserva); la URL firmada se recalcula aquí
-        const F = b.fotos.filter(f => f && /^aseo\/adjuntos\//.test(String(f.k || ""))).slice(0, 40).map(f => ({ k: String(f.k), nombre: String(f.nombre || "").slice(0, 120), tipo: String(f.tipo || "").slice(0, 80), url: `/aseo/adjunto?k=${encodeURIComponent(f.k)}&s=${_aseoAdjSig(f.k)}`, ...(String(f.nota || "").trim() ? { nota: String(f.nota).trim().slice(0, 1000) } : {}) })); // nota: comentario de esa foto («Otros reportes»)
+        const F = b.fotos.filter(f => f && /^aseo\/adjuntos\//.test(String(f.k || ""))).slice(0, 40).map(f => ({ k: String(f.k), nombre: String(f.nombre || "").slice(0, 120), tipo: String(f.tipo || "").slice(0, 80), url: `/aseo/adjunto?k=${encodeURIComponent(f.k)}&s=${_aseoAdjSig(f.k)}`, ...(String(f.nota || "").trim() ? { nota: String(f.nota).trim().slice(0, 1000) } : {}), ...(String(f.g || "").replace(/[^\w-]/g, "") ? { g: String(f.g).replace(/[^\w-]/g, "").slice(0, 20) } : {}) })); // nota: comentario de esa foto («Otros reportes»)
         if (F.length) cur.fotos = F; else delete cur.fotos;
+      }
+      if (Array.isArray(b.incs)) { // v2601: incidencias de la tarea (cada una con su comentario; sus fotos llevan fotos[i].g)
+        const L = b.incs.slice(0, 30).map(x => ({ g: String((x && x.g) || "").replace(/[^\w-]/g, "").slice(0, 20), nota: String((x && x.nota) || "").trim().slice(0, 2000) })).filter(x => x.g);
+        if (L.length) cur.incs = L; else delete cur.incs;
       }
       Object.assign(cur, { by: user, at: new Date().toISOString() });
       d[key] = cur; return cur;
     });
     _aseo.extraTs = Date.now();
     let outF = out; // v2596: las fotos/comentarios de la tarea generan su incidencia «pendiente de clasificar»
-    if (Array.isArray(b.fotos) || typeof b.comentarios === "string") { try { outF = (await _aseoIncAuto(key, out, b, user)) || out; } catch (e) { console.warn("[aseo] incidencia automática:", e.message); } }
+    if (Array.isArray(b.fotos) || Array.isArray(b.incs) || typeof b.comentarios === "string") { try { outF = (await _aseoIncAuto(key, out, b, user)) || out; } catch (e) { console.warn("[aseo] incidencia automática:", e.message); } }
     { const a = hAntes || {}, n = out || {}, H = [];
       if (["checkout", "correctivo", "preventivo"].some(k => typeof b[k] === "boolean")) H.push(["Tipo de servicio", srvDe(a), srvDe(n)]);
       if (typeof b.incidencia === "boolean") H.push(["Incidencia", a.incidencia ? "Reportada" : "Sin incidencia", n.incidencia ? "Reportada" : "Sin incidencia"]);
@@ -17486,44 +17490,50 @@ app.post("/aseo/extra", async (req, res) => {
 // crean UNA incidencia ligada a la card (Auto_aseo = llave), sin motivo ni sub-motivo: «pendiente de clasificar».
 // Mientras siga sin clasificar se mantiene igual que la tarea (fotos y comentarios; sin fotos se borra). Ya clasificada solo recibe fotos nuevas.
 async function _aseoIncAuto(key, cur, b, user) {
+  // v2601: una incidencia por cada registro de la tarea (grupo g): su comentario + sus fotos. Las fotos sin grupo (anteriores) forman el grupo "L".
   const split = s => String(s || "").split(",").map(x => x.trim()).filter(Boolean), esArch = r => /^s[ií]/i.test(String(r.Archivada || ""));
-  const abs = k => `https://api.check-inn.mx/aseo/adjunto?k=${encodeURIComponent(k)}&s=${_aseoAdjSig(k)}`;
-  const F = Array.isArray(cur && cur.fotos) ? cur.fotos : [];
+  const abs = k => `https://api.check-inn.mx/aseo/adjunto?k=${encodeURIComponent(k)}&s=${_aseoAdjSig(k)}`, gDe = r => String(r.Auto_g || "L");
+  const F = Array.isArray(cur && cur.fotos) ? cur.fotos : [], IN = Array.isArray(cur && cur.incs) ? cur.incs : [];
   const d0 = await _incDatos(true), mias = (d0.rows || []).filter(r => String(r.Auto_aseo || "") === key);
-  if (!mias.length && !F.length) return null;
+  if (!mias.length && !F.length && !IN.length) return null;
   const yaArch = new Set(mias.filter(esArch).flatMap(r => split(r.Fotos_URLs))); // fotos de una incidencia ya archivada: no generan otra
-  const fotos = F.map(f => ({ u: abs(f.k), nota: String(f.nota || "").trim() })).filter(x => !yaArch.has(x.u)), urls = fotos.map(x => x.u);
-  const desc = [String((cur && cur.comentarios) || "").trim()].concat(fotos.map((x, i) => x.nota ? `Foto ${i + 1}: ${x.nota}` : "")).filter(Boolean).join("\n");
+  const G = new Map(), grp = g => { if (!G.has(g)) G.set(g, { g, nota: "", fotos: [] }); return G.get(g); };
+  IN.forEach(x => { grp(String(x.g)).nota = String(x.nota || "").trim(); });
+  F.forEach(f => { const u = abs(f.k); if (!yaArch.has(u)) grp(String(f.g || "L")).fotos.push({ u, nota: String(f.nota || "").trim() }); });
+  mias.filter(r => !esArch(r)).forEach(r => grp(gDe(r))); // registros quitados de la tarea: quedan sin contenido
+  G.forEach(x => { x.urls = x.fotos.map(f => f.u); x.desc = [x.nota, x.g === "L" ? String((cur && cur.comentarios) || "").trim() : ""].concat(x.fotos.map((f, i) => f.nota ? `Foto ${i + 1}: ${f.nota}` : "")).filter(Boolean).join("\n"); });
   const now = _incMxNow(), I = (b && b.inc) || {}, tx = (v, n) => String(v == null ? "" : v).trim().slice(0, n || 160);
-  let acc = "", id = "", fila = null;
+  const creadas = [], borradas = []; let n = 0;
   await _incMutar(d => {
-    const i = d.rows.findIndex(x => String(x.Auto_aseo || "") === key && !esArch(x)), r = i >= 0 ? d.rows[i] : null;
-    if (!r) {
-      if (!urls.length) return;
-      id = `INC-${now.slice(0, 10).replace(/-/g, "")}-${now.slice(11).replace(/:/g, "")}-${Math.floor(Math.random() * 10000)}`;
-      fila = { ID: id, Timestamp: now, Fecha: /^\d{4}-\d{2}-\d{2}$/.test(tx(I.fecha)) ? tx(I.fecha) : now.slice(0, 10), Propiedad: tx(I.propiedad), "# Departamento": tx(I.depto, 40), Alojamiento: tx(I.alojamiento),
-        Personas: "", Motivos: "", Clasificacion: "", Nivel: "Media", Estatus: "Nuevo", Reportante: user, Descripcion: desc, Acciones: "", Seguimiento: "", Card_origen: key, Auto_aseo: key, Clase: "", Reservacion_id: tx(I.reserva, 60), Huesped_nombre: tx(I.reserva, 60) ? tx(I.huesped, 120) : "",
-        Fotos_count: String(urls.length), Fotos_URLs: urls.join(", ") };
-      d.rows.unshift(fila); acc = "crea"; return;
-    }
-    id = String(r.ID);
-    if (!String(r.Reservacion_id || "").trim() && tx(I.reserva, 60)) { r.Reservacion_id = tx(I.reserva, 60); r.Huesped_nombre = tx(I.huesped, 120); r.Updated_at = now; r.UpdatedAt = new Date().toISOString(); if (!acc) acc = "act"; }
-    if (!split(r.Motivos).length) { // sin clasificar: espejo de la tarea
-      if (!urls.length) { if (_incEst(r.Estatus) === "Nuevo" && !String(r.Acciones || "").trim()) { d.rows.splice(i, 1); acc = "borra"; } return; }
-      if (r.Fotos_URLs !== urls.join(", ") || String(r.Descripcion || "") !== desc) { r.Fotos_URLs = urls.join(", "); r.Fotos_count = String(urls.length); r.Descripcion = desc; r.Updated_at = now; r.UpdatedAt = new Date().toISOString(); acc = "act"; }
-    } else { // ya clasificada: solo se agregan las fotos nuevas
-      const ya = split(r.Fotos_URLs), add = urls.filter(u => !ya.includes(u));
-      if (add.length) { r.Fotos_URLs = ya.concat(add).join(", "); r.Fotos_count = String(ya.length + add.length); r.Updated_at = now; r.UpdatedAt = new Date().toISOString(); acc = "act"; }
+    for (const x of G.values()) {
+      const i = d.rows.findIndex(r => String(r.Auto_aseo || "") === key && gDe(r) === x.g && !esArch(r)), r = i >= 0 ? d.rows[i] : null, hay = x.urls.length > 0 || !!x.desc;
+      if (!r) {
+        if (!hay || (!x.urls.length && mias.some(m => esArch(m) && gDe(m) === x.g))) continue; // ya archivada y sin fotos nuevas: no se repite
+        const id = `INC-${now.slice(0, 10).replace(/-/g, "")}-${now.slice(11).replace(/:/g, "")}-${Math.floor(Math.random() * 10000)}${n++ ? "-" + n : ""}`;
+        const fila = { ID: id, Timestamp: now, Fecha: /^\d{4}-\d{2}-\d{2}$/.test(tx(I.fecha)) ? tx(I.fecha) : now.slice(0, 10), Propiedad: tx(I.propiedad), "# Departamento": tx(I.depto, 40), Alojamiento: tx(I.alojamiento),
+          Personas: "", Motivos: "", Clasificacion: "", Nivel: "Media", Estatus: "Nuevo", Reportante: user, Descripcion: x.desc, Acciones: "", Seguimiento: "", Card_origen: key, Auto_aseo: key, Auto_g: x.g, Clase: "", Reservacion_id: tx(I.reserva, 60), Huesped_nombre: tx(I.reserva, 60) ? tx(I.huesped, 120) : "",
+          Fotos_count: String(x.urls.length), Fotos_URLs: x.urls.join(", ") };
+        d.rows.unshift(fila); creadas.push(fila); continue;
+      }
+      const toca = () => { r.Updated_at = now; r.UpdatedAt = new Date().toISOString(); };
+      if (!String(r.Reservacion_id || "").trim() && tx(I.reserva, 60)) { r.Reservacion_id = tx(I.reserva, 60); r.Huesped_nombre = tx(I.huesped, 120); toca(); }
+      if (!split(r.Motivos).length) { // sin clasificar: espejo del registro de la tarea
+        if (!hay) { if (_incEst(r.Estatus) === "Nuevo" && !String(r.Acciones || "").trim() && !String(r.Tarea_ligada || "").trim()) { d.rows.splice(i, 1); borradas.push(String(r.ID)); } continue; }
+        if (r.Fotos_URLs !== x.urls.join(", ") || String(r.Descripcion || "") !== x.desc) { r.Fotos_URLs = x.urls.join(", "); r.Fotos_count = String(x.urls.length); r.Descripcion = x.desc; toca(); }
+      } else { // ya clasificada: solo se agregan las fotos nuevas
+        const ya = split(r.Fotos_URLs), add = x.urls.filter(u => !ya.includes(u));
+        if (add.length) { r.Fotos_URLs = ya.concat(add).join(", "); r.Fotos_count = String(ya.length + add.length); toca(); }
+      }
     }
   });
-  if (acc === "crea") {
-    try { _histAdd("I:" + id, [["Creada", "", "Desde la tarea de limpieza · pendiente de clasificar"]], user); } catch (_) {}
-    try { _incAutoMarca(id, `🆕 Nueva incidencia (pendiente de clasificar)${user ? " · reportó " + user : ""}`, _incInfo(fila)); } catch (_) {}
-  }
-  if (acc !== "crea" && acc !== "borra") return null;
+  creadas.forEach(fila => {
+    try { _histAdd("I:" + fila.ID, [["Creada", "", "Desde la tarea de limpieza · pendiente de clasificar"]], user); } catch (_) {}
+    try { _incAutoMarca(fila.ID, `🆕 Nueva incidencia (pendiente de clasificar)${user ? " · reportó " + user : ""}`, _incInfo(fila)); } catch (_) {}
+  });
+  if (!creadas.length && !borradas.length) return null;
   const out = await _aseoMutate(_ASEO_EXTRA_OBJ, "extra", d => {
-    const c = d[key] || {}; let L = (Array.isArray(c.incIds) ? c.incIds.map(String) : c.incId ? [String(c.incId)] : []).filter(x => x !== id);
-    if (acc === "crea") L.push(id);
+    const c = d[key] || {}; let L = (Array.isArray(c.incIds) ? c.incIds.map(String) : c.incId ? [String(c.incId)] : []).filter(x => !borradas.includes(x));
+    creadas.forEach(f => { if (!L.includes(f.ID)) L.push(f.ID); });
     if (L.length) { c.incIds = L.slice(-30); c.incId = L[L.length - 1]; c.incidencia = true; } else { delete c.incIds; delete c.incId; c.incidencia = false; }
     d[key] = c; return c;
   });
