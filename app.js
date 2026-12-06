@@ -72502,6 +72502,7 @@ function plCss_() {
   .plf-it{padding:8px 12px 10px;border-top:1px dashed #f1f5f9;display:grid;gap:6px}
   .plf-q{font-size:12.5px;color:#0f1729;font-weight:600;display:flex;gap:6px;align-items:flex-start}.plf-q em{font-style:normal;font-size:10.5px;font-weight:600;color:#94a3b8;margin-left:auto;white-space:nowrap}
   .plf-q .st{flex:none;width:16px;height:16px;margin-top:1px;border-radius:50%;border:1.5px solid #cbd5e1;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;background:#fff}
+  .plf-q .st:not(.on){width:8px;height:8px;margin:5px 4px 0;border:0;background:#f59e0b}
   .plf-q .st.on{background:#16a34a;border-color:#16a34a}
   .plf-bd{padding-left:22px;display:grid;gap:6px}
   .plf-esc{display:flex;align-items:center;gap:8px}
