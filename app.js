@@ -69465,6 +69465,10 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx.ad-hist{margin-top:0}
   #ad-drawer .adx-top{padding:10px 0 12px}
   #ad-drawer .adx-top .adx-tar{margin-bottom:12px}
+  #ad-drawer .adx-top .mv-fecha{flex-wrap:nowrap;gap:10px;font-size:13.5px;font-weight:700;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;background:#fff}
+  #ad-drawer .adx-top .mv-fecha:hover{background:#f8fafc}
+  #ad-drawer .adx-top .mv-fecha input{flex:1;min-width:0;max-width:none;border:0;padding:0;background:transparent;font-size:13.5px;font-weight:500;color:#0f172a;outline:0}
+  #ad-drawer .adx-top .mv-fecha .mv-rp{flex:none}
   #ad-drawer .adx-top .ad-tgl{border:0;border-radius:0;background:transparent;padding:9px 0 0;margin-top:9px;border-top:1px solid #eef2f7}
   #ad-drawer .adx>summary b{min-width:0}
   #ad-drawer .ad-dh .adx-inc{border:0;border-radius:0;background:transparent;padding:8px 0 0;margin-top:8px;border-top:1px solid #eef2f7}
