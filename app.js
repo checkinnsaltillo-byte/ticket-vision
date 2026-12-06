@@ -68631,6 +68631,7 @@ function axTipoTareaHtml_(cur, fn) {
 function axComentHtml_(k, hid) { const c = axEx_(k), id = 'axc-' + String(k).replace(/\W/g, '');
   return `<div class="lab">💬 Comentarios</div><textarea class="at-in" id="${id}" rows="3" style="width:100%;box-sizing:border-box" placeholder="Escribe un comentario…" onchange="axComentGuardar_('${pcEsc(k)}','${pcEsc(String(hid || ''))}',this)">${pcEsc(c.comentarios || '')}</textarea><div class="at-hint" id="${id}-m" style="margin:2px 0 0">${c.comAt ? `Último cambio: ${pcEsc(c.comBy || '')} · ${new Date(c.comAt).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</div>`; }
 // v2139: indicador 💬 en la card cuando la tarea tiene comentarios (el texto aparece al pasar el cursor)
+function axIncIco_(k) { const e = axEx_(k), n = Math.max(axIncIds_(k).length, (e.fotos || []).length ? 1 : 0); if (!n) return axComChip_(k); atGalCss_(); return `<span class="ad-com" style="color:#dc2626" title="${n > 1 ? n + ' incidencias reportadas' : 'Incidencia reportada'}">⚠️${n > 1 ? ' ' + n : ''}</span>`; }
 function axComChip_(k) { const c = [axEx_(k).comentarios].concat((axEx_(k).fotos || []).map(f => f.nota)).filter(Boolean).join(' · '); if (c) atGalCss_(); return c ? `<span class="ad-com" title="${pcEsc(String(c).slice(0, 300))}">💬</span>` : ''; }
 window.axComentGuardar_ = function (k, hid, el) {
   const v = String(el.value || '').trim(), user = (typeof currentUser !== 'undefined' && currentUser) || '', m = document.getElementById(el.id + '-m'); if (m) m.textContent = '⏳ Guardando…';
@@ -68648,7 +68649,7 @@ window.axFotoQuitar_ = function (k, i) { const L = (axEx_(k).fotos || []).slice(
 // v2574 · «Otros reportes» (ventana de la tarea de aseo): cada foto con su comentario (fotos[i].nota). Varias fotos, cada una con el suyo.
 function axRepHtml_(k, hid) { const L = axEx_(k).fotos || [], sk = pcEsc(String(k)), sh = pcEsc(String(hid || '')), c = axEx_(k);
   return `<div class="axr-l">${L.map((f, i) => `<div class="axr"><img src="${BACKEND}${f.url}" alt="" onclick="fotoVer_(axEx_('${sk}').fotos.map(x=>BACKEND+x.url),${i})"><textarea class="at-in" rows="2" placeholder="Comentario de esta foto…" onchange="axFotoNota_('${sk}','${sh}',${i},this)">${pcEsc(f.nota || '')}</textarea><button type="button" class="axr-x" title="Quitar esta foto y su comentario" onclick="if(confirm('¿Quitar esta foto y su comentario?'))axFotoQuitar_('${sk}',${i})">✕</button></div>`).join('')}</div>
-    <div class="axr-add"><label class="ad-link">＋ Agregar fotos<input type="file" accept="image/*" multiple hidden onchange="axFotoSubir_(this,'${sk}','${sh}')"></label><span class="at-hint" id="axr-m-${String(k).replace(/\W/g, '')}" style="margin:0">${L.length ? '' : 'Agrega una o varias fotos; cada una lleva su comentario.'}</span></div>
+    <div class="axr-add"><label class="ad-link">＋ Agregar fotos<input type="file" accept="image/*" multiple hidden onchange="axFotoSubir_(this,'${sk}','${sh}')"></label><span class="at-hint" id="axr-m-${String(k).replace(/\W/g, '')}" style="margin:0">${L.length ? '' : 'Agrega una o varias fotos; cada una lleva su comentario. Se registra como incidencia.'}</span></div>
     ${c.comentarios ? `<div class="axr-gen">${axComentHtml_(k, hid).replace('💬 Comentarios', 'Comentario general (anterior)')}</div>` : ''}`; }
 window.axFotoNota_ = function (k, hid, i, el) {
   const L = (axEx_(k).fotos || []).map(f => Object.assign({}, f)); if (!L[i]) return;
@@ -68658,8 +68659,8 @@ window.axFotoNota_ = function (k, hid, i, el) {
   ASEO.extra = ASEO.extra || {}; const prev = ASEO.extra[k]; ASEO.extra[k] = Object.assign({}, prev, { fotos: L });
   (ASEO._pend = ASEO._pend || {})['x:' + k] = { tipo: 'extra', id: k, rec: ASEO.extra[k], campos: ['fotos'], t: Date.now() };
   if (m) m.textContent = '⏳ Guardando…'; // sin repintar: no se pierde el foco del siguiente comentario
-  fetch(`${BACKEND}/aseo/extra`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: k, hid: hid || '', user, fotos: L }) }).then(r => r.json())
-    .then(j => { if (!j.ok) throw new Error(j.error); if (m) m.textContent = '✓ Comentario guardado'; })
+  fetch(`${BACKEND}/aseo/extra`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: k, hid: hid || '', user, fotos: L, inc: axIncDatos_(hid) }) }).then(r => r.json())
+    .then(j => { if (!j.ok) throw new Error(j.error); if (m) m.textContent = '✓ Comentario guardado'; try { incLoadIncidencias().catch(() => {}); } catch (_) {} })
     .catch(e => { if (prev) ASEO.extra[k] = prev; else delete ASEO.extra[k]; if (m) m.textContent = '⚠ No se pudo guardar'; alert('No se pudo guardar el comentario: ' + (e.message || e)); });
 };
 window.axFotoSubir_ = async function (inp, k, hid) {
@@ -68676,13 +68677,23 @@ window.axFotoSubir_ = async function (inp, k, hid) {
   lab.firstChild.textContent = t0;
   if (nuevas.length) axSet_(k, { fotos: (axEx_(k).fotos || []).concat(nuevas) }, hid);
 };
+function axIncDatos_(hid) { const a = hid && typeof atAloj_ === 'function' ? atAloj_(hid) : null, p = a ? String(a.propiedad || '') : '', d = a ? String(a.depto || '') : '';
+  return { fecha: (ASEO._dr && ASEO._dr.dia) || aseoDia_(), propiedad: p, depto: d, alojamiento: p && d ? `${p} - #${d}` : (p || (a && a.nombre) || '') }; }
+function axIncSync_(k, j) { // respuesta de /aseo/extra tras cambiar fotos: liga de la incidencia generada
+  const e = j && j.extra; if (!e || !ASEO.extra || !ASEO.extra[k]) return;
+  const a = JSON.stringify(axIncIds_(k)); const c = ASEO.extra[k];
+  if (Array.isArray(e.incIds) && e.incIds.length) { c.incIds = e.incIds.slice(); c.incId = e.incId; c.incidencia = true; } else { delete c.incIds; delete c.incId; c.incidencia = !!e.incidencia; }
+  if (a === JSON.stringify(axIncIds_(k))) return;
+  const pinta = () => { try { ASEO.calSig = ''; aseoRender_(); const ae = document.activeElement; if (ASEO._dr && !ASEO._dr.form) adPintar_(); if (typeof icRender_ === 'function') icRender_(); } catch (_) {} };
+  pinta(); try { incLoadIncidencias().then(() => { INC_STATE._ts = Date.now(); pinta(); }).catch(() => {}); } catch (_) {}
+}
 window.axSet_ = function (k, patch, hid) {
   ASEO.extra = ASEO.extra || {}; const prev = ASEO.extra[k];
   ASEO.extra[k] = Object.assign({}, prev, patch);
   (ASEO._pend = ASEO._pend || {})['x:' + k] = { tipo: 'extra', id: k, rec: ASEO.extra[k], campos: Object.keys(patch), t: Date.now() };
   ASEO.calSig = ''; aseoRender_(); if (ASEO._dr && !ASEO._dr.form) adPintar_();
-  fetch(`${BACKEND}/aseo/extra`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: k, hid: hid || '', user: (typeof currentUser !== 'undefined' && currentUser) || '' }, patch)) })
-    .then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error); })
+  fetch(`${BACKEND}/aseo/extra`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: k, hid: hid || '', user: (typeof currentUser !== 'undefined' && currentUser) || '' }, patch.fotos ? { inc: axIncDatos_(hid) } : {}, patch)) })
+    .then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error); if (patch.fotos) axIncSync_(k, j); })
     .catch(e => { if (prev) ASEO.extra[k] = prev; else delete ASEO.extra[k]; aseoRender_(); alert('No se pudo guardar: ' + (e.message || e)); });
 };
 // «Reportar incidencia» abre el formulario de Incidencias con el alojamiento y la fecha de la card;
@@ -68834,7 +68845,7 @@ function adCard_(I) {
     return `<div class="ad-card tipo est-tint ad-simp bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" onclick="adAbrir_('${pcEsc(I.k)}'${I._dia ? `,'${I._dia}'` : ''})"
     draggable="true" ondragstart="adDragStart_(event,'${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',false)" ondragend="adDragEnd_(event)">
     ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '')}
-    <div class="bw-top"><div class="r1"><span class="code">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</span>${adCamasHtml_(I.hid)}${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${prio4Html_(I.prio, true, `adPrioCiclo_('${pcEsc(I.asigId)}','${I.prio}')`)}${axComChip_(I.asigId)}${bwAvisoFlag_(I, true)}</div>
+    <div class="bw-top"><div class="r1"><span class="code">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</span>${adCamasHtml_(I.hid)}${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${prio4Html_(I.prio, true, `adPrioCiclo_('${pcEsc(I.asigId)}','${I.prio}')`)}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, true)}</div>
     ${I.aviso && I.aviso.cb ? `<div class="mv-alert" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
     <div class="r2">${catP}${axEx_(I.asigId).chat ? '<span class="chat" title="Card generada desde el chat de WhatsApp (no había limpieza prevista)">💬 Desde el chat</span>' : ''}</div>
     <div class="mv bw-mvw">${bwMov_(I, mov)}</div>
@@ -68848,7 +68859,7 @@ function adCard_(I) {
   return `<div class="ad-card tipo est-tint bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" onclick="adAbrir_('${pcEsc(I.k)}'${I._dia ? `,'${I._dia}'` : ''})"
     draggable="true" ondragstart="adDragStart_(event,'${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',false)" ondragend="adDragEnd_(event)">
     ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '')}
-    <div class="bw-top"><div class="r1"><span class="code">${pcEsc(I.corto || '—')}</span>${adCamasHtml_(I.hid)}${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${prio4Html_(I.prio, true, `adPrioCiclo_('${pcEsc(I.asigId)}','${I.prio}')`)}${axComChip_(I.asigId)}${bwAvisoFlag_(I, false)}</div>
+    <div class="bw-top"><div class="r1"><span class="code">${pcEsc(I.corto || '—')}</span>${adCamasHtml_(I.hid)}${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${prio4Html_(I.prio, true, `adPrioCiclo_('${pcEsc(I.asigId)}','${I.prio}')`)}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, false)}</div>
     ${I.aviso && I.aviso.cb ? `<div class="mv-alert" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
     ${I.mant ? `<div class="flag ${I.mant.c}" title="Mantenimiento abierto en este alojamiento"><i></i>${I.mant.ico} ${pcEsc(I.mant.t)}</div>` : ''}
     ${meta.length ? `<div class="r2">${meta.join('<span class="sep"></span>')}</div>` : ''}
@@ -69635,7 +69646,7 @@ function adPintar_(nuevo) {
         <div class="ad-addrow"><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'aseo')">＋ Asignar aseo</button><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'inspeccion')">＋ Asignar inspección</button></div></div>
         ${desalojo ? `<div class="ad-tgl" onclick="aseoNoSale_('${pcEsc(String(I.xs.b.Id))}','${hid}',${!I.noSale})"><div><b>${I.noSale ? 'El huésped NO ha desalojado' : '¿No ha desalojado?'}</b><small>${I.noSale ? 'Clic cuando ya haya salido' : 'Activa la alerta si el huésped sigue adentro'}</small></div><span class="ad-sw ${I.noSale ? 'red' : 'off'}"></span></div>` : ''}</div>
       ${(() => { const L = I.hid ? rtAbiertosDe_(I.hid) : []; return L.length ? `<div class="adx-al" data-sec="mant"><div class="lab" style="margin-top:0">Mantenimiento abierto en este alojamiento</div><div class="ad-ppl">${L.map(t => `<div class="ad-pp" style="cursor:pointer" onclick="rtAbrirA_('${pcEsc(t.rtId)}')">${prio4Html_(t.prioridad, true)}<span>🔧 ${pcEsc(t.titulo)}</span><em>${t.bloquea ? '<b style="color:#dc2626">🚫 Inhabitable</b>' : PRIO4[t.prioridad].t}</em></div>`).join('')}</div></div>` : ''; })()}
-      <div class="adx-pl" data-sec="plantilla"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}${(() => { const nNot = (axEx_(I.asigId).fotos || []).filter(f => f.nota).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '📎', 'Reportes', nFot ? nFot + ' foto' + (nFot === 1 ? '' : 's') + (nNot ? ' · ' + nNot + ' con comentario' : '') : gen ? 'Con comentario' : 'Ninguno', axRepHtml_(I.asigId, I.hid), nFot > 0 || gen); })()}</div>
+      <div class="adx-pl" data-sec="plantilla"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}${(() => { const nNot = (axEx_(I.asigId).fotos || []).filter(f => f.nota).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '⚠️', 'Incidencia', nFot ? nFot + ' foto' + (nFot === 1 ? '' : 's') + (nNot ? ' · ' + nNot + ' con comentario' : '') : gen ? 'Con comentario' : 'Ninguno', axRepHtml_(I.asigId, I.hid), nFot > 0 || gen); })()}</div>
       ${evs.length ? sec('linea', '🚪', 'Programación', [I.g.sal.length ? I.g.sal.length + ' sale' : '', I.g.ent.length ? I.g.ent.length + ' entra' : '', (I.g.cur || []).length ? (I.g.cur || []).length + ' hospedado' : ''].filter(Boolean).join(' · '), `${evs.length ? `<div class="ad-tl">${evs.join('')}</div>` : ''}`, true) : ''}
       ${histSecHtml_([I.asigId].concat(I.ids || []).map(x => 'A:' + x), true)}
     </div>`;
@@ -71166,7 +71177,7 @@ function icRow_(row) {
   const mot = icSplit_(row.Motivos), clas = icSplit_(row.Clasificacion);
   return { id: String(row.ID || ''), row, hid, corto: a && a.corto ? String(a.corto).toUpperCase() : '', aloj: (a && a.nombre) || String(row.Alojamiento || row.Propiedad || 'Sin alojamiento'),
     fecha: String(row.Fecha || row.Timestamp || '').slice(0, 10), est: icEstK_(row.Estatus), prio: prio4Key_(row.Nivel || 'Baja'), mot, clas,
-    titulo: clas.join(', ') || mot.join(', ') || 'Incidencia', pers: icSplit_(row.Personas), rep: String(row.Reportante || ''),
+    titulo: clas.join(', ') || mot.join(', ') || (row.Auto_aseo ? 'Pendiente de clasificar' : 'Incidencia'), pend: !mot.length, auto: !!row.Auto_aseo, pers: icSplit_(row.Personas), rep: String(row.Reportante || ''),
     cls: /hu[eé]sped/i.test(String(row.Clase || '')) ? 'huesped' : row.Clase ? 'operativa' : (mot.some(m => /^(daños|faltantes|reglamento)$/i.test(m)) ? 'huesped' : 'operativa'),
     arch: /^s[ií]/i.test(String(row.Archivada || '')), desc: String(row.Descripcion || ''), acc: String(row.Acciones || ''), seg: String(row.Seguimiento || ''), fotos: icSplit_(row.Fotos_URLs), upd: String(row.UpdatedAt || '') };
 }
@@ -71459,7 +71470,7 @@ function alojEdif_(hid) {
 function ckCodEd_(hid, corto) { const E = alojEdif_(hid); return E && E.ed ? `🏢 Ed. ${pcEsc(E.nom)}` : pcEsc(corto || '—'); }
 function ckPropDe_(hid, aloj) { const E = alojEdif_(hid); if (E) return E.prop; const a = hid && typeof atAloj_ === 'function' ? atAloj_(hid) : null; return (a && a.propiedad) || String(aloj || '').split(/\s+-\s+#?/)[0].replace(/^Calle\s+/i, '').trim() || 'Sin propiedad'; }
 // Fotos ya migradas a Cloud Storage (/incidencias/foto) se ven directo; las de Drive pasan por el proxy.
-function icFoto_(u, w) { return /\/incidencias\/foto\?/.test(u) ? u : `${BACKEND}/huespedes-image-proxy?url=${encodeURIComponent(u)}&size=w${w || 400}`; }
+function icFoto_(u, w) { return /\/(incidencias\/foto|aseo\/adjunto)\?/.test(u) ? u : `${BACKEND}/huespedes-image-proxy?url=${encodeURIComponent(u)}&size=w${w || 400}`; }
 // ── Entrada al módulo ──
 window.icInit_ = async function () {
   try { if (typeof incInit === 'function') incInit(); } catch (_) {}
@@ -71556,6 +71567,7 @@ function icCard_(x) {
   let flag = '';
   if (!icCerrada_(x) && x.prio === 'critica') flag = '<div class="flag red"><i></i>Prioridad crítica</div>';
   else if (!icCerrada_(x) && x.fecha && x.fecha < icHaceDias_(7)) flag = `<div class="flag orange"><i></i>Abierta desde ${aseoDiaTxt_(x.fecha)}</div>`;
+  if (x.pend && !icCerrada_(x)) flag += `<div class="flag orange"><i></i>Pendiente de clasificar${x.auto ? ' · desde limpieza' : ''}</div>`;
   const meta = [`<span class="ty" style="color:${M.c}">${x.cls === 'huesped' ? '👤 ' : ''}${pcEsc(x.mot.join(', ') || 'Sin motivo')}</span>`, `<span>${x.fecha ? aseoDiaTxt_(x.fecha) : 'Sin fecha'}</span>`];
   if (/bot/i.test(x.rep)) meta.push('<span>🤖 Bot</span>'); else if (x.rep) meta.push(`<span>Reportó ${pcEsc(aseoNombreCorto_(x.rep))}</span>`);
   const qs = `<div class="ad-qs" onclick="event.stopPropagation()">${IC_EST.map(e => `<button type="button" class="${e.k === x.est ? 'on' : ''}" style="--c:${e.c}" title="${e.t}" onclick="event.stopPropagation();${e.k === x.est ? '' : `icSetEst_('${id}','${e.k}')`}"><i></i>${e.s}</button>`).join('')}</div>`;
