@@ -62434,7 +62434,9 @@ function aseoAplicarReprog_(gs, hoy) {
   // Reprogramación automática de las 3 pm: en los días que quedó pendiente la card se queda como "fantasma".
   const fant = r => !!(r && r.auto && r.fecha !== hoy && (r.orig === hoy || (r.fantasmas || []).includes(hoy)));
   const out = gs.map(g => { const r = RP[aseoAsigIdDe_(g)]; return !(r && r.fecha && r.fecha !== hoy) ? g : fant(r) ? Object.assign({}, g, { fantasma: true }) : null; }).filter(Boolean);
-  const porDia = {};
+  let _bk = null; try { _bk = pcMovBookings_(); } catch (_) {}
+  const _C = aseoAplicarReprog_._c && aseoAplicarReprog_._c.bk === _bk && aseoAplicarReprog_._c.ts === (ASEO.ts || 0) && aseoAplicarReprog_._c.n === (_bk ? _bk.length : 0) ? aseoAplicarReprog_._c : (aseoAplicarReprog_._c = { bk: _bk, ts: ASEO.ts || 0, n: _bk ? _bk.length : 0, porDia: {} });
+  const porDia = _C.porDia;
   Object.entries(RP).forEach(([id, r]) => {
     if (!r || !r.orig || r.orig === hoy || (r.fecha !== hoy && !fant(r))) return;
     if (!porDia[r.orig]) { try { const { cols } = pcMovCols_(r.orig); porDia[r.orig] = pcMovAlojGrupos_(cols, r.orig); } catch (_) { porDia[r.orig] = []; } }
