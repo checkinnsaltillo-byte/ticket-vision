@@ -69458,8 +69458,8 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx>summary:hover{background:#f8fafc}
   #ad-drawer .adx-b{padding:12px 14px 14px}
   #ad-drawer .adx.ad-hist{margin-top:0}
-  #ad-drawer .adx-b .mv-row{margin-top:8px}
-  #ad-drawer .adx-b .mv-row:first-child{margin-top:0}
+  #ad-drawer .adx-b .mv-row{margin:0;border:0;border-radius:0;padding:0;background:none}
+  #ad-drawer .adx-b .mv-row+.mv-row{margin-top:10px;padding-top:10px;border-top:1px solid #eef2f7}
   #ad-drawer .adx-b>.lab:first-child{display:none}
   #ad-drawer .adx-b .ad-guia{margin-top:10px}
   #ad-drawer .adx-pl{margin:0 0 10px}#ad-drawer .adx-pl>.lab{display:none}
