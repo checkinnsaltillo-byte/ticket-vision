@@ -68690,7 +68690,7 @@ window.axSet_ = function (k, patch, hid) {
 window.axReportar_ = function (k, hid, dia) { const o = icVolverDe_(); icForm_(null, { hid: hid || '', fecha: dia || aseoDia_(), desdeK: k }); if (o) { IC.volver = o; icFormPintar_(); } };
 // Ventana de la tarjeta desde la que se abrió una incidencia: «‹ Volver» regresa a ella.
 function icVolverDe_() { const d = typeof ASEO !== 'undefined' && ASEO._dr; return d && d.k && !d.form && !d.rt && !d.tarea ? { k: d.k, dia: d.dia } : null; }
-function icVolverBtn_() { return IC.volver ? '<button type="button" class="ad-volver" onclick="icVolver_()" title="Regresar a la ventana de la tarea">‹ Volver</button>' : ''; }
+function icVolverBtn_(siempre) { return IC.volver || siempre ? '<button type="button" class="ad-volver" style="all:unset;cursor:pointer;flex:none;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#3730a3;background:#eef2ff;border:1px solid #c7d2fe;border-radius:9px;padding:7px 12px;margin-right:10px;white-space:nowrap" onclick="icVolver_()" title="Regresar a la ventana anterior">← Regresar</button>' : ''; } // v2592: botón visible (con borde y fondo); en el formulario nuevo aparece siempre (sin ventana de origen, cierra el formulario)
 window.icVolver_ = function () { const o = IC.volver; if (!o) return icCerrar_(); IC.volver = null; IC.dr = null; IC.f = null; document.querySelectorAll('.pz-pop').forEach(p => p.remove()); adAbrir_(o.k, o.dia); };
 // Texto del chip: «⚠️ Incidencia · <estado>» si la card tiene una incidencia ligada.
 // ── Incidencias ligadas a una card: puede haber varias, cada una con o sin tarea levantada ──
@@ -71747,7 +71747,7 @@ function icFormPintar_() {
     const b0 = dr.querySelector('.ad-db'); if (b0) b0.scrollTop = top;
     return;
   }
-  dr.innerHTML = `<div class="ad-dh"><div class="r">${icVolverBtn_()}<b class="ad-ftit">${F.id ? 'Editar incidencia' : 'Nueva incidencia'}</b><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>${F.id ? `<div class="ic-tag">⚠️ Incidencia</div><div class="ad-sub">${pcEsc(F.id)}</div>` : ''}</div>
+  dr.innerHTML = `<div class="ad-dh"><div class="r">${icVolverBtn_(!F.id)}<b class="ad-ftit">${F.id ? 'Editar incidencia' : 'Nueva incidencia'}</b><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>${F.id ? `<div class="ic-tag">⚠️ Incidencia</div><div class="ad-sub">${pcEsc(F.id)}</div>` : ''}</div>
     <div class="ad-db at-f">
       ${F.emp ? `<div class="ad-hint" style="margin-top:0">${IC_CLS[F.cls].ico} Incidencia ${F.cls === 'huesped' ? 'de <b>huésped</b>' : '<b>operativa</b>'}</div>` : `<label class="at-l">Tipo de incidencia <i>*</i></label>
       <div class="ad-steps" style="grid-template-columns:repeat(2,1fr)">${Object.entries(IC_CLS).map(([k, C]) => `<button type="button" class="${F.cls === k ? 'on' : ''}" style="--c:${C.c}" onclick="icFormCls_('${k}')">${C.ico} ${C.t}</button>`).join('')}</div>`}
