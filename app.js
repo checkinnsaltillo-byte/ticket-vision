@@ -68809,7 +68809,7 @@ function adIncMot_(id) { const r = axIncRow_(id); const m = r ? icRow_(r).mot : 
 window.axIncCorrectiva_ = async function (k, hid, dia, id) {
   if (!(INC_STATE.list || []).length) await incLoadIncidencias();
   icCss_(); IC.dr = { id: String(id), ctx: { k: String(k), hid: String(hid || ''), dia: String(dia || '') } };
-  icForm_(String(id), null, { soloLev: true });
+  icForm_(String(id)); if (IC.f && !IC.f.lev) icLev_();
 };
 window.axIncAbrir_ = async function (k, hid, dia, id) {
   const o = icVolverDe_(); if (o) IC.volver = o;
