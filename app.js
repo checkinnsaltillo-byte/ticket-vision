@@ -68668,7 +68668,11 @@ window.axSet_ = function (k, patch, hid) {
 };
 // «Reportar incidencia» abre el formulario de Incidencias con el alojamiento y la fecha de la card;
 // al guardarla la card queda marcada «⚠️ Incidencia» (clic en ella la quita).
-window.axReportar_ = function (k, hid, dia) { icForm_(null, { hid: hid || '', fecha: dia || aseoDia_(), desdeK: k }); };
+window.axReportar_ = function (k, hid, dia) { const o = icVolverDe_(); icForm_(null, { hid: hid || '', fecha: dia || aseoDia_(), desdeK: k }); if (o) { IC.volver = o; icFormPintar_(); } };
+// Ventana de la tarjeta desde la que se abrió una incidencia: «‹ Volver» regresa a ella.
+function icVolverDe_() { const d = typeof ASEO !== 'undefined' && ASEO._dr; return d && d.k && !d.form && !d.rt && !d.tarea ? { k: d.k, dia: d.dia } : null; }
+function icVolverBtn_() { return IC.volver ? '<button type="button" class="ad-volver" onclick="icVolver_()" title="Regresar a la ventana de la tarea">‹ Volver</button>' : ''; }
+window.icVolver_ = function () { const o = IC.volver; if (!o) return icCerrar_(); IC.volver = null; IC.dr = null; IC.f = null; document.querySelectorAll('.pz-pop').forEach(p => p.remove()); adAbrir_(o.k, o.dia); };
 // Texto del chip: «⚠️ Incidencia · <estado>» si la card tiene una incidencia ligada.
 // ── Incidencias ligadas a una card: puede haber varias, cada una con o sin tarea levantada ──
 // aseo/extra.json → incIds: [ids] (incId = la última, compatible con lo anterior).
@@ -68712,6 +68716,7 @@ window.axIncCorrectiva_ = async function (k, hid, dia, id) {
   icForm_(String(id), null, { soloLev: true });
 };
 window.axIncAbrir_ = async function (k, hid, dia, id) {
+  const o = icVolverDe_(); if (o) IC.volver = o;
   if (axIncIds_(k).length && !(INC_STATE.list || []).length) await incLoadIncidencias();
   const ids = axIncActivas_(k), ctx = { k: String(k), hid: String(hid || ''), dia: String(dia || '') };
   if (id || ids.length === 1) return icAbrir_(String(id || ids[0]), ctx);
@@ -68722,7 +68727,7 @@ function axIncLista_(ctx) {
   IC.dr = { lista: true, ctx }; IC.f = null;
   icCss_(); const dr = icShell_();
   const ids = axIncActivas_(ctx.k), a = ctx.hid ? atAloj_(ctx.hid) : { corto: '', nombre: '' }, js = axIncJs_(ctx);
-  dr.innerHTML = `<div class="ad-dh"><div class="r"><span class="code">${pcEsc(String(a.corto || '—').toUpperCase())}</span><span class="t">${pcEsc(a.nombre || '')}</span><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>
+  dr.innerHTML = `<div class="ad-dh"><div class="r">${icVolverBtn_()}<span class="code">${pcEsc(String(a.corto || '—').toUpperCase())}</span><span class="t">${pcEsc(a.nombre || '')}</span><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>
       <div class="ad-tt">⚠️ Incidencias de esta card</div><div class="ad-sub">${ids.length} vigente${ids.length === 1 ? '' : 's'}${ctx.dia ? ' · ' + aseoDiaTxt_(ctx.dia) : ''}</div></div>
     <div class="ad-db">${ids.length ? ids.map(id => {
       const r = axIncRow_(id); if (!r) return `<div class="ic-li"><div class="t">${pcEsc(id)}</div><div class="s">⏳ Cargando…</div></div>`;
@@ -69458,6 +69463,8 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx>summary:hover{background:#f8fafc}
   #ad-drawer .adx-b{padding:12px 14px 14px}
   #ad-drawer .adx.ad-hist{margin-top:0}
+  #ad-drawer .ad-dh .adx-inc{border:0;border-radius:0;background:transparent;padding:8px 0 0;margin-top:8px;border-top:1px solid #eef2f7}
+  #ad-drawer .ad-volver{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:#4f46e5;padding:6px 10px 6px 0;margin-right:6px;white-space:nowrap}
   #ad-drawer .adx-b .mv-row{margin:0;border:0;border-radius:0;padding:0;background:none}
   #ad-drawer .adx-b .mv-row+.mv-row{margin-top:10px;padding-top:10px;border-top:1px solid #eef2f7}
   #ad-drawer .adx-b>.lab:first-child{display:none}
@@ -69564,12 +69571,12 @@ function adPintar_(nuevo) {
   dr.innerHTML = `<div class="ad-dh"><div class="r"><span class="code">${pcEsc(I.corto || '—')}</span><span class="t">${pcEsc(I.aloj || '')}</span><button type="button" class="ad-close" onclick="adCerrar_()" title="Cerrar">✕</button></div>
       <div class="ad-sub">${I.esHoyC ? 'Hoy' : aseoDiaTxt_(I.hoy)} · <i style="background:${E.c}"></i>${E.t} · ${prio4Html_(I.prio)}${I.prioritaria ? ' · <b style="color:#4f46e5">Prioritaria</b>' : ''}</div>
       ${I.xs && I.esHoyC && !I.esCopia ? `<div style="margin-top:8px">${aseoNoSaleChip_(I.xs.b.Id, I.hid)}</div>` : ''}
+      <div class="ad-tgl adx-inc" onclick="${axIncClick_(I.asigId, inc, I.hid, I.hoy || aseoDia_())}"><div><b>${inc ? axIncTxt_(I.asigId) : 'Reportar incidencia'}</b><small>${inc ? 'Ver los detalles de la incidencia' : 'Abre el formulario de incidencia con este alojamiento y fecha'}</small></div><span class="ad-sw ${inc ? 'red' : 'off'}"></span></div>
       ${I.aviso ? `<div class="ad-badge ${I.aviso.c}"><i></i>${pcEsc(I.aviso.t)}</div>` : ''}</div>
     <div class="ad-db adx-db">
       ${(() => { const L = I.hid ? rtAbiertosDe_(I.hid) : []; return L.length ? `<div class="adx-al" data-sec="mant"><div class="lab" style="margin-top:0">Mantenimiento abierto en este alojamiento</div><div class="ad-ppl">${L.map(t => `<div class="ad-pp" style="cursor:pointer" onclick="rtAbrirA_('${pcEsc(t.rtId)}')">${prio4Html_(t.prioridad, true)}<span>🔧 ${pcEsc(t.titulo)}</span><em>${t.bloquea ? '<b style="color:#dc2626">🚫 Inhabitable</b>' : PRIO4[t.prioridad].t}</em></div>`).join('')}</div></div>` : ''; })()}
       ${sec('estado', '🧽', 'Estado de aseo', pcEsc(E.t), `<div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div>`, true)}
-      ${sec('tarea', '🧰', 'Tarea', pcEsc(DT.t + ' › ' + srvTxt), `<div class="adm-w ${ASEO._admAb ? 'ab' : ''}"><div class="adm-cur" role="button" title="Cambiar el tipo de servicio" onclick="ASEO._admAb=this.parentNode.classList.toggle('ab')"><span class="i">${DT.ico}</span><span><b>${pcEsc(DT.t)}</b> › ${pcEsc(srvTxt)}</span><span class="c">⌄</span></div><div class="adm">${tareaMenu}</div></div>${I.soloEnt ? `<div class="ad-hint adx-adm">Solo entra huésped hoy: no se programa limpieza, se requiere <b>inspección</b> antes de la entrada.${I.ultSal ? ` Última salida: ${aseoDiaTxt_(I.ultSal)} (${I.diasUlt === 0 ? 'hoy' : 'hace ' + I.diasUlt + ' día' + (I.diasUlt === 1 ? '' : 's')}).` : ''}</div>` : ''}${autoCO ? '<div class="ad-hint adx-adm">Asignado automáticamente: la card se generó en la fecha de salida de la reserva.</div>' : ''}
-        <div class="ad-tgl adx-adm" style="margin-top:10px" onclick="${axIncClick_(I.asigId, inc, I.hid, I.hoy || aseoDia_())}"><div><b>${inc ? axIncTxt_(I.asigId) : 'Reportar incidencia'}</b><small>${inc ? 'Ver los detalles de la incidencia' : 'Abre el formulario de incidencia con este alojamiento y fecha'}</small></div><span class="ad-sw ${inc ? 'red' : 'off'}"></span></div>`, true)}
+      ${sec('tarea', '🧰', 'Tarea', pcEsc(DT.t + ' › ' + srvTxt), `<div class="adm-w ${ASEO._admAb ? 'ab' : ''}"><div class="adm-cur" role="button" title="Cambiar el tipo de servicio" onclick="ASEO._admAb=this.parentNode.classList.toggle('ab')"><span class="i">${DT.ico}</span><span><b>${pcEsc(DT.t)}</b> › ${pcEsc(srvTxt)}</span><span class="c">⌄</span></div><div class="adm">${tareaMenu}</div></div>${I.soloEnt ? `<div class="ad-hint adx-adm">Solo entra huésped hoy: no se programa limpieza, se requiere <b>inspección</b> antes de la entrada.${I.ultSal ? ` Última salida: ${aseoDiaTxt_(I.ultSal)} (${I.diasUlt === 0 ? 'hoy' : 'hace ' + I.diasUlt + ' día' + (I.diasUlt === 1 ? '' : 's')}).` : ''}</div>` : ''}${autoCO ? '<div class="ad-hint adx-adm">Asignado automáticamente: la card se generó en la fecha de salida de la reserva.</div>' : ''}`, true)}
       ${sec('equipo', '👥', 'Equipo y fecha', pcEsc([(I.pA.concat(I.pI).map(n => String(n).split(' ')[0]).slice(0, 2).join(', ')) || 'Sin asignar', (() => { const d = new Date(String(I.hoy || aseoDia_()) + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }); })()].filter(Boolean).join(' · ')), `<div class="ad-ppl">${I.pA.map(n => per(n, 'Aseo')).join('')}${I.pI.map(n => per(n, 'Inspección')).join('')}${!I.pA.length && !I.pI.length ? '<div class="ad-un">Sin asignar</div>' : ''}
         <div class="ad-addrow"><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'aseo')">＋ Asignar aseo</button><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'inspeccion')">＋ Asignar inspección</button></div></div>
         <div class="adx-adm" style="margin-top:10px">${aseoFechaCampo_(I.asigId, I.hid, I.hoy, I.g.reprogDe)}</div>`, true)}
@@ -71536,7 +71543,7 @@ window.icAbrir_ = function (id, ctx) {
   document.querySelectorAll('#ic-root .ad-card').forEach(c => c.classList.toggle('sel', c.dataset.k === String(id)));
   icPintar_(true);
 };
-window.icCerrar_ = function () { IC.dr = null; IC.f = null; document.getElementById('ad-drawer')?.remove(); document.getElementById('ad-dim')?.remove(); document.querySelectorAll('#ic-root .ad-card.sel').forEach(c => c.classList.remove('sel')); document.querySelectorAll('.pz-pop').forEach(p => p.remove()); };
+window.icCerrar_ = function () { IC.volver = null; IC.dr = null; IC.f = null; document.getElementById('ad-drawer')?.remove(); document.getElementById('ad-dim')?.remove(); document.querySelectorAll('#ic-root .ad-card.sel').forEach(c => c.classList.remove('sel')); document.querySelectorAll('.pz-pop').forEach(p => p.remove()); };
 function icShell_() { if (typeof ASEO !== 'undefined') ASEO._dr = null; icCss_(); /* estilos de Incidencias aunque se abra desde otra sección */ const dr = atShell_(); const dim = document.getElementById('ad-dim'); if (dim) dim.onclick = icCerrar_; return dr; }
 function icPintar_(nuevo) {
   if (!IC.dr || IC.f) return;
@@ -71548,7 +71555,7 @@ function icPintar_(nuevo) {
   const txt = v => pcEsc(v).replace(/\n/g, '<br>');
   // «＋ Nueva incidencia» junto a la ✕: desde una card, con su alojamiento y fecha; si no, con los de esta incidencia.
   const nueva = IC.dr.ctx ? `axReportar_(${axIncJs_(IC.dr.ctx)})` : `icForm_(null,{hid:'${pcEsc(x.hid || '')}',fecha:'${pcEsc(x.fecha || '')}'})`;
-  dr.innerHTML = `<div class="ad-dh"><div class="r"><span class="code">${pcEsc(x.corto || '—')}</span><span class="t">${pcEsc(x.aloj)}</span><button type="button" class="ad-link" style="margin-left:auto;white-space:nowrap;font-weight:600" onclick="${nueva}">＋ Nueva incidencia</button><button type="button" class="ad-close" style="margin-left:8px" onclick="icCerrar_()">✕</button></div>
+  dr.innerHTML = `<div class="ad-dh"><div class="r">${icVolverBtn_()}<span class="code">${pcEsc(x.corto || '—')}</span><span class="t">${pcEsc(x.aloj)}</span><button type="button" class="ad-link" style="margin-left:auto;white-space:nowrap;font-weight:600" onclick="${nueva}">＋ Nueva incidencia</button><button type="button" class="ad-close" style="margin-left:8px" onclick="icCerrar_()">✕</button></div>
       <div class="ic-tag">⚠️ Incidencia</div>
       <div class="ad-tt">${M.ico} ${pcEsc(x.titulo)}</div>
       <div class="ad-sub">${x.fecha ? aseoDiaTxt_(x.fecha) : 'Sin fecha'} · <i style="background:${E.c}"></i>${E.t} · ${prio4Html_(x.prio)} · ${pcEsc(x.id)}</div>
@@ -71667,7 +71674,7 @@ function icFormPintar_() {
   const alojs = atAlojs_().slice().sort((a, b) => String(a.corto || a.nombre).localeCompare(String(b.corto || b.nombre), 'es', { numeric: true }));
   const nombres = (typeof pzNombres_ === 'function' ? pzNombres_() : []).slice(); if (F.rep && !nombres.includes(F.rep)) nombres.unshift(F.rep);
   const mots = F.cls === 'huesped' ? [...new Set(Object.keys(IC_MOT_H).concat(F.mot))] : [...new Set(Object.keys(icCatalogo_()).filter(k => !/^H:/.test(k)).concat(F.mot, ['Otro']))]; // «Otro» siempre al final
-  const cancelar = F.id ? `icFormCancelar_()` : 'icCerrar_()';
+  const cancelar = F.id ? `icFormCancelar_()` : IC.volver ? 'icVolver_()' : 'icCerrar_()';
   if (F.soloLev) {
     dr.innerHTML = `<div class="ad-dh"><div class="r"><b class="ad-ftit">🛠 ${F.tareaLig ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}</b><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>
         <div class="ic-tag">⚠️ Incidencia</div><div class="ad-sub">${pcEsc([F.clas.join(', ') || F.mot.join(', '), F.hid ? (atAloj_(F.hid).corto || '').toUpperCase() : '', F.id].filter(Boolean).join(' · '))}</div></div>
@@ -71676,7 +71683,7 @@ function icFormPintar_() {
     const b0 = dr.querySelector('.ad-db'); if (b0) b0.scrollTop = top;
     return;
   }
-  dr.innerHTML = `<div class="ad-dh"><div class="r"><b class="ad-ftit">${F.id ? 'Editar incidencia' : 'Nueva incidencia'}</b><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>${F.id ? `<div class="ic-tag">⚠️ Incidencia</div><div class="ad-sub">${pcEsc(F.id)}</div>` : ''}</div>
+  dr.innerHTML = `<div class="ad-dh"><div class="r">${icVolverBtn_()}<b class="ad-ftit">${F.id ? 'Editar incidencia' : 'Nueva incidencia'}</b><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>${F.id ? `<div class="ic-tag">⚠️ Incidencia</div><div class="ad-sub">${pcEsc(F.id)}</div>` : ''}</div>
     <div class="ad-db at-f">
       ${F.emp ? `<div class="ad-hint" style="margin-top:0">${IC_CLS[F.cls].ico} Incidencia ${F.cls === 'huesped' ? 'de <b>huésped</b>' : '<b>operativa</b>'}</div>` : `<label class="at-l">Tipo de incidencia <i>*</i></label>
       <div class="ad-steps" style="grid-template-columns:repeat(2,1fr)">${Object.entries(IC_CLS).map(([k, C]) => `<button type="button" class="${F.cls === k ? 'on' : ''}" style="--c:${C.c}" onclick="icFormCls_('${k}')">${C.ico} ${C.t}</button>`).join('')}</div>`}
