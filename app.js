@@ -71568,6 +71568,7 @@ function icCard_(x) {
   let flag = '';
   if (!icCerrada_(x) && x.prio === 'critica') flag = '<div class="flag red"><i></i>Prioridad crítica</div>';
   else if (!icCerrada_(x) && x.fecha && x.fecha < icHaceDias_(7)) flag = `<div class="flag orange"><i></i>Abierta desde ${aseoDiaTxt_(x.fecha)}</div>`;
+  if (!icCerrada_(x) && x.hid && icReservas_(x.hid, aseoHoyIso_()).some(r => !r.sale)) flag = '<div class="flag red"><i></i>Urgente: entran hoy</div>' + flag;
   if (x.pend && !icCerrada_(x)) flag += `<div class="flag orange"><i></i>Pendiente de clasificar${x.auto ? ' · desde limpieza' : ''}</div>`;
   const meta = [`<span class="ty" style="color:${M.c}">${x.cls === 'huesped' ? '👤 ' : ''}${pcEsc(x.mot.join(', ') || 'Sin motivo')}</span>`, `<span>${x.fecha ? aseoDiaTxt_(x.fecha) : 'Sin fecha'}</span>`];
   if (/bot/i.test(x.rep)) meta.push('<span>🤖 Bot</span>'); else if (x.rep) meta.push(`<span>Reportó ${pcEsc(aseoNombreCorto_(x.rep))}</span>`);
@@ -71651,7 +71652,7 @@ function icPintar_(nuevo) {
       <textarea class="at-in td-com" rows="2" style="width:100%;box-sizing:border-box" placeholder="¿Qué falta por hacer?" onchange="icSeg_('${id}',this.value)">${pcEsc(x.seg)}</textarea>
       <div class="lab">Detalles</div>
       <div class="ad-kv"><span>Motivo</span><b style="color:${M.c}">${pcEsc(x.mot.join(', ') || '—')}</b><span>Sub-motivo</span><b>${pcEsc(x.clas.join(', ') || '—')}</b>
-        <span>Fecha</span><b>${x.fecha ? aseoDiaTxt_(x.fecha) : '—'}</b>${r.Reservacion_id ? `<span>Reserva</span><b>${pcEsc(r.Huesped_nombre || '')} · ${pcEsc(r.Reservacion_id)}</b>` : ''}${icLigsVal_(r).length ? `<span>Tarea${icLigsVal_(r).length > 1 ? 's' : ''} correctiva${icLigsVal_(r).length > 1 ? 's' : ''}</span><b>${icLigsVal_(r).map(l => `<a href="#" style="color:#4f46e5;display:block" onclick="event.preventDefault();icVerTarea_('${pcEsc(l)}')">${pcEsc(icLigTxt_(l))} ›</a>`).join('')}</b>` : ''}<span>Reportó</span><b>${pcEsc(x.rep || '—')}</b><span>Folio</span><b>${pcEsc(x.id)}</b></div>
+        <span>Fecha</span><b>${x.fecha ? aseoDiaTxt_(x.fecha) : '—'}</b>${x.cls === 'huesped' && r.Reservacion_id ? `<span>Reserva</span><b>${pcEsc(r.Huesped_nombre || '')} · ${pcEsc(r.Reservacion_id)}</b>` : ''}${icLigsVal_(r).length ? `<span>Tarea${icLigsVal_(r).length > 1 ? 's' : ''} correctiva${icLigsVal_(r).length > 1 ? 's' : ''}</span><b>${icLigsVal_(r).map(l => `<a href="#" style="color:#4f46e5;display:block" onclick="event.preventDefault();icVerTarea_('${pcEsc(l)}')">${pcEsc(icLigTxt_(l))} ›</a>`).join('')}</b>` : ''}<span>Reportó</span><b>${pcEsc(x.rep || '—')}</b><span>Folio</span><b>${pcEsc(x.id)}</b></div>
       <div class="lab">Personas involucradas</div><div class="ad-ppl">${x.pers.map(n => `<div class="ad-pp">${adAv_(n)}<span>${pcEsc(n)}</span></div>`).join('') || '<div class="ad-un">Sin personas</div>'}</div>
       ${x.fotos.length ? `<div class="lab">Evidencia fotográfica · ${x.fotos.length}</div><div class="ic-fotos" data-u="${pcEsc(JSON.stringify(x.fotos.map(u => icFoto_(u, 1600))))}">${x.fotos.map((u, i) => `<a href="#" onclick="event.preventDefault();fotoVer_(JSON.parse(this.parentNode.dataset.u),${i})" style="cursor:zoom-in"><img src="${pcEsc(icFoto_(u, 300))}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
       ${!x.arch && (window.__levPend || {})[x.id] && Date.now() - window.__levPend[x.id] < 150_000 && !icLigsVal_(r).length ? '<div class="ad-hint">⏳ Creando la tarea correctiva de mantenimiento… aparecerá en unos segundos.</div>' : ''}
@@ -71742,12 +71743,13 @@ function icReservas_(hid, fecha) {
 }
 function icResSelect_() {
   const F = IC.f, L = icReservas_(F.hid, F.fecha);
+  if (!F.reserva && !F._rt) { const s0 = L.find(x => x.sale); if (s0) { F.reserva = String(s0.b.Id); F.huesped = s0.b.GuestName || ''; } } // automática: la reserva de salida (hasta que se elija otra a mano)
   if (!F.hid) return '<div class="at-hint">Elige primero el alojamiento.</div>';
   const ya = F.reserva && !L.some(x => String(x.b.Id) === String(F.reserva));
   return `<select class="at-in" onchange="icFormRes_(this.value)"><option value="">Sin reserva enlazada</option>${ya ? `<option value="${pcEsc(F.reserva)}" selected>${pcEsc(F.huesped || 'Reserva ' + F.reserva)}</option>` : ''}${L.map(({ b, sale }) => `<option value="${pcEsc(String(b.Id))}" ${String(b.Id) === String(F.reserva) ? 'selected' : ''}>${sale ? '↗ Sale' : '↘ Entra'} · ${pcEsc(b.GuestName || 'Sin nombre')} · ${pcFmtDiaC_(_pagosDateIso(b.DateArrival))} → ${pcFmtDiaC_(_pagosDateIso(b.DateDeparture))}</option>`).join('')}</select>
     ${L.length || ya ? '<div class="at-hint">Opcional: reservas que entran o salen de este alojamiento en la fecha elegida.</div>' : '<div class="at-hint">Ninguna reserva entra ni sale de este alojamiento en esa fecha.</div>'}`;
 }
-window.icFormRes_ = function (v) { const F = IC.f; F.reserva = v; const b = v ? pcMovBookings_().find(x => String(x.Id) === String(v)) : null; F.huesped = b ? (b.GuestName || '') : (v ? F.huesped : ''); };
+window.icFormRes_ = function (v) { const F = IC.f; F._rt = 1; F.reserva = v; const b = v ? pcMovBookings_().find(x => String(x.Id) === String(v)) : null; F.huesped = b ? (b.GuestName || '') : (v ? F.huesped : ''); };
 function icFormPintar_() {
   icCss_();
   const F = IC.f, dr = icShell_();
@@ -71770,9 +71772,9 @@ function icFormPintar_() {
       <div class="ad-steps" style="grid-template-columns:repeat(2,1fr)">${Object.entries(IC_CLS).map(([k, C]) => `<button type="button" class="${F.cls === k ? 'on' : ''}" style="--c:${C.c}" onclick="icFormCls_('${k}')">${C.ico} ${C.t}</button>`).join('')}</div>`}
       ${F.repCtx ? repResHtml_(F.repCtx, F.reserva, 'icFormRepRes_') : ''}
       ${F.repCtx && F.hid ? '' : `<label class="at-l">Alojamiento <i>*</i></label>
-      <select class="at-in" onchange="IC.f.hid=this.value;IC.f.reserva='';IC.f.huesped='';icFormPintar_()"><option value="">${F.alojTxt ? pcEsc(F.alojTxt) : 'Selecciona un alojamiento'}</option>${alojs.map(a => `<option value="${pcEsc(a.houseId)}" ${a.houseId === String(F.hid) ? 'selected' : ''}>${pcEsc((a.corto ? a.corto.toUpperCase() + ' · ' : '') + a.nombre)}</option>`).join('')}</select>`}
-      <div class="at-row"><span class="at-k">Fecha</span><input type="date" class="at-in" value="${pcEsc(F.fecha)}" onchange="IC.f.fecha=this.value;${F.repCtx ? '' : "IC.f.reserva='';IC.f.huesped='';"}icFormPintar_()"></div>
-      ${F.emp || F.repCtx ? '' : `<label class="at-l">Reserva</label>${icResSelect_()}`}
+      <select class="at-in" onchange="IC.f.hid=this.value;IC.f.reserva='';IC.f.huesped='';IC.f._rt=0;icFormPintar_()"><option value="">${F.alojTxt ? pcEsc(F.alojTxt) : 'Selecciona un alojamiento'}</option>${alojs.map(a => `<option value="${pcEsc(a.houseId)}" ${a.houseId === String(F.hid) ? 'selected' : ''}>${pcEsc((a.corto ? a.corto.toUpperCase() + ' · ' : '') + a.nombre)}</option>`).join('')}</select>`}
+      <div class="at-row"><span class="at-k">Fecha</span><input type="date" class="at-in" value="${pcEsc(F.fecha)}" onchange="IC.f.fecha=this.value;${F.repCtx ? '' : "IC.f.reserva='';IC.f.huesped='';IC.f._rt=0;"}icFormPintar_()"></div>
+      ${F.emp || F.repCtx || F.cls !== 'huesped' ? '' : `<label class="at-l">Reserva</label>${icResSelect_()}`}
       <label class="at-l">Motivo <i>*</i></label>
       <div class="ic-mots">${mots.map(m => `<button type="button" class="ic-mot ${F.mot.includes(m) ? 'on' : ''}" style="--c:${icMotC_(m).c}" data-m="${pcEsc(m)}" onclick="icFormTog_('mot',this.dataset.m)">${icMotC_(m).ico} ${pcEsc(m)}</button>`).join('')}</div>
       ${F.emp && !icClasDe_(F.mot).length ? '' : `<label class="at-l">Sub-motivo</label>
@@ -71873,7 +71875,7 @@ window.icGuardar_ = async function () {
   const propiedad = a ? (a.propiedad || '') : String((old && old.Propiedad) || ''), depto = a ? String(a.depto || '') : String((old && old['# Departamento']) || '');
   const datos = { fecha: F.fecha, propiedad, depto, alojamiento: propiedad && depto ? `${propiedad} - #${depto}` : (propiedad || (a && a.nombre) || F.alojTxt || ''),
     personas: F.pers.slice(), motivos: F.mot.slice(), clasificaciones: F.clas.slice(), nivel: IC_NIV[F.prio], estatus: F.est, reportante: F.rep,
-    descripcion: String(F.desc || '').trim(), acciones: String(F.acc || '').trim(), seguimiento: String(F.seg || '').trim(), reserva: F.reserva || '', huesped: F.reserva ? (F.huesped || '') : '', clase: IC_CLS[F.cls === 'huesped' ? 'huesped' : 'operativa'].t };
+    descripcion: String(F.desc || '').trim(), acciones: String(F.acc || '').trim(), seguimiento: String(F.seg || '').trim(), reserva: F.cls === 'huesped' || F.repCtx ? (F.reserva || '') : '', huesped: (F.cls === 'huesped' || F.repCtx) && F.reserva ? (F.huesped || '') : '', clase: IC_CLS[F.cls === 'huesped' ? 'huesped' : 'operativa'].t };
   if (!F.id && F.desdeK) datos.origen = String(F.desdeK); // card desde la que se reportó
   const btn = document.getElementById('ic-ok'); if (btn) { btn.disabled = true; btn.textContent = '⏳ Guardando…'; }
   try {
