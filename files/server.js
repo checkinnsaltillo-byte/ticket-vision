@@ -17502,11 +17502,12 @@ async function _aseoIncAuto(key, cur, b, user) {
       if (!urls.length) return;
       id = `INC-${now.slice(0, 10).replace(/-/g, "")}-${now.slice(11).replace(/:/g, "")}-${Math.floor(Math.random() * 10000)}`;
       fila = { ID: id, Timestamp: now, Fecha: /^\d{4}-\d{2}-\d{2}$/.test(tx(I.fecha)) ? tx(I.fecha) : now.slice(0, 10), Propiedad: tx(I.propiedad), "# Departamento": tx(I.depto, 40), Alojamiento: tx(I.alojamiento),
-        Personas: "", Motivos: "", Clasificacion: "", Nivel: "Media", Estatus: "Nuevo", Reportante: user, Descripcion: desc, Acciones: "", Seguimiento: "", Card_origen: key, Auto_aseo: key, Clase: "",
+        Personas: "", Motivos: "", Clasificacion: "", Nivel: "Media", Estatus: "Nuevo", Reportante: user, Descripcion: desc, Acciones: "", Seguimiento: "", Card_origen: key, Auto_aseo: key, Clase: "", Reservacion_id: tx(I.reserva, 60), Huesped_nombre: tx(I.reserva, 60) ? tx(I.huesped, 120) : "",
         Fotos_count: String(urls.length), Fotos_URLs: urls.join(", ") };
       d.rows.unshift(fila); acc = "crea"; return;
     }
     id = String(r.ID);
+    if (!String(r.Reservacion_id || "").trim() && tx(I.reserva, 60)) { r.Reservacion_id = tx(I.reserva, 60); r.Huesped_nombre = tx(I.huesped, 120); r.Updated_at = now; r.UpdatedAt = new Date().toISOString(); if (!acc) acc = "act"; }
     if (!split(r.Motivos).length) { // sin clasificar: espejo de la tarea
       if (!urls.length) { if (_incEst(r.Estatus) === "Nuevo" && !String(r.Acciones || "").trim()) { d.rows.splice(i, 1); acc = "borra"; } return; }
       if (r.Fotos_URLs !== urls.join(", ") || String(r.Descripcion || "") !== desc) { r.Fotos_URLs = urls.join(", "); r.Fotos_count = String(urls.length); r.Descripcion = desc; r.Updated_at = now; r.UpdatedAt = new Date().toISOString(); acc = "act"; }

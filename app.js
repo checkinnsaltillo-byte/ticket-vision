@@ -68678,7 +68678,8 @@ window.axFotoSubir_ = async function (inp, k, hid) {
   if (nuevas.length) axSet_(k, { fotos: (axEx_(k).fotos || []).concat(nuevas) }, hid);
 };
 function axIncDatos_(hid) { const a = hid && typeof atAloj_ === 'function' ? atAloj_(hid) : null, p = a ? String(a.propiedad || '') : '', d = a ? String(a.depto || '') : '';
-  return { fecha: (ASEO._dr && ASEO._dr.dia) || aseoDia_(), propiedad: p, depto: d, alojamiento: p && d ? `${p} - #${d}` : (p || (a && a.nombre) || '') }; }
+  let rs = '', hu = ''; try { const I = ASEO._dr && !ASEO._dr.form && typeof adDrawerInfo_ === 'function' ? adDrawerInfo_() : null, x = I && I.g ? ((I.g.sal || [])[0] || (I.g.cur || [])[0]) : null, bk = x && x.b; if (bk && bk.Id) { rs = String(bk.Id); hu = String(bk.GuestName || (bk.Guest && bk.Guest.Name) || ''); } } catch (_) {} // reserva relacionada: la del huésped que salió (o el hospedado)
+  return { reserva: rs, huesped: hu, fecha: (ASEO._dr && ASEO._dr.dia) || aseoDia_(), propiedad: p, depto: d, alojamiento: p && d ? `${p} - #${d}` : (p || (a && a.nombre) || '') }; }
 function axIncSync_(k, j) { // respuesta de /aseo/extra tras cambiar fotos: liga de la incidencia generada
   const e = j && j.extra; if (!e || !ASEO.extra || !ASEO.extra[k]) return;
   const a = JSON.stringify(axIncIds_(k)); const c = ASEO.extra[k];
