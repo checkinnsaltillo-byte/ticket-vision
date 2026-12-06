@@ -68768,7 +68768,7 @@ window.axReportar_ = function (k, hid, dia) { const o = icVolverDe_(); icForm_(n
 // Ventana de la tarjeta desde la que se abrió una incidencia: «‹ Volver» regresa a ella.
 function icVolverDe_() { const d = typeof ASEO !== 'undefined' && ASEO._dr; return d && d.k && !d.form && !d.rt && !d.tarea ? { k: d.k, dia: d.dia } : null; }
 function icVolverBtn_(siempre) { return IC.volver || siempre ? '<button type="button" class="ad-volver" style="all:unset;cursor:pointer;flex:none;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#3730a3;background:#eef2ff;border:1px solid #c7d2fe;border-radius:9px;padding:7px 12px;margin-right:10px;white-space:nowrap" onclick="icVolver_()" title="Regresar a la ventana anterior">← Regresar</button>' : ''; } // v2592: botón visible (con borde y fondo); en el formulario nuevo aparece siempre (sin ventana de origen, cierra el formulario)
-window.icVolver_ = function () { const o = IC.volver; if (!o) return icCerrar_(); IC.volver = null; IC.dr = null; IC.f = null; document.querySelectorAll('.pz-pop').forEach(p => p.remove()); adAbrir_(o.k, o.dia); };
+window.icVolver_ = function () { if (window.DRNAV && DRNAV.st.length) return DRNAV.atras(); const o = IC.volver; if (!o) return icCerrar_(); IC.volver = null; IC.dr = null; IC.f = null; document.querySelectorAll('.pz-pop').forEach(p => p.remove()); adAbrir_(o.k, o.dia); };
 // Texto del chip: «⚠️ Incidencia · <estado>» si la card tiene una incidencia ligada.
 // ── Incidencias ligadas a una card: puede haber varias, cada una con o sin tarea levantada ──
 // aseo/extra.json → incIds: [ids] (incId = la última, compatible con lo anterior).
@@ -71830,7 +71830,7 @@ function icFormPintar_() {
   const mots = F.cls === 'huesped' ? [...new Set(Object.keys(IC_MOT_H).concat(F.mot))] : [...new Set(Object.keys(icCatalogo_()).filter(k => !/^H:/.test(k)).concat(F.mot, ['Otro']))]; // «Otro» siempre al final
   const cancelar = F.id ? `icFormCancelar_()` : IC.volver ? 'icVolver_()' : 'icCerrar_()';
   if (F.soloLev) {
-    dr.innerHTML = `<div class="ad-dh"><div class="r"><b class="ad-ftit">🛠 ${F.tareaLig ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}</b><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>
+    dr.innerHTML = `<div class="ad-dh"><div class="r">${icVolverBtn_(true)}<b class="ad-ftit">🛠 ${F.tareaLig ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}</b><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>
         <div class="ic-tag">⚠️ Incidencia</div><div class="ad-sub">${pcEsc([F.clas.join(', ') || F.mot.join(', '), F.hid ? (atAloj_(F.hid).corto || '').toUpperCase() : '', F.id].filter(Boolean).join(' · '))}</div></div>
       <div class="ad-db adx-db at-f">${icLevTopHtml_()}<div class="adx-lv">${icLevHtml_(true)}</div></div>
       <div class="ad-ft"><button type="button" class="ad-bt" onclick="${cancelar}">Cancelar</button><button type="button" class="ad-bt pri" id="ic-ok" onclick="icGuardar_()">Crear tarea correctiva</button></div>`;
@@ -71889,7 +71889,7 @@ function icFormFirma_(F) { const { id, hid, fecha, mot, clas, prio, est, rep, pe
 window.icFormRepRes_ = function (id) { const F = IC.f, C = F.repCtx; C.sel = id; const B = repCtxSel_(C); F.reserva = B.id; F.huesped = B.guest; if (B.hid) F.hid = B.hid; icFormPintar_(); };
 window.icFormCls_ = function (k) { if (IC.f.cls === k) return; IC.f.cls = k; IC.f.mot = []; IC.f.clas = []; icFormPintar_(); };
 function icFormSucio_() { return !!IC.f && icFormFirma_(IC.f) !== IC.f0; }
-window.icFormCancelar_ = function () { const F = IC.f; IC.f = null; icAbrir_(F.id, F.ctx || undefined); };
+window.icFormCancelar_ = function () { if (window.DRNAV && DRNAV.st.length) return DRNAV.atras(); const F = IC.f; IC.f = null; icAbrir_(F.id, F.ctx || undefined); };
 // La tarea ligada existe (no se eliminó ni se archivó). Si los datos aún no cargan se da por buena.
 function icLigValida_(lig) {
   lig = String(lig || ''); if (!lig) return false;
@@ -80972,3 +80972,47 @@ window.geometrikaInit = function () {
   if (!host.dataset.ok) { host.dataset.ok = '1'; GMW.vista = 'landing'; }
   gmRender_();
 };
+
+// ═══ v2606 · Navegación entre ventanas laterales anidadas (Operaciones) ═══
+// Cada ventana lateral que se abre DESDE otra recuerda la anterior: aparece «← Regresar» en su encabezado.
+// Los formularios no se guardan en el historial (al salir de ellos no se regresa a ellos). Cerrar la ventana borra el historial.
+(function () {
+  const NAV = window.DRNAV = { st: [], cur: null, back: false };
+  const DEF = {
+    adAbrir_: { k: a => a[0] }, atAbrir_: { k: a => a[0] }, rtAbrirA_: { k: a => a[0] }, icAbrir_: { k: a => a[0] }, obAbrir_: { k: a => a[0] },
+    atForm_: { k: a => a[0] || '', form: 1 }, rtFormA_: { k: a => a[0] || '', form: 1 }, obForm_: { k: a => a[0] || '', form: 1 },
+    icForm_: { k: a => (a[0] || '') + (a[2] && a[2].soloLev ? ':L' : ''), form: 1 },
+  };
+  const BTN = '<button type="button" class="ad-volver nav" style="all:unset;cursor:pointer;flex:none;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#3730a3;background:#eef2ff;border:1px solid #c7d2fe;border-radius:9px;padding:7px 12px;margin-right:10px;white-space:nowrap" onclick="DRNAV.atras()" title="Regresar a la ventana anterior">← Regresar</button>';
+  function pinta() {
+    const dr = document.getElementById('ad-drawer'); if (!dr) { NAV.st = []; NAV.cur = null; return; }
+    const r = dr.querySelector('.ad-dh .r'); if (!r) return;
+    if (!NAV.st.length) { const m = r.querySelector('.ad-volver.nav'); if (m) m.remove(); return; }
+    if (r.querySelector('.ad-volver')) return;
+    r.insertAdjacentHTML('afterbegin', BTN);
+  }
+  NAV.pinta = pinta;
+  NAV.atras = function () {
+    const d = NAV.st.pop(); if (!d) { try { icCerrar_(); } catch (_) {} return; }
+    document.querySelectorAll('.pz-pop').forEach(p => p.remove());
+    try { if (typeof IC !== 'undefined') { IC.f = null; IC.volver = null; if (!/^ic/.test(d.name)) IC.dr = null; } } catch (_) {}
+    NAV.back = true; try { window[d.name].apply(null, d.a); } catch (e) { console.warn('[nav]', e); } finally { NAV.back = false; }
+    pinta();
+  };
+  Object.keys(DEF).forEach(name => {
+    const orig = window[name]; if (typeof orig !== 'function') return;
+    window[name] = function () {
+      const a = Array.prototype.slice.call(arguments), d = { name, a, key: name + ':' + String(DEF[name].k(a)), form: !!DEF[name].form };
+      try {
+        const ev = window.event, fuera = ev && ev.target && ev.target.closest && !ev.target.closest('#ad-drawer,.pz-pop'); // clic fuera de la ventana (otra card): historial nuevo
+        if (!document.getElementById('ad-drawer') || (fuera && !NAV.back)) { NAV.st = []; NAV.cur = null; }
+        if (NAV.cur && NAV.cur.key !== d.key) { const top = NAV.st[NAV.st.length - 1]; if (top && top.key === d.key) NAV.st.pop(); else if (!NAV.cur.form && !NAV.back) NAV.st.push(NAV.cur); }
+        NAV.cur = d;
+      } catch (_) {}
+      const r = orig.apply(this, a);
+      try { pinta(); } catch (_) {}
+      return r;
+    };
+  });
+  try { let q = 0; new MutationObserver(() => { if (q) return; q = 1; requestAnimationFrame(() => { q = 0; try { pinta(); } catch (_) {} }); }).observe(document.body, { childList: true, subtree: true }); } catch (_) {}
+})();
