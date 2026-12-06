@@ -69616,7 +69616,7 @@ function adPintar_(nuevo) {
       <div class="adx-pl" data-sec="plantilla"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}</div>
       ${evs.length ? sec('linea', '🚪', 'Línea del día', [I.g.sal.length ? I.g.sal.length + ' sale' : '', I.g.ent.length ? I.g.ent.length + ' entra' : '', (I.g.cur || []).length ? (I.g.cur || []).length + ' hospedado' : ''].filter(Boolean).join(' · '), `${evs.length ? `<div class="ad-tl">${evs.join('')}</div>` : ''}`, true) : ''}
       ${sec('solic', '📨', 'Solicitud entrada temprana y salida tardía', nSol ? nSol + ' registrada' + (nSol === 1 ? '' : 's') : 'Ninguna', `<div class="ad-grid2">${sol('tard', I.xs, I.trd)}${sol('temp', I.xe, I.temp)}</div>`, nSol > 0)}
-      ${(() => { const nNot = (axEx_(I.asigId).fotos || []).filter(f => f.nota).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '📎', 'Otros reportes', nFot ? nFot + ' foto' + (nFot === 1 ? '' : 's') + (nNot ? ' · ' + nNot + ' con comentario' : '') : gen ? 'Con comentario' : 'Ninguno', axRepHtml_(I.asigId, I.hid), nFot > 0 || gen); })()}
+      ${(() => { const nNot = (axEx_(I.asigId).fotos || []).filter(f => f.nota).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '📎', 'Reportes', nFot ? nFot + ' foto' + (nFot === 1 ? '' : 's') + (nNot ? ' · ' + nNot + ' con comentario' : '') : gen ? 'Con comentario' : 'Ninguno', axRepHtml_(I.asigId, I.hid), nFot > 0 || gen); })()}
       ${reservas ? sec('reservas', '🧾', 'Reservas y acciones', String(I.ids.length), reservas, false) : ''}
       ${histSecHtml_([I.asigId].concat(I.ids || []).map(x => 'A:' + x), true)}
     </div>
