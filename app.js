@@ -62246,7 +62246,7 @@ function aseoAccionesReserva_(b, kind, aloj, hid) {
   const id = String(b.Id), on = aseoTempOn_(id);
   const acep = on && !!((((window.ASEO && ASEO.temprana) || {})[id]) || {}).aceptada;
   // Activo: mismo formato que el chip del encabezado (solicitud punteada / aceptada en verde).
-  const txt = !on ? 'Entrada temprana' : acep ? '✓ Solicitud Entrada · aceptada' : '⏰ Solicitud: Entrada temprana';
+  const txt = !on ? 'Entrada temprana' : acep ? '✓ Entrada temprana · aceptada' : '⏰ Entrada temprana';
   const tg = `<button type="button" class="mv-tg ${on ? 'on' : ''} ${acep ? 'ok' : ''}" onclick="event.stopPropagation();aseoTemprana_('${pcEsc(id)}')" title="${on ? 'Clic para quitar la solicitud de entrada temprana' : 'El huésped pidió entrar antes de la hora oficial'}"><span class="sw"><i></i></span><span class="tx">${txt}</span></button>`;
   const tr0 = (((window.ASEO && ASEO.temprana) || {})[id]) || {};
   const tgH = on ? aseoChipHora_(tg, aseoHoraInput_(id, tr0.hora, 'temp'), acep, 'temp') : tg;
@@ -62277,7 +62277,7 @@ function aseoHoraInput_(id, hora, tipo, corto) {
 function aseoChipHora_(chip, input, ok, tipo) { return `<span class="mv-chg ${tipo === 'temp' ? 'ent' : 'sal'} ${ok ? 'ok' : ''}">${chip}${input}</span>`; }
 function aseoAccionesSalida_(b) {
   const id = String(b.Id), r = aseoTardRec_(id), on = !!r, acep = on && !!r.aceptada;
-  const txt = !on ? 'Salida tardía' : acep ? '✓ Solicitud Salida · aceptada' : '🕚 Solicitud: Salida tardía';
+  const txt = !on ? 'Salida tardía' : acep ? '✓ Salida tardía · aceptada' : '🕚 Salida tardía';
   const tg = `<button type="button" class="mv-tg ${on ? 'on' : ''} ${acep ? 'ok' : ''}" onclick="event.stopPropagation();aseoTardPost_('${pcEsc(id)}',{on:${!on}})" title="${on ? 'Clic para quitar la solicitud de salida tardía' : 'El huésped pidió salir después de la hora oficial'}"><span class="sw"><i></i></span><span class="tx">${txt}</span></button>`;
   return `<div class="mv-acts">${on ? aseoChipHora_(tg, aseoHoraInput_(id, r.hora, 'tard'), acep, 'tard') : tg}</div>`;
 }
@@ -68803,7 +68803,7 @@ function adExtraInsumos_(I) { const x = I.xe || I.xs, n = x ? Number(x.noches) |
 function adSolBtns_(I) {
   const b = (tipo, x, rec, def) => { if (!x || !rec) return ''; const id = pcEsc(String(x.b.Id)), fn = tipo === 'tard' ? 'aseoTardAceptar_' : 'aseoTempAceptar_', h = aseoHoraTxt_(rec.hora || def), q = tipo === 'tard' ? `Salida tardía ${h}` : `Entrada temprana ${h}`;
     return rec.aceptada ? `<button type="button" class="ad-sol ok" title="Aceptada${rec.aceptadaPor ? ' por ' + pcEsc(rec.aceptadaPor) : ''} · clic para retirar la aceptación" onclick="event.stopPropagation();${fn}('${id}',false)">✓ ${q} · aceptada</button>`
-      : `<span class="ad-sol pd">${tipo === 'tard' ? '🕚' : '⏰'} Solicitud: ${q}</span><button type="button" class="ad-sol acc" title="Aceptar la solicitud" onclick="event.stopPropagation();${fn}('${id}',true)">✓ Aceptar</button>`; };
+      : `<span class="ad-sol pd">${tipo === 'tard' ? '🕚' : '⏰'} ${q}</span><button type="button" class="ad-sol acc" title="Aceptar la solicitud" onclick="event.stopPropagation();${fn}('${id}',true)">✓ Aceptar</button>`; };
   return b('tard', I.xs, I.trd, '11:00') + b('temp', I.xe, I.temp, '12:00');
 }
 // ── Card compacta del tablero ──
