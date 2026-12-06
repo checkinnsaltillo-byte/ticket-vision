@@ -69426,15 +69426,15 @@ function adDrawerInfo_() {
 }
 // Eventos de la «Línea del día» (salida, entrada, hospedado). Se reutiliza en la ventana de detalle y en la card.
 function adEvsBuild_(I, adEv_, ex) { // ex(x, tipo): detalle de la reserva bajo su renglón (chips e interruptores); con ex el subtítulo no repite medio ni clasificación
-  const evs = [], fch = x => ex ? `${pcFmtDiaC_(x.arr)} → ${pcFmtDiaC_(x.dep)}` : '';
+  const evs = [], fch = x => ex ? `${pcFmtDiaC_(x.arr)} → ${pcFmtDiaC_(x.dep)}` : '', nHu = x => { if (!ex) return ''; const b = x.b || {}, n = Number(b.NumberOfGuests) || (Number(b.Adults) || 0) + (Number(b.Children) || 0); return n ? `${n} huésped${n === 1 ? '' : 'es'}` : ''; };
   I.g.sal.forEach(x => {
     const t = aseoTardRec_(x.b.Id), canc = x.cambio && x.cambio.k === 'cancelada';
-    evs.push(adEv_('s', t ? aseoHoraTxt_(t.hora) : 'Sale', `${canc ? 'Cancelada · ' : 'Sale '}${pcEsc(x.b.GuestName || 'Sin nombre')}`, [`${x.noches} noche${x.noches === 1 ? '' : 's'}`, fch(x), ex ? '' : x.b.Source, t ? `salida tardía ${t.aceptada ? 'aceptada' : 'pendiente'}` : '', I.esCopia ? `salió el ${aseoDiaTxt_(I.g.reprogDe)}` : ''].filter(Boolean).map(pcEsc).join(' · '), ex ? ex(x, 'sal') : ''));
+    evs.push(adEv_('s', t ? aseoHoraTxt_(t.hora) : 'Sale', `${canc ? 'Cancelada · ' : 'Sale '}${pcEsc(x.b.GuestName || 'Sin nombre')}`, [`${x.noches} noche${x.noches === 1 ? '' : 's'}`, nHu(x), fch(x), ex ? '' : x.b.Source, t && !ex ? `salida tardía ${t.aceptada ? 'aceptada' : 'pendiente'}` : '', I.esCopia ? `salió el ${aseoDiaTxt_(I.g.reprogDe)}` : ''].filter(Boolean).map(pcEsc).join(' · '), ex ? ex(x, 'sal') : ''));
   });
   if (I.noSale) { const r = (ASEO.nosale || {})[String(I.xs.b.Id)] || {}; evs.push(adEv_('a', r.at ? aseoHora_(r.at) : 'Ahora', '<span style="color:#dc2626">Aún no desaloja</span>', r.by ? 'Reportado por ' + pcEsc(String(r.by)) : '')); }
   I.g.ent.forEach(x => {
     const t = (ASEO.temprana || {})[String(x.b.Id)], canc = x.cambio && x.cambio.k === 'cancelada';
-    evs.push(adEv_('e', t && t.on ? aseoHoraTxt_(t.hora || '12:00') : 'Entra', `${canc ? 'Cancelada · ' : 'Entra '}${pcEsc(x.b.GuestName || 'Sin nombre')}`, [`${x.noches} noche${x.noches === 1 ? '' : 's'}`, fch(x)].concat(ex ? [] : [x.b.Source, x.tier ? x.tier.label : (x.stats && x.stats.visitas <= (HU_REGLAS.primera_max_visitas ?? 1) ? '1ª visita' : ''), x.larga === 'mensual' ? 'estancia mensual' : x.larga ? 'estancia larga' : ''], [t && t.on ? `entrada temprana ${t.aceptada ? 'aceptada' : 'pendiente'}` : '']).filter(Boolean).map(pcEsc).join(' · '), ex ? ex(x, 'ent') : ''));
+    evs.push(adEv_('e', t && t.on ? aseoHoraTxt_(t.hora || '12:00') : 'Entra', `${canc ? 'Cancelada · ' : 'Entra '}${pcEsc(x.b.GuestName || 'Sin nombre')}`, [`${x.noches} noche${x.noches === 1 ? '' : 's'}`, nHu(x), fch(x)].concat(ex ? [] : [x.b.Source, x.tier ? x.tier.label : (x.stats && x.stats.visitas <= (HU_REGLAS.primera_max_visitas ?? 1) ? '1ª visita' : ''), x.larga === 'mensual' ? 'estancia mensual' : x.larga ? 'estancia larga' : ''], [t && t.on && !ex ? `entrada temprana ${t.aceptada ? 'aceptada' : 'pendiente'}` : '']).filter(Boolean).map(pcEsc).join(' · '), ex ? ex(x, 'ent') : ''));
   });
   (I.g.cur || []).forEach(x => evs.push(adEv_('c', '—', `Hospedado ${pcEsc(x.b.GuestName || '')}`, `hasta ${pcFmtDiaC_(x.dep)}`, ex ? ex(x, 'cur') : '')));
   return evs;
@@ -69482,6 +69482,9 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx>summary:hover{background:#f8fafc}
   #ad-drawer .adx-b{padding:12px 14px 14px}
   #ad-drawer .adx.ad-hist{margin-top:0}
+  #ad-drawer .adx-emp{display:none}
+  #ad-drawer.emp-lim .adx-emp{display:block}
+  #ad-drawer .adx-avs{margin-top:6px;padding:7px 10px;border-radius:8px;background:#fee2e2;color:#991b1b;font-weight:700;font-size:12.5px}
   #ad-drawer .adx-rv .pc-mv-chips{margin-top:6px}
   #ad-drawer .adx-rv .mv-acts{margin-top:8px}
   #ad-drawer .adx-b .ad-tl .ev+.ev{margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9}
@@ -69581,7 +69584,9 @@ function adPintar_(nuevo) {
   const pasos = AD_EST.map(e => `<button type="button" class="${e.k === adEstBase_(I.selE) ? 'on' : ''}" style="--c:${e.c}" onclick="aseoSetEstado_('${id}','${hid}','${e.k}',false)">${e.t}</button>`).join('');
   // Línea del día
   const evs = adEvsBuild_(I, adEv_, (x, tipo) => { const canc = x.cambio && x.cambio.k === 'cancelada', C = pcMovChips_(x, tipo);
-    return `<div class="adx-adm adx-rv">${C.aviso || ''}<div class="pc-mv-chips">${C.chips2}${C.chips}</div>${tipo === 'ent' ? aseoAccionesReserva_(x.b, I.hoy === aseoHoyIso_() ? 'ent' : 'man', x.aloj, '') : ''}${tipo === 'sal' && !canc ? aseoAccionesSalida_(x.b) : ''}</div>`; });
+    const tr = tipo === 'sal' ? aseoTardRec_(x.b.Id) : tipo === 'ent' ? (t => t && t.on ? t : null)((ASEO.temprana || {})[String(x.b.Id)]) : null;
+    const avs = tr && !canc ? `<div class="adx-emp adx-avs">${tipo === 'sal' ? '🕚 Salida tardía' : '⏰ Entrada temprana'} · ${pcEsc(aseoHoraTxt_(tr.hora || (tipo === 'sal' ? '11:00' : '12:00')))} · ${tr.aceptada ? 'aceptada' : 'solicitud pendiente'}</div>` : ''; // personal: aviso en rojo en vez del interruptor
+    return `${avs}<div class="adx-adm adx-rv">${C.aviso || ''}<div class="pc-mv-chips">${C.chips2}${C.chips}</div>${tipo === 'ent' ? aseoAccionesReserva_(x.b, I.hoy === aseoHoyIso_() ? 'ent' : 'man', x.aloj, '') : ''}${tipo === 'sal' && !canc ? aseoAccionesSalida_(x.b) : ''}</div>`; });
   // Solicitudes
   const sol = (tipo, x, rec) => {
     if (!x) return `<div class="ad-box mute"><div class="k">${tipo === 'tard' ? 'Salida tardía' : 'Entrada temprana'}</div><div class="v">—</div></div>`;
