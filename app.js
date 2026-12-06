@@ -68680,11 +68680,12 @@ function axRepHtml_(k, hid) { const G = axIncsDe_(k), sk = pcEsc(String(k)), sh 
         <div class="adx-adm"><button type="button" class="axi-ct" onclick="axiCorr_('${sk}','${sh}','${sg}')">🛠 ${nT ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}</button>${nT ? `<span class="at-hint" style="margin:0 0 0 8px">${nT} creada${nT === 1 ? '' : 's'}</span>` : ''}</div></div>`; }).join('')}</div>
     <div class="axr-add"><button type="button" class="ad-link" style="all:unset;cursor:pointer;color:#4f46e5;font-weight:700;font-size:13px" onclick="axiNueva_('${sk}','${sh}')">＋ Agregar incidencia</button><span class="at-hint" id="axr-m-${String(k).replace(/\W/g, '')}" style="margin:0">${G.length ? '' : 'Cada incidencia lleva su comentario y una o varias fotos.'}</span></div>
     ${c.comentarios ? `<div class="axr-gen">${axComentHtml_(k, hid).replace('💬 Comentarios', 'Comentario general (anterior)')}</div>` : ''}`; }
-window.axiNueva_ = function (k, hid) { const G = axIncsDe_(k), g = 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); G.push({ g, nota: '', fotos: [] }); axIncsPut_(k, hid, G);
+function axiSuelta_() { const ae = document.activeElement; try { if (ae && ae.closest && ae.closest('#ad-drawer') && /^(TEXTAREA|INPUT)$/.test(ae.tagName)) ae.blur(); } catch (_) {} }
+window.axiNueva_ = function (k, hid) { axiSuelta_(); const G = axIncsDe_(k), g = 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); G.push({ g, nota: '', fotos: [] }); axIncsPut_(k, hid, G);
   setTimeout(() => { const L = document.querySelectorAll('#ad-drawer .axi textarea'), t = L[L.length - 1]; if (t) { t.focus(); t.scrollIntoView({ block: 'center' }); } }, 80); };
 window.axiNota_ = function (k, hid, g, el) { const G = axIncsDe_(k), x = G.find(y => y.g === g); if (!x) return; const v = String(el.value || '').trim().slice(0, 2000); if ((x.nota || '') === v && (axEx_(k).incs || []).some(y => String(y.g) === g)) return; x.nota = v; axIncsPut_(k, hid, G, true); };
-window.axiQuitar_ = function (k, hid, g) { const G = axIncsDe_(k), x = G.find(y => y.g === g); if (!x) return; if ((x.nota || x.fotos.length) && !confirm('¿Quitar esta incidencia con sus fotos y su comentario?')) return; axIncsPut_(k, hid, G.filter(y => y.g !== g)); };
-window.axiFotoQuitar_ = function (k, hid, g, i) { if (!confirm('¿Quitar esta foto?')) return; const G = axIncsDe_(k), x = G.find(y => y.g === g); if (!x) return; x.fotos = x.fotos.filter((_, j) => j !== i); axIncsPut_(k, hid, G); };
+window.axiQuitar_ = function (k, hid, g) { axiSuelta_(); const G = axIncsDe_(k), x = G.find(y => y.g === g); if (!x) return; if ((x.nota || x.fotos.length) && !confirm('¿Quitar esta incidencia con sus fotos y su comentario?')) return; axIncsPut_(k, hid, G.filter(y => y.g !== g)); };
+window.axiFotoQuitar_ = function (k, hid, g, i) { if (!confirm('¿Quitar esta foto?')) return; axiSuelta_(); const G = axIncsDe_(k), x = G.find(y => y.g === g); if (!x) return; x.fotos = x.fotos.filter((_, j) => j !== i); axIncsPut_(k, hid, G); };
 window.axiFotoSubir_ = async function (inp, k, hid, g) {
   const files = [...(inp.files || [])]; inp.value = ''; if (!files.length) return;
   const lab = inp.parentNode, t0 = lab.firstChild.textContent; lab.firstChild.textContent = '⏳ Subiendo… ';
@@ -68698,6 +68699,7 @@ window.axiFotoSubir_ = async function (inp, k, hid, g) {
   }
   try { lab.firstChild.textContent = t0; } catch (_) {}
   if (!nuevas.length) return;
+  axiSuelta_();
   const G = axIncsDe_(k); let x = G.find(y => y.g === g); if (!x) { x = { g, nota: '', fotos: [] }; G.push(x); }
   x.fotos = x.fotos.concat(nuevas); axIncsPut_(k, hid, G);
 };
