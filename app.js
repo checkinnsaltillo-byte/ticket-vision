@@ -69457,6 +69457,9 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx[open]>summary{border-bottom:1px solid #f1f5f9}
   #ad-drawer .adx>summary:hover{background:#f8fafc}
   #ad-drawer .adx-b{padding:12px 14px 14px}
+  #ad-drawer .adx.ad-hist{margin-top:0}
+  #ad-drawer .adx-b .mv-row{margin-top:8px}
+  #ad-drawer .adx-b .mv-row:first-child{margin-top:0}
   #ad-drawer .adx-b>.lab:first-child{display:none}
   #ad-drawer .adx-b .ad-guia{margin-top:10px}
   #ad-drawer .adx-pl{margin:0 0 10px}#ad-drawer .adx-pl>.lab{display:none}
@@ -69575,8 +69578,8 @@ function adPintar_(nuevo) {
       ${sec('solic', '📨', 'Solicitudes', nSol ? nSol + ' registrada' + (nSol === 1 ? '' : 's') : 'Ninguna', `<div class="ad-grid2">${sol('tard', I.xs, I.trd)}${sol('temp', I.xe, I.temp)}</div>`, nSol > 0)}
       ${sec('fotos', '📷', 'Fotos', nFot ? String(nFot) : 'Sin fotos', `<div style="margin-bottom:6px"><label class="ad-link">＋ Agregar fotos<input type="file" accept="image/*" multiple hidden onchange="axFotoSubir_(this,'${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}')"></label></div>${(atGalCss_(), axFotosHtml_(I.asigId))}`, nFot > 0)}
       ${sec('coment', '💬', 'Comentarios', axEx_(I.asigId).comentarios ? 'Con comentario' : 'Sin comentarios', axComentHtml_(I.asigId, I.hid), !!axEx_(I.asigId).comentarios)}
-      ${reservas ? `<details class="ad-res"><summary>Reservas y acciones (${I.ids.length})</summary>${reservas}</details>` : ''}
-      ${histSecHtml_([I.asigId].concat(I.ids || []).map(x => 'A:' + x))}
+      ${reservas ? sec('reservas', '🧾', 'Reservas y acciones', String(I.ids.length), reservas, false) : ''}
+      ${histSecHtml_([I.asigId].concat(I.ids || []).map(x => 'A:' + x), true)}
     </div>
     <div class="ad-ft">${smsId ? `<button type="button" class="ad-bt" onclick="aseoSmsPop_('${smsId}','${hid}')">Enviar SMS</button>` : ''}
       ${I.xs && I.esHoyC && !I.esCopia ? `<button type="button" class="ad-bt" onclick="aseoNoSale_('${pcEsc(String(I.xs.b.Id))}','${hid}',${!I.noSale})">${I.noSale ? 'Ya desalojó' : 'No ha desalojado'}</button>` : ''}
@@ -72348,10 +72351,11 @@ window.icDesarchivar_ = function (id) {
 // ── «Historial de cambios» al final de las ventanas de cards (aseo, tareas, mantenimiento, incidencias) ──
 // Servidor: GET /historial?k=A:…,T:…,R:…,I:… (quién cambió qué y cuándo).
 const HIST = { cache: {}, abiertos: new Set() };
-function histSecHtml_(keys) {
+function histSecHtml_(keys, adx) {
   const k = [...new Set((keys || []).filter(x => x && !/:$/.test(x)))].join(',');
   if (!k) return '';
   const ab = HIST.abiertos.has(k), c = HIST.cache[k];
+  if (adx) return `<details class="adx ad-hist" data-sec="hist" data-k="${pcEsc(k)}" ${ab ? 'open' : ''} ontoggle="histToggle_(this)"><summary><span class="i">🕘</span><b>Historial de cambios</b><span class="r"></span><span class="cv">⌄</span></summary><div class="adx-b"><div class="hist-box">${ab && c ? histListaHtml_(c.items) : '<div class="ad-hint">⏳ Cargando historial…</div>'}</div></div></details>`;
   return `<details class="ad-res ad-hist" data-k="${pcEsc(k)}" ${ab ? 'open' : ''} ontoggle="histToggle_(this)"><summary>Historial de cambios</summary><div class="hist-box">${ab && c ? histListaHtml_(c.items) : '<div class="ad-hint">⏳ Cargando historial…</div>'}</div></details>`;
 }
 window.histToggle_ = async function (el) {
