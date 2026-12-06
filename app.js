@@ -69571,6 +69571,11 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   document.head.appendChild(st); }
 function adPintar_(nuevo) {
   if (!ASEO._dr || ASEO._dr.form) return; // el formulario no se re-dibuja con los refrescos
+  { const ae = document.activeElement, d0 = document.getElementById('ad-drawer');
+    if (!nuevo && d0 && ae && d0.contains(ae) && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !/^(file|date|checkbox|radio|button|submit)$/.test(ae.type || '')))) {
+      if (!ae._adRe) { ae._adRe = 1; ae.addEventListener('blur', () => setTimeout(() => { try { adPintar_(); } catch (_) {} }, 200), { once: true }); }
+      return;
+    } }
   if (ASEO._dr.rt) return rtPintarA_(nuevo);
   if (ASEO._dr.tarea) return atPintar_(nuevo);
   aseoEnsureCss_();
@@ -70770,7 +70775,7 @@ function aseoRenderSide_() {
     document.getElementById('module-aseo')?.classList.toggle('cl-prueba', !!clVerComo_());
     selBlock = ''; // la reserva elegida en el calendario se abre en la ventana lateral
     if (MP) { // personal no administrativo: solo sus asignaciones (KPIs incluidos), sin filtro de personal
-      ASEO.cal = false; ASEO.dia = null; ASEO._dr = null;
+      ASEO.cal = false; ASEO.dia = null; if (!document.getElementById('ad-drawer')) ASEO._dr = null;
       const mias = gs.filter(g => clEsMio_(aseoPersDe_(g)));
       cuerpo = adTablero_(mias, mias, hoy, esHoy, '');
     } else {
