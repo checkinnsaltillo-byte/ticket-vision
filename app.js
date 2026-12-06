@@ -70934,7 +70934,8 @@ html body .ad-card.bw>*:not(.bw-h):not(.bw-top):not(.ad-insp){margin-left:10px;m
 html body .ad-card.bw .bw-mv{display:block}
 html body .ad-card.bw .bw-b{border:0;border-radius:0;background:transparent;padding:0;min-width:0}
 html body .ad-card.bw .bw-b+.bw-b{margin-top:5px;padding-top:5px;border-top:1px solid rgba(15,23,42,.08)}
-html body .ad-card.bw .bw-b.s,html body .ad-card.bw .bw-b.e{color:#1f2937}
+html body .ad-card.bw .bw-b.s,html body .ad-card.bw .bw-b.e{color:#1f2937;background:transparent}
+html body .ad-card.bw .bw-top .flag{background:transparent!important;padding:0!important;border:0!important;border-radius:0!important}
 html body .ad-card.bw .bw-b b{display:inline;margin-right:6px}
 html body .ad-card.bw .bw-b .bw-l{display:inline}
 html body .ad-card.bw .ad-qs{padding:0;background:transparent;border-radius:0}
