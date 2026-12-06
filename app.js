@@ -57711,6 +57711,7 @@ function pagosClearFilter(key) {
 function pagosRender() {
   const root = document.getElementById('pagos-root');
   if (!root) return;
+  { const _mp = document.getElementById('module-pagos'); if (_mp && _mp.classList.contains('hidden') && _mp.contains(root)) return; }
   const f = PAGOS_STATE.filters;
   const rows = PAGOS_STATE.filtered;
   // KPIs del subset filtrado
@@ -69014,7 +69015,7 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   };
   const kl = (key, L) => {
     ASEO._kpiL[key] = L.map(kItem);
-    if (!L.length) return '';
+    return '';
     const M = 5, it = ASEO._kpiL[key];
     return `<div class="ad-kl">${it.slice(0, M).map((x, i) => `<button type="button" class="ad-kc" title="${pcEsc(x.aloj)} · ${pcEsc(x.est)}" onclick="event.stopPropagation();adKpiIr_('${key}',${i})">${pcEsc(x.code)}</button>`).join('')}${it.length > M ? `<button type="button" class="ad-kc mas" onclick="event.stopPropagation();adKpiMas_(this,'${key}')">+${it.length - M}</button>` : ''}</div>`;
   };
@@ -69022,7 +69023,7 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   const incAb = I => { const k = kDe(I); return !!axEx_(k).incidencia && axIncActivas_(k).some(id => { const r = axIncRow_(id); return !r || !icCerrada_(icRow_(r)); }); };
   const aInc = infos.filter(incAb), aNs = infos.filter(I => I.noSale), aCorr = tInfos.filter(I => axSrv_(kDe(I)) === 'correctivo' && (I.t && I.t.rt ? rtAbierto_(I.t) : !['terminado', 'inspeccionado', 'cancelado'].includes(I.selE)));
   const aL = [...new Set([...aNs, ...aInc, ...aCorr])];
-  const kpi = (t, v, s, cls, key, L) => `<div class="ad-kpi ${cls || ''}"><small>${t}</small><div class="n">${v}${s ? `<em>${s}</em>` : ''}</div>${key ? kl(key, L || []) : ''}</div>`;
+  const kpi = (t, v, s, cls, key, L) => `<div class="ad-kpi ${cls || ''}"${key && (L || []).length ? ` role="button" style="cursor:pointer" title="Ver la lista de alojamientos" onclick="adKpiMas_(this,'${key}')"` : ''}><small>${t}</small><div class="n">${v}${s ? `<em>${s}</em>` : ''}</div>${key ? kl(key, L || []) : ''}</div>`;
   // Mini-donas por tipo (Total · Limpieza · Inspección · Mantenimiento): terminado / en progreso / sin iniciar, en una sola caja.
   const donas = (() => {
     const T = vivos.concat(tInfos).filter(I => I.selE !== 'cancelado');
