@@ -69570,6 +69570,7 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx-b .ad-tl .ev:before{top:6px}
   #ad-drawer .adx-b .ad-tl .ev+.ev:before{top:14px}
   #ad-drawer .adx-db .adx-pl>.adx{border-bottom:0;border-top:1px solid #e5e7eb}
+  #ad-drawer .adx-lv{padding:0 0 14px}
   #ad-drawer .axi{padding:12px 0;border-top:1px solid #e5e7eb}#ad-drawer .axi:first-child{border-top:0;padding-top:0}
   #ad-drawer .axi-h{display:flex;align-items:center;gap:8px;margin:0 0 6px}#ad-drawer .axi-h b{font-size:13px;color:#b91c1c}#ad-drawer .axi-e{font-size:10.5px;font-weight:700;color:#475569;background:#f1f5f9;border-radius:999px;padding:1px 8px}
   #ad-drawer .axi textarea{width:100%;box-sizing:border-box;resize:vertical}
@@ -71831,7 +71832,7 @@ function icFormPintar_() {
   if (F.soloLev) {
     dr.innerHTML = `<div class="ad-dh"><div class="r"><b class="ad-ftit">🛠 ${F.tareaLig ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}</b><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>
         <div class="ic-tag">⚠️ Incidencia</div><div class="ad-sub">${pcEsc([F.clas.join(', ') || F.mot.join(', '), F.hid ? (atAloj_(F.hid).corto || '').toUpperCase() : '', F.id].filter(Boolean).join(' · '))}</div></div>
-      <div class="ad-db at-f"><div class="ic-lev">${icLevHtml_()}</div></div>
+      <div class="ad-db adx-db at-f">${icLevTopHtml_()}<div class="adx-lv">${icLevHtml_(true)}</div></div>
       <div class="ad-ft"><button type="button" class="ad-bt" onclick="${cancelar}">Cancelar</button><button type="button" class="ad-bt pri" id="ic-ok" onclick="icGuardar_()">Crear tarea correctiva</button></div>`;
     const b0 = dr.querySelector('.ad-db'); if (b0) b0.scrollTop = top;
     return;
@@ -72432,7 +72433,18 @@ window.icLevAsig_ = function (anchor) {
   atAsignar_(anchor);
   const obs = setInterval(() => { const c = document.getElementById('ic-lev-asig'); if (c && IC.f && IC.f.L) c.innerHTML = icLevAsigChips_(); if (!document.querySelector('.pz-pop')) { clearInterval(obs); ASEO._tf = save; } }, 250);
 };
-function icLevHtml_() {
+// v2605 · «Crear tarea correctiva» con el mismo formato que la ventana de la tarea de limpieza: caja de fecha + menú «Tarea › Servicio», sin recuadros anidados.
+function icLevTopHtml_() {
+  const F = IC.f, L = F.L; adxCss_();
+  if (!L.fecha) L.fecha = aseoDiaNuevo_(); if (!L.manual) L.depto = icLevInfer_(F);
+  const DT = AT_DEPTO[L.depto] || AT_DEPTO.limpieza, srvTxt = ((AX_SRV.find(x => x[0] === L.srv) || AX_SRV[3])[1]).replace(/^\S+\s/, '');
+  const menu = Object.entries(AT_DEPTO).map(([k, X]) => { const on = L.depto === k;
+    return `<div class="adm-t ${on ? 'on' : ''}" style="cursor:pointer" onclick="IC._admAb=true;icLevDep_('${k}')"><span class="i">${X.ico}</span><span>${X.t}</span><span class="c">›</span></div>${on ? `<div class="adm-sm">${AX_SRV.map(([sk, st]) => `<div class="adm-s ${L.srv === sk ? 'on' : ''}" onclick="IC._admAb=false;icLevSrv_('${sk}')"><span>${st.replace(/^\S+\s/, '')}</span><span class="k">✓</span></div>`).join('')}</div>` : ''}`; }).join('');
+  return `<div class="adx-top"><div style="margin-bottom:10px"><div class="mv-fecha" style="cursor:pointer" onclick="const i=this.querySelector('input');try{i.showPicker()}catch(_){i.focus()}">📅 Fecha: <input type="date" value="${pcEsc(L.fecha)}" onclick="event.stopPropagation();try{this.showPicker()}catch(_){}" onchange="IC.f.L.fecha=this.value"></div></div>
+    <div class="adx-tar"><div class="adm-w ${IC._admAb ? 'ab' : ''}"><div class="adm-cur" role="button" title="Cambiar el tipo de tarea y de servicio" onclick="IC._admAb=this.parentNode.classList.toggle('ab')"><span class="i">${DT.ico}</span><span><b>${pcEsc(DT.t)}</b> › ${pcEsc(srvTxt)}</span><span class="c">⌄</span></div><div class="adm">${menu}</div></div>
+    <div class="ad-hint">${L.manual ? 'Tipo de tarea elegido a mano.' : `Tipo de tarea inferido del motivo (${pcEsc(F.mot.join(', ') || 'sin motivo')}).`}${L.depto === 'mantenimiento' ? ' Mantenimiento = reporte técnico.' : ''}</div></div></div>`;
+}
+function icLevHtml_(plano) {
   const F = IC.f, L = F.L;
   if (!L.fecha) L.fecha = aseoDiaNuevo_(); // la correctiva vence HOY por omisión (no en la fecha de la incidencia)
   if (L.comp == null || L.comp === '') L.comp = L.fecha;
@@ -72441,11 +72453,11 @@ function icLevHtml_() {
   const a = L.fecha ? atD_(L.fecha) : new Date();
   const rOpts = [['diario', 'Diariamente'], ['semanal', `Semanalmente los ${AT_DIAS[a.getDay()]}`], ['mensual', `Mensualmente el ${AT_ORD[Math.ceil(a.getDate() / 7)]} ${AT_DIAS[a.getDay()]}`], ['anual', `Anualmente el ${a.getDate()} de ${a.toLocaleDateString('es-MX', { month: 'long' })}`], ['cada', 'Personalizado…']];
   const mant = L.depto === 'mantenimiento';
-  return `${atDeptoSeg_(L.depto, 'icLevDep_')}
+  return `${plano ? '' : `${atDeptoSeg_(L.depto, 'icLevDep_')}
     <div class="at-hint">${L.manual ? 'Elegido a mano.' : `Inferido del motivo (${pcEsc(F.mot.join(', ') || 'sin motivo')}).`}${mant ? ' Mantenimiento = reporte técnico.' : ''}</div>
     <label class="at-l">Tipo de servicio</label>${axSrvSeg_(L.srv, 'icLevSrv_')}
-    <div class="at-row"><span class="at-k">Vence el</span><input type="date" class="at-in" value="${pcEsc(L.fecha)}" onchange="IC.f.L.fecha=this.value"></div>
-    <label class="at-l">Título de la tarea <i>*</i></label>
+    <div class="at-row"><span class="at-k">Vence el</span><input type="date" class="at-in" value="${pcEsc(L.fecha)}" onchange="IC.f.L.fecha=this.value"></div>`}
+    <label class="at-l"${plano ? ' style="margin-top:0"' : ''}>Título de la tarea <i>*</i></label>
     <input class="at-in" placeholder="Introduce un título" value="${pcEsc(L.titulo != null ? L.titulo : icLevTitDef_(F))}" oninput="IC.f.L.titulo=this.value">
     <textarea class="at-in" rows="3" placeholder="Añade una descripción…" oninput="IC.f.L.desc=this.value">${pcEsc(L.desc != null ? L.desc : icLevDescDef_(F, F.id))}</textarea>
     ${mant ? `<label class="at-l">Categoría</label><select class="at-in" onchange="IC.f.L.cat=this.value">${RT_CATEGORIAS.map(o => `<option value="${o.key}" ${o.key === L.cat ? 'selected' : ''}>${o.icon ? o.icon + ' ' : ''}${o.label}</option>`).join('')}</select>
