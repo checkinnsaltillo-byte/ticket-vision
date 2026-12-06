@@ -69512,8 +69512,10 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adm-cur .c{margin-left:auto;color:#64748b;font-size:15px;line-height:1;transition:transform .15s}#ad-drawer .adm-w.ab .adm-cur .c{transform:rotate(180deg)}
   #ad-drawer .adx-db .adm-t{padding:10px 14px}#ad-drawer .adx-db .adm-s{padding:9px 14px 9px 44px}
   #ad-drawer .adx-db .adm+.ad-hint,#ad-drawer .adx-db .adm~.ad-hint{margin-top:8px}
-  #ad-drawer .adx-db .adx-pl{margin:0;border-bottom:1px solid #e5e7eb}
-  #ad-drawer .adx-db .adx-pl .plf{border:0;border-radius:0;margin:0;border-top:3px solid #4f46e5}
+  #ad-drawer .adx-db .adx-pl{margin:0;border-bottom:1px solid #e5e7eb;border-top:3px solid #4f46e5}
+  #ad-drawer .adx-db .adx-pl .plf{border:0;border-radius:0;margin:0}
+  #ad-drawer .adx-db .adx-pl .adx-est{padding:12px 14px 10px}
+  #ad-drawer .adx-db .adx-pl .adx-est+.plf{border-top:1px solid #eef2f7}
   #ad-drawer .adx-db .adx-pl .plf-h{padding:12px 14px}
   #ad-drawer .adx-db .adx-pl .plf-h::after{margin-top:6px;padding:10px}
   #ad-drawer .adx-db .plf-sec>summary{padding:9px 14px}
@@ -69581,9 +69583,8 @@ function adPintar_(nuevo) {
         ${desalojo ? `<div class="ad-tgl" onclick="aseoNoSale_('${pcEsc(String(I.xs.b.Id))}','${hid}',${!I.noSale})"><div><b>${I.noSale ? 'El huésped NO ha desalojado' : '¿No ha desalojado?'}</b><small>${I.noSale ? 'Clic cuando ya haya salido' : 'Activa la alerta si el huésped sigue adentro'}</small></div><span class="ad-sw ${I.noSale ? 'red' : 'off'}"></span></div>` : ''}
         <div class="ad-tgl" onclick="${axIncClick_(I.asigId, inc, I.hid, I.hoy || aseoDia_())}"><div><b>${inc ? axIncTxt_(I.asigId) : 'Reportar incidencia'}</b><small>${inc ? 'Ver los detalles de la incidencia' : 'Abre el formulario de incidencia con este alojamiento y fecha'}</small></div><span class="ad-sw ${inc ? 'red' : 'off'}"></span></div></div>
       ${(() => { const L = I.hid ? rtAbiertosDe_(I.hid) : []; return L.length ? `<div class="adx-al" data-sec="mant"><div class="lab" style="margin-top:0">Mantenimiento abierto en este alojamiento</div><div class="ad-ppl">${L.map(t => `<div class="ad-pp" style="cursor:pointer" onclick="rtAbrirA_('${pcEsc(t.rtId)}')">${prio4Html_(t.prioridad, true)}<span>🔧 ${pcEsc(t.titulo)}</span><em>${t.bloquea ? '<b style="color:#dc2626">🚫 Inhabitable</b>' : PRIO4[t.prioridad].t}</em></div>`).join('')}</div></div>` : ''; })()}
-      ${sec('estado', '🧽', 'Estado de aseo', pcEsc(E.t), `<div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div>`, true)}
       ${sec('tarea', '🧰', 'Tarea', pcEsc(DT.t + ' › ' + srvTxt), `<div class="adm-w ${ASEO._admAb ? 'ab' : ''}"><div class="adm-cur" role="button" title="Cambiar el tipo de servicio" onclick="ASEO._admAb=this.parentNode.classList.toggle('ab')"><span class="i">${DT.ico}</span><span><b>${pcEsc(DT.t)}</b> › ${pcEsc(srvTxt)}</span><span class="c">⌄</span></div><div class="adm">${tareaMenu}</div></div>${I.soloEnt ? `<div class="ad-hint adx-adm">Solo entra huésped hoy: no se programa limpieza, se requiere <b>inspección</b> antes de la entrada.${I.ultSal ? ` Última salida: ${aseoDiaTxt_(I.ultSal)} (${I.diasUlt === 0 ? 'hoy' : 'hace ' + I.diasUlt + ' día' + (I.diasUlt === 1 ? '' : 's')}).` : ''}</div>` : ''}${autoCO ? '<div class="ad-hint adx-adm">Asignado automáticamente: la card se generó en la fecha de salida de la reserva.</div>' : ''}`, true)}
-      ${plHtml ? `<div class="adx-pl" data-sec="plantilla">${plHtml}</div>` : ''}
+      <div class="adx-pl" data-sec="plantilla"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}</div>
       ${evs.length ? sec('linea', '🚪', 'Línea del día', [I.g.sal.length ? I.g.sal.length + ' sale' : '', I.g.ent.length ? I.g.ent.length + ' entra' : '', (I.g.cur || []).length ? (I.g.cur || []).length + ' hospedado' : ''].filter(Boolean).join(' · '), `${evs.length ? `<div class="ad-tl">${evs.join('')}</div>` : ''}`, true) : ''}
       ${sec('solic', '📨', 'Solicitud entrada temprana y salida tardía', nSol ? nSol + ' registrada' + (nSol === 1 ? '' : 's') : 'Ninguna', `<div class="ad-grid2">${sol('tard', I.xs, I.trd)}${sol('temp', I.xe, I.temp)}</div>`, nSol > 0)}
       ${sec('fotos', '📷', 'Fotos', nFot ? String(nFot) : 'Sin fotos', `<div style="margin-bottom:6px"><label class="ad-link">＋ Agregar fotos<input type="file" accept="image/*" multiple hidden onchange="axFotoSubir_(this,'${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}')"></label></div>${(atGalCss_(), axFotosHtml_(I.asigId))}`, nFot > 0)}
