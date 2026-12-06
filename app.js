@@ -71671,6 +71671,7 @@ function icClasDe_(mots) {
 }
 function icPersChips_() { return IC.f.pers.map(n => `<span class="at-chip" data-n="${pcEsc(n)}">${adAv_(n)}${pcEsc(n)}<b onclick="IC.f.pers=IC.f.pers.filter(x=>x!==this.parentNode.dataset.n);document.getElementById('ic-pers').innerHTML=icPersChips_()">✕</b></span>`).join('') || '<span class="at-hint">Sin personas</span>'; }
 function icFotosForm_() {
+  if (IC.f && IC.f.emp && !IC.f.id) return (IC.f.nuevas || []).map((f, i) => `<div class="axr"><img src="data:${f.mimeType};base64,${f.base64}" alt="" onclick="icFotoVerForm_(${i})"><textarea class="at-in" rows="2" placeholder="Comentario de esta foto…" oninput="if(IC.f&&IC.f.nuevas[${i}])IC.f.nuevas[${i}].nota=this.value">${pcEsc(f.nota || '')}</textarea><button type="button" class="axr-x" title="Quitar esta foto y su comentario" onclick="IC.f.nuevas.splice(${i},1);document.getElementById('ic-fotos').innerHTML=icFotosForm_()">✕</button></div>`).join('') || '<div class="at-hint" style="margin:0">Agrega una o varias fotos; cada una lleva su comentario.</div>';
   return IC.f.keep.map((u, i) => `<span><img src="${pcEsc(icFoto_(u, 300))}" alt="" onclick="icFotoVerForm_(${i})" style="cursor:zoom-in"><b onclick="IC.f.keep.splice(${i},1);document.getElementById('ic-fotos').innerHTML=icFotosForm_()">✕</b></span>`).join('')
     + IC.f.nuevas.map((f, i) => `<span><img src="data:${f.mimeType};base64,${f.base64}" alt="" onclick="icFotoVerForm_(${IC.f.keep.length + i})" style="cursor:zoom-in"><b onclick="IC.f.nuevas.splice(${i},1);document.getElementById('ic-fotos').innerHTML=icFotosForm_()">✕</b></span>`).join('')
     + (IC.f.nuevas.length ? `<div style="flex-basis:100%;font-size:11px;font-weight:700;color:#b45309">⬆️ ${IC.f.nuevas.length === 1 ? 'La foto nueva se sube' : 'Las fotos nuevas se suben'} al tocar «${IC.f.id ? 'Guardar cambios' : 'Crear incidencia'}»</div>` : '');
@@ -71781,6 +71782,14 @@ function icFormPintar_() {
       <div class="ic-fotos" id="ic-fotos">${icFotosForm_()}</div>
     </div>
     <div class="ad-ft"><button type="button" class="ad-bt" onclick="${cancelar}">Cancelar</button><button type="button" class="ad-bt pri" id="ic-ok" onclick="icGuardar_()">${F.id ? 'Guardar cambios' : 'Crear incidencia'}</button></div>`;
+  if (F.emp && !F.id) { // v2591 · personal (no administración): solo fotos con su comentario, como la sección «Reportes»
+    adxCss_();
+    const db = dr.querySelector('.ad-db');
+    if (db) db.innerHTML = `${F.hid ? '' : `<label class="at-l">Alojamiento <i>*</i></label><select class="at-in" onchange="IC.f.hid=this.value"><option value="">Selecciona un alojamiento</option>${alojs.map(a => `<option value="${pcEsc(a.houseId)}">${pcEsc((a.corto ? a.corto.toUpperCase() + ' · ' : '') + a.nombre)}</option>`).join('')}</select>`}
+      <div class="axr-l" id="ic-fotos">${icFotosForm_()}</div>
+      <div class="axr-add"><label class="ad-link">＋ Agregar fotos<input type="file" accept="image/*" multiple hidden onchange="icFormFotos_(this)"></label></div>
+      <label class="at-l" style="margin-top:14px">Comentario general <small style="color:#9aa1ad;font-weight:500">(opcional)</small></label><textarea class="at-in" rows="3" placeholder="¿Qué pasó y dónde?" oninput="IC.f.gen=this.value">${pcEsc(F.gen || '')}</textarea>`;
+  }
   const b = dr.querySelector('.ad-db'); if (b) b.scrollTop = top;
   // Editar: «Guardar cambios» aparece solo si algo cambió.
   // «Guardar cambios» siempre visible al editar (antes se ocultaba sin cambios y en iPhone la foto nueva no alcanzaba a mostrarlo).
@@ -71834,6 +71843,11 @@ window.icGuardar_ = async function () {
     return;
   }
   if (!F.hid && !F.alojTxt) return alert('Elige el alojamiento.');
+  if (F.emp && !F.id) { // formulario simplificado: la descripción se arma con el comentario general y el de cada foto
+    const L = [String(F.gen || '').trim()].concat((F.nuevas || []).map((f, i) => String(f.nota || '').trim() ? `Foto ${i + 1}: ${String(f.nota).trim()}` : '')).filter(Boolean);
+    if (!(F.nuevas || []).length && !L.length) return alert('Agrega al menos una foto o un comentario.');
+    F.desc = L.join('\n'); if (!F.mot.length) F.mot = ['Otro'];
+  }
   if (!F.mot.length) return alert('Elige al menos un motivo.');
   if (F.lev && !F.hid) return alert('Para crear la tarea correctiva elige el alojamiento.');
   if (F.lev && F.L && F.L.titulo != null && !String(F.L.titulo).trim()) return alert('Escribe el título de la tarea correctiva.');
