@@ -70927,6 +70927,17 @@ html body .ad-card.bw>.r3{margin-top:0;padding-top:0;border-top:0}
 .ad-card.bw>.ad-eq{margin-top:0;margin-bottom:6px}
 .ad-card.bw>.ad-qs,.ad-card.bw>.ad-incrow{margin-top:7px}
 .ad-card.bw>.pl-cb2{margin-top:7px}
+/* v2585 · sin cajas anidadas en la card: «Sale»/«Entra» planos a todo el ancho, estado sin contenedor gris y márgenes laterales menores */
+html body .ad-card.bw>.bw-h{padding-left:10px;padding-right:10px}
+html body .ad-card.bw>.bw-top{padding-left:10px;padding-right:10px}
+html body .ad-card.bw>*:not(.bw-h):not(.bw-top):not(.ad-insp){margin-left:10px;margin-right:10px}
+html body .ad-card.bw .bw-mv{display:block}
+html body .ad-card.bw .bw-b{border:0;border-radius:0;background:transparent;padding:0;min-width:0}
+html body .ad-card.bw .bw-b+.bw-b{margin-top:5px;padding-top:5px;border-top:1px solid rgba(15,23,42,.08)}
+html body .ad-card.bw .bw-b.s,html body .ad-card.bw .bw-b.e{color:#1f2937}
+html body .ad-card.bw .bw-b b{display:inline;margin-right:6px}
+html body .ad-card.bw .bw-b .bw-l{display:inline}
+html body .ad-card.bw .ad-qs{padding:0;background:transparent;border-radius:0}
 `;
   document.head.appendChild(st);
 }
