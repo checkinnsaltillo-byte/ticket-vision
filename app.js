@@ -71901,6 +71901,10 @@ window.icFormPrio_ = function (k) { IC.f.prio = k; icFormPintar_(); };
 window.icFormTog_ = function (k, v) {
   const L = IC.f[k], i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v);
   if (k === 'mot') { const ok = icClasDe_(IC.f.mot); IC.f.clas = IC.f.clas.filter(c => ok.includes(c)); }
+  if (k === 'clas' && i < 0) { // al elegir un sub-motivo se marca solo el motivo al que pertenece
+    const C = icCatalogo_(), H = IC.f.cls === 'huesped', M = Object.keys(C).filter(m => H === /^H:/.test(m) && (C[m] || []).includes(v)).map(m => m.replace(/^H:/, ''));
+    if (M.length && !M.some(m => IC.f.mot.includes(m))) IC.f.mot.push(M[0]);
+  }
   icFormPintar_();
 };
 // Lista del personal (marcar no re-dibuja la lista).
