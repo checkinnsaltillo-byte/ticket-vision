@@ -69791,7 +69791,8 @@ window.atAbrir_ = function (id, dia, origen) {
 function adEmpFiltrar_(dr) {
   try {
     const mod = document.getElementById('module-aseo');
-    const on = !!(dr && mod && !mod.classList.contains('hidden') && clModoPersonal_());
+    const esInc = typeof IC !== 'undefined' && !!(IC.f || IC.dr);
+    const on = !!(dr && mod && !mod.classList.contains('hidden') && clModoPersonal_() && !esInc);
     dr.classList.toggle('emp-lim', on);
     const db = dr.querySelector('.ad-db'); if (!db) return;
     let kind = '';
