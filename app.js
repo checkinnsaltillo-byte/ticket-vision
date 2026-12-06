@@ -62412,7 +62412,7 @@ function pcMovRow_(x, kind, hoy, o) {
 // Fecha de aseo editable: al cambiarla la card pasa a ese día (aseo/reprog.json).
 function aseoFechaCampo_(id, hid, fecha, de) {
   const sid = pcEsc(String(id)), orig = de || fecha;
-  return `<div class="mv-fecha" onclick="event.stopPropagation()">📅 Fecha: <input type="date" value="${pcEsc(fecha)}" onclick="event.stopPropagation()" onchange="aseoReprog_('${sid}','${pcEsc(String(hid || ''))}','${pcEsc(orig)}',this)">${de ? `<span class="mv-rp">Reprogramada · era del ${pcEsc(aseoDiaTxt_(de))}</span>` : ''}</div>`;
+  return `<div class="mv-fecha" style="cursor:pointer" onclick="event.stopPropagation();const i=this.querySelector('input');if(i&&!i.disabled){try{i.showPicker()}catch(_){i.focus()}}">📅 Fecha: <input type="date" value="${pcEsc(fecha)}" onclick="event.stopPropagation();try{this.showPicker()}catch(_){}" onchange="aseoReprog_('${sid}','${pcEsc(String(hid || ''))}','${pcEsc(orig)}',this)">${de ? `<span class="mv-rp">Reprogramada · era del ${pcEsc(aseoDiaTxt_(de))}</span>` : ''}</div>`;
 }
 window.aseoReprog_ = async function (id, hid, orig, inp) {
   const f = inp.value, prev = inp.defaultValue;
