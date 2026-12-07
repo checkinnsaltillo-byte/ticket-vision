@@ -17521,7 +17521,7 @@ app.get("/aseo/noche", async (req, res) => {
   if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
   try {
     const pid = String(req.query.hid || "").replace(/\D/g, ""), f = String(req.query.fecha || "");
-    if (!_NOCHE_PILOTO.has(pid)) return res.status(400).json({ ok: false, error: "Alojamiento fuera de la prueba piloto" });
+    if (!pid) return res.status(400).json({ ok: false, error: "Falta el alojamiento" }); // solo lectura: cualquier alojamiento
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return res.status(400).json({ ok: false, error: "Fecha inválida" });
     const apiKey = process.env.LODGIFY_API_KEY; if (!apiKey) return res.status(500).json({ ok: false, error: "LODGIFY_API_KEY faltante" });
     const H = { "X-ApiKey": apiKey, accept: "application/json" }, rt = await _nocheRoom(pid, H);
