@@ -72495,7 +72495,8 @@ function icLevTopHtml_() {
     return `<div class="adm-t ${on ? 'on' : ''}" style="cursor:pointer" onclick="IC._admAb=true;icLevDep_('${k}')"><span class="i">${X.ico}</span><span>${X.t}</span><span class="c">›</span></div>${on ? `<div class="adm-sm">${AX_SRV.map(([sk, st]) => `<div class="adm-s ${L.srv === sk ? 'on' : ''}" onclick="IC._admAb=false;icLevSrv_('${sk}')"><span>${st.replace(/^\S+\s/, '')}</span><span class="k">✓</span></div>`).join('')}</div>` : ''}`; }).join('');
   return `<div class="adx-top"><div style="margin-bottom:10px"><div class="mv-fecha" style="cursor:pointer" onclick="const i=this.querySelector('input');try{i.showPicker()}catch(_){i.focus()}">📅 Fecha: <input type="date" value="${pcEsc(L.fecha)}" onclick="event.stopPropagation();try{this.showPicker()}catch(_){}" onchange="IC.f.L.fecha=this.value"></div></div>
     <div class="adx-tar"><div class="adm-w ${IC._admAb ? 'ab' : ''}"><div class="adm-cur" role="button" title="Cambiar el tipo de tarea y de servicio" onclick="IC._admAb=this.parentNode.classList.toggle('ab')"><span class="i">${DT.ico}</span><span><b>${pcEsc(DT.t)}</b> › ${pcEsc(srvTxt)}</span><span class="c">⌄</span></div><div class="adm">${menu}</div></div>
-    <div class="ad-hint">${L.manual ? 'Tipo de tarea elegido a mano.' : `Tipo de tarea inferido del motivo (${pcEsc(F.mot.join(', ') || 'sin motivo')}).`}${L.depto === 'mantenimiento' ? ' Mantenimiento = reporte técnico.' : ''}</div></div></div>`;
+    <div class="ad-hint">${L.manual ? 'Tipo de tarea elegido a mano.' : `Tipo de tarea inferido del motivo (${pcEsc(F.mot.join(', ') || 'sin motivo')}).`}${L.depto === 'mantenimiento' ? ' Mantenimiento = reporte técnico.' : ''}</div>
+    <div class="ad-ppl" id="ic-lev-asig" style="margin-top:10px">${icLevAsigChips_()}</div><div class="ad-addrow"><button type="button" class="ad-link" onclick="icLevAsig_(this)">＋ Asignar</button></div></div></div>`;
 }
 function icLevHtml_(plano) {
   const F = IC.f, L = F.L;
@@ -72537,7 +72538,6 @@ function icLevSecs_() {
   const cuerpo = icLevHtml_(true);
   const asig = `<div class="ad-ppl" id="ic-lev-asig">${icLevAsigChips_()}</div><div class="ad-addrow"><button type="button" class="ad-link" onclick="icLevAsig_(this)">＋ Añadir asignado</button></div>`;
   return `${sec('lvtarea', '📝', 'Tarea', pcEsc(L.titulo != null ? L.titulo : icLevTitDef_(F)), cuerpo, true)}
-    ${sec('lvasig', '👤', 'Asignar', icLevAsigRes_(), asig, true)}
     <div class="ad-hint" style="margin-top:12px;margin-bottom:16px">Se toman de la incidencia: alojamiento, reserva, prioridad y fecha. El título y la descripción vienen propuestos y puedes cambiarlos. Las fotos se adjuntan a la tarea.</div>`;
 }
 function icLevAsigRes_() { const n = ((IC.f && IC.f.L && IC.f.L.asig) || []).length; return n ? n + ' persona' + (n === 1 ? '' : 's') : 'Sin asignar'; }
