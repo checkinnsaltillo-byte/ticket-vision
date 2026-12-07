@@ -71750,6 +71750,7 @@ window.icForm_ = function (id, pre, modo) {
   IC.f.reserva = x ? String(r.Reservacion_id || '') : ''; IC.f.huesped = x ? String(r.Huesped_nombre || '') : '';
   IC.f.tareaLig = x ? icLigsVal_(r).join(', ') : ''; IC.f.lev = false; IC.f.ctx = ctx || null;
   IC.f0 = icFormFirma_(IC.f); // para detectar cambios (Guardar cambios solo si hay)
+  if (!IC.f.rep && yo) IC.f.rep = yo; // «Reportó»: por omisión quien llena el formulario
   if (modo && modo.soloLev) { IC.f.soloLev = true; icLev_(); return; } // «Levantar reporte»: solo esa sección
   icFormPintar_();
 };
@@ -71758,7 +71759,50 @@ function icClasDe_(mots) {
   const base = mots.length ? mots.flatMap(m => C[key(m)] || []) : H ? Object.keys(C).filter(k => /^H:/.test(k)).flatMap(k => C[k]) : Object.keys(C).filter(k => !/^H:/.test(k)).flatMap(k => C[k]);
   return [...new Set(base.concat(IC.f ? IC.f.clas : []))];
 }
-function icPersChips_() { return IC.f.pers.map(n => `<span class="at-chip" data-n="${pcEsc(n)}">${adAv_(n)}${pcEsc(n)}<b onclick="IC.f.pers=IC.f.pers.filter(x=>x!==this.parentNode.dataset.n);document.getElementById('ic-pers').innerHTML=icPersChips_()">✕</b></span>`).join('') || '<span class="at-hint">Sin personas</span>'; }
+// v2611 · Formulario de incidencia (administración) homologado con la ventana de la tarea de limpieza:
+// arriba, sin encabezado: fecha · tipo · alojamiento · reserva · personas; después secciones plegables (Clasificación · Reporte · Evidencia · Tarea correctiva).
+function icFormCuerpo_(F, alojs, nombres, mots) {
+  adxCss_();
+  const AX = IC._adx = IC._adx || {};
+  const sec = (k, ico, tit, res, body, abierta) => `<details class="adx" data-sec="${k}" ${(AX[k] ?? abierta) ? 'open' : ''} ontoggle="(IC._adx=IC._adx||{})['${k}']=this.open"><summary><span class="i">${ico}</span><b>${tit}</b><span class="r">${res || ''}</span><span class="cv">⌄</span></summary><div class="adx-b at-f">${body}</div></details>`;
+  const E = IC_EST.find(e => e.k === F.est) || IC_EST[0], nF = F.keep.length + F.nuevas.length;
+  const top = `<div class="adx-top">
+      <div style="margin-bottom:10px"><div class="mv-fecha" style="cursor:pointer" onclick="const i=this.querySelector('input');try{i.showPicker()}catch(_){i.focus()}">📅 Fecha: <input type="date" value="${pcEsc(F.fecha)}" onclick="event.stopPropagation();try{this.showPicker()}catch(_){}" onchange="IC.f.fecha=this.value;${F.repCtx ? '' : "IC.f.reserva='';IC.f.huesped='';IC.f._rt=0;"}icFormPintar_()"></div></div>
+      <label class="at-l" style="margin-top:0">Tipo de incidencia <i>*</i></label>
+      <select class="at-in" onchange="icFormCls_(this.value)">${Object.entries(IC_CLS).map(([k, C]) => `<option value="${k}" ${F.cls === k ? 'selected' : ''}>${C.ico} ${C.t}</option>`).join('')}</select>
+      ${F.repCtx ? repResHtml_(F.repCtx, F.reserva, 'icFormRepRes_') : ''}
+      ${F.repCtx && F.hid ? '' : `<label class="at-l">Alojamiento <i>*</i></label>
+      <select class="at-in" onchange="IC.f.hid=this.value;IC.f.reserva='';IC.f.huesped='';IC.f._rt=0;icFormPintar_()"><option value="">${F.alojTxt ? pcEsc(F.alojTxt) : 'Selecciona un alojamiento'}</option>${alojs.map(a => `<option value="${pcEsc(a.houseId)}" ${a.houseId === String(F.hid) ? 'selected' : ''}>${pcEsc((a.corto ? a.corto.toUpperCase() + ' · ' : '') + a.nombre)}</option>`).join('')}</select>`}
+      ${F.repCtx || F.cls !== 'huesped' ? '' : `<label class="at-l">Reserva</label>${icResSelect_()}`}
+      <label class="at-l">Personas involucradas</label>
+      <div class="ad-ppl" id="ic-pers">${icPersChips_()}</div>
+      <div class="ad-addrow"><button type="button" class="ad-link" onclick="icFormPers_(this)">＋ Añadir persona</button></div>
+      <label class="at-l">Reportó</label>
+      <select class="at-in" onchange="IC.f.rep=this.value"><option value="">Sin especificar</option>${nombres.map(n => `<option ${n === F.rep ? 'selected' : ''}>${pcEsc(n)}</option>`).join('')}</select>
+    </div>`;
+  const clasif = `<label class="at-l" style="margin-top:0">Motivo <i>*</i></label>
+      <div class="ic-mots">${mots.map(m => `<button type="button" class="ic-mot ${F.mot.includes(m) ? 'on' : ''}" style="--c:${icMotC_(m).c}" data-m="${pcEsc(m)}" onclick="icFormTog_('mot',this.dataset.m)">${icMotC_(m).ico} ${pcEsc(m)}</button>`).join('')}</div>
+      <label class="at-l">Sub-motivo</label>
+      <div class="ic-mots">${F.cls === 'huesped' && !icClasDe_(F.mot).length ? '<span class="ad-hint" style="margin:0 6px 0 0">Aún sin sub-motivos para esta clase.</span>' : ''}${icClasDe_(F.mot).map(c => `<button type="button" class="ic-mot ${F.clas.includes(c) ? 'on' : ''}" style="--c:#4f46e5" data-c="${pcEsc(c)}" onclick="icFormTog_('clas',this.dataset.c)">${pcEsc(c)}</button>`).join('')}
+        <input class="at-in at-tagin" style="max-width:170px" placeholder="＋ Otra y Enter" onkeydown="if(event.key==='Enter'){event.preventDefault();const v=this.value.trim();if(v&&!IC.f.clas.includes(v)){IC.f.clas.push(v);icFormPintar_();}}"></div>
+      <label class="at-l">Prioridad</label>${prio4Sel_(F.prio, 'icFormPrio_')}
+      <label class="at-l">Estado</label>
+      <div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${IC_EST.map(e => `<button type="button" class="${e.k === F.est ? 'on' : ''}" style="--c:${e.c}" onclick="IC.f.est='${e.k}';icFormPintar_()">${e.t}</button>`).join('')}</div>`;
+  const reporte = `<label class="at-l" style="margin-top:0">Descripción detallada <small style="color:#9aa1ad;font-weight:500">(opcional)</small></label><textarea class="at-in" rows="3" placeholder="¿Qué pasó y dónde?" oninput="IC.f.desc=this.value">${pcEsc(F.desc)}</textarea>
+      <label class="at-l">Acciones realizadas</label><textarea class="at-in" rows="2" oninput="IC.f.acc=this.value">${pcEsc(F.acc)}</textarea>
+      <label class="at-l">Seguimiento requerido</label><textarea class="at-in" rows="2" oninput="IC.f.seg=this.value">${pcEsc(F.seg)}</textarea>`;
+  const fotos = `<div class="ic-fotos" id="ic-fotos">${icFotosForm_()}</div><div class="ad-addrow"><label class="ad-link">＋ Añadir fotos<input type="file" accept="image/*" multiple hidden onchange="icFormFotos_(this)"></label></div>`;
+  const tarea = `${F.tareaLig ? `<div class="ad-hint" style="margin-top:0">Tarea correctiva ya creada: ${F.tareaLig.split(', ').map(l => pcEsc(icLigTxt_(l))).join(' · ')}</div>` : ''}
+      <div class="ad-tgl" style="margin-top:0" onclick="icLev_()"><div><b>${F.tareaLig ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}</b><small>Crea también la tarea en «Aseo y Mantenimiento» con los datos de esta incidencia</small></div><span class="ad-sw ${F.lev ? '' : 'off'}"></span></div>
+      ${F.lev ? `${icLevTopHtml_()}${icLevHtml_(true)}` : ''}`;
+  return `<div class="ad-db adx-db">${top}
+      ${sec('clasif', '🏷️', 'Clasificación', [F.mot.join(', ') || 'Sin motivo', E.t].join(' · '), clasif, true)}
+      ${sec('reporte', '📝', 'Reporte', F.desc ? 'Con descripción' : 'Sin descripción', reporte, true)}
+      ${sec('fotos', '📷', 'Evidencia fotográfica', nF ? nF + ' foto' + (nF === 1 ? '' : 's') : 'Ninguna', fotos, nF > 0)}
+      ${sec('tarea', '🛠', 'Tarea correctiva', F.lev ? 'Se creará al guardar' : F.tareaLig ? 'Ya creada' : 'No', tarea, !!F.lev)}
+    </div>`;
+}
+function icPersChips_() { return IC.f.pers.map(n => `<div class="ad-pp" data-n="${pcEsc(n)}">${adAv_(n)}<span>${pcEsc(n)}</span><em style="cursor:pointer;font-style:normal" title="Quitar" onclick="IC.f.pers=IC.f.pers.filter(x=>x!==this.parentNode.dataset.n);document.getElementById('ic-pers').innerHTML=icPersChips_()">✕</em></div>`).join('') || '<div class="ad-un">Sin personas</div>'; }
 function icFotosForm_() {
   if (IC.f && IC.f.emp && !IC.f.id) return (IC.f.nuevas || []).map((f, i) => `<div class="axr"><img src="data:${f.mimeType};base64,${f.base64}" alt="" onclick="icFotoVerForm_(${i})"><textarea class="at-in" rows="2" placeholder="Comentario de esta foto…" oninput="if(IC.f&&IC.f.nuevas[${i}])IC.f.nuevas[${i}].nota=this.value">${pcEsc(f.nota || '')}</textarea><button type="button" class="axr-x" title="Quitar esta foto y su comentario" onclick="IC.f.nuevas.splice(${i},1);document.getElementById('ic-fotos').innerHTML=icFotosForm_()">✕</button></div>`).join('') || '<div class="at-hint" style="margin:0">Agrega una o varias fotos; cada una lleva su comentario.</div>';
   return IC.f.keep.map((u, i) => `<span><img src="${pcEsc(icFoto_(u, 300))}" alt="" onclick="icFotoVerForm_(${i})" style="cursor:zoom-in"><b onclick="IC.f.keep.splice(${i},1);document.getElementById('ic-fotos').innerHTML=icFotosForm_()">✕</b></span>`).join('')
@@ -71838,7 +71882,7 @@ function icFormPintar_() {
     return;
   }
   dr.innerHTML = `<div class="ad-dh"><div class="r">${icVolverBtn_(!F.id)}<b class="ad-ftit">${F.id ? 'Editar incidencia' : 'Nueva incidencia'}</b><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>${F.id ? `<div class="ic-tag">⚠️ Incidencia</div><div class="ad-sub">${pcEsc(F.id)}</div>` : ''}</div>
-    <div class="ad-db at-f">
+    ${F.emp ? `<div class="ad-db at-f">
       ${F.emp ? `<div class="ad-hint" style="margin-top:0">${IC_CLS[F.cls].ico} Incidencia ${F.cls === 'huesped' ? 'de <b>huésped</b>' : '<b>operativa</b>'}</div>` : `<label class="at-l">Tipo de incidencia <i>*</i></label>
       <div class="ad-steps" style="grid-template-columns:repeat(2,1fr)">${Object.entries(IC_CLS).map(([k, C]) => `<button type="button" class="${F.cls === k ? 'on' : ''}" style="--c:${C.c}" onclick="icFormCls_('${k}')">${C.ico} ${C.t}</button>`).join('')}</div>`}
       ${F.repCtx ? repResHtml_(F.repCtx, F.reserva, 'icFormRepRes_') : ''}
@@ -71870,7 +71914,7 @@ function icFormPintar_() {
       <div class="at-chips" id="ic-pers">${icPersChips_()}</div>`}
       <div class="at-sec"><span>📷 Evidencia fotográfica</span><label class="ad-link">＋ Añadir fotos<input type="file" accept="image/*" multiple hidden onchange="icFormFotos_(this)"></label></div>
       <div class="ic-fotos" id="ic-fotos">${icFotosForm_()}</div>
-    </div>
+    </div>` : icFormCuerpo_(F, alojs, nombres, mots)}
     <div class="ad-ft"><button type="button" class="ad-bt" onclick="${cancelar}">Cancelar</button><button type="button" class="ad-bt pri" id="ic-ok" onclick="icGuardar_()">${F.id ? 'Guardar cambios' : 'Crear incidencia'}</button></div>`;
   if (F.emp && !F.id) { // v2591 · personal (no administración): solo fotos con su comentario, como la sección «Reportes»
     adxCss_();
