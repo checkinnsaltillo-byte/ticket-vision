@@ -72456,7 +72456,7 @@ function obFormPintar_() {
       <div class="at-sec"><span>👤 Personas</span></div>
       <label class="at-l">Encontró</label>
       <select class="at-in" onchange="OB.f.rep=this.value"><option value="">Sin especificar</option>${nombres.map(n => `<option ${n === F.rep ? 'selected' : ''}>${pcEsc(n)}</option>`).join('')}</select>
-      <label class="at-l">Comentarios</label><textarea class="at-in" rows="2" oninput="OB.f.com=this.value">${pcEsc(F.com)}</textarea>
+      ${F.id ? '' : `<label class="at-l">Comentarios</label><textarea class="at-in" rows="2" oninput="OB.f.com=this.value">${pcEsc(F.com)}</textarea>`}
       <div class="at-sec"><span>📷 Fotos</span><label class="ad-link">＋ Añadir fotos<input type="file" accept="image/*" multiple hidden onchange="obFormFotos_(this)"></label></div>
       <div class="ic-fotos" id="ob-fotos">${obFotosForm_()}</div>
     </div>
