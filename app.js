@@ -68732,7 +68732,7 @@ function axObjIco_(I) {
 function axObjMini_(I) {
   if (!I || I.depto !== 'limpieza' || !I.hid || !(I.g && I.g.sal && I.g.sal.length)) return '';
   const n = axObjsDe_(I.hid, I._dia || aseoDia_(), axObjSalRes_(I)).length;
-  return `<button type="button" class="ax-mini ax-obj ${n ? 'on' : ''}" title="${n ? n + ' objeto' + (n === 1 ? '' : 's') + ' olvidado' + (n === 1 ? '' : 's') + ' · clic para verlos' : 'Registrar objeto olvidado'}" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">🧳</button>`;
+  return `<button type="button" class="ax-mini ax-obj ${n ? 'on' : ''}" title="${n ? n + ' objeto' + (n === 1 ? '' : 's') + ' olvidado' + (n === 1 ? '' : 's') + ' · clic para verlos' : 'Registrar objeto olvidado'}" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M8 7v13"/><path d="M16 7v13"/></svg></button>`;
 }
 function axObjFila_(I) {
   if (!I || I.depto !== 'limpieza' || !I.hid) return '';
@@ -69096,7 +69096,7 @@ function adCard_(I) {
   const asg = rol => `aseoAsignar_('${pcEsc(I.asigId)}',this,'${rol}')`;
   const equipo = I.pA.length || I.pI.length ? `<span class="ad-avs">${I.pA.map(n => adNom_(n, 'Aseo', asg('aseo'), I.asigId + '|aseo', adTermHora_(I.asigId))).join('')}${I.pI.map(n => adNom_(n, 'Inspección', asg('inspeccion'), I.asigId + '|inspeccion', adTermHora_(I.asigId))).join('')}</span>`
     : `<button type="button" class="ad-asg" title="Asignar personal sin abrir los detalles" onclick="event.stopPropagation();${asg(I.depto === 'inspeccion' ? 'inspeccion' : 'aseo')}">＋ Asignar</button>`;
-  const guia = !I.esHoyC ? '' : `<span class="ad-gd ${I.G && I.G.texto && !I.noPub ? 'on' : ''}" title="${I.noPub ? 'No publicado en la guía' : I.G && I.G.texto ? 'La guía muestra: ' + pcEsc(I.G.texto) : 'La guía no muestra aviso'}${typeof clModoPersonal_ === 'function' && clModoPersonal_() ? '"' : ` · clic para publicar o no publicar" role="button" style="cursor:pointer" onclick="event.stopPropagation();adGuiaMenu_(this,'${pcEsc(I.pubKey)}',${!!I.noPub})"`}>◉ Guía</span>`;
+  const guia = !I.esHoyC ? '' : `<span class="ad-gd ${I.G && I.G.texto && !I.noPub ? 'on' : ''}" title="${I.noPub ? 'No publicado en la guía' : I.G && I.G.texto ? 'La guía muestra: ' + pcEsc(I.G.texto) : 'La guía no muestra aviso'}${typeof clModoPersonal_ === 'function' && clModoPersonal_() ? '"' : ` · clic para publicar o no publicar" role="button" style="cursor:pointer" onclick="event.stopPropagation();adGuiaMenu_(this,'${pcEsc(I.pubKey)}',${!!I.noPub})"`}>Guía</span>`;
   const sel = ASEO._dr && ASEO._dr.k === I.k;
   if (ASEO.simple) // Vista «Simple»: nombre corto · Sale/Entra · tipo y servicio · no ha desalojado · ＋⚠ · prioridad · estados
     return `<div class="ad-card tipo est-tint ad-simp bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" onclick="adAbrir_('${pcEsc(I.k)}'${I._dia ? `,'${I._dia}'` : ''})"
