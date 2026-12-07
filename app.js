@@ -9538,6 +9538,7 @@ if (!window.__ck2GearObs && typeof MutationObserver === 'function') {
   new MutationObserver(() => { if (tm) return; tm = setTimeout(() => { tm = 0; try { ck2GearPaint_(); } catch (_) {} }, 60); }).observe(document.body, { childList: true, subtree: true });
 }
 function clNavPaint_() {
+  if (typeof aseoProgPaint_ === 'function') aseoProgPaint_();
   if (!document.getElementById('cl-css')) {
     const st = document.createElement('style'); st.id = 'cl-css';
     st.textContent = `.cl-nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 14px;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -62584,7 +62585,10 @@ window.aseoNocheRegla_ = async function (hid, on) {
 };
 // Botón de la barra "Publicar en guías": marca o desmarca la casilla Publicado de TODAS las cards en pantalla.
 // v2641 · Toggle general «Cerrar noches» de la barra (junto a «Publicar»): enciende/apaga la regla en TODOS los alojamientos.
+// v2651 · «Programar limpiezas» solo se muestra con el tipo «Limpieza».
+function aseoProgPaint_() { const p = document.getElementById('aseo-prog-btn'); if (p) p.style.display = (window.ASEO && ASEO.sub) === 'limpieza' ? '' : 'none'; }
 function aseoCnPaint_() {
+  aseoProgPaint_();
   const b = document.getElementById('aseo-cn-btn'); if (!b) return;
   if (typeof clModoPersonal_ === 'function' && clModoPersonal_()) { b.style.display = 'none'; return; } b.style.display = '';
   const G = Object.values((window.ASEO && ASEO.guias) || {}), on = G.filter(g => g && g.cn).length;
