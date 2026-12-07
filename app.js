@@ -68651,7 +68651,7 @@ function axObjsDe_(hid, dia, res) {
   if (!hid) return [];
   axObjCarga_();
   return (OBJ_STATE.list || []).filter(r => r && r.ID && !/^s[ií]/i.test(String(r.Archivada || '')) && String(rtHid_(r)) === String(hid)
-    && (String(r.Fecha_encontrado || '').slice(0, 10) === String(dia) || (res && String(r.Reservacion_id || '') === String(res))));
+    && (String(r.Fecha_encontrado || r.Fecha_reporte || '').slice(0, 10) === String(dia) || (res && String(r.Reservacion_id || '') === String(res))));
 }
 function axObjSalRes_(I) { const x = I && I.g ? (I.g.sal || [])[0] : null; return x && x.b && x.b.Id ? String(x.b.Id) : ''; }
 function axObjIco_(I) {
@@ -72376,7 +72376,7 @@ function obPintar_(nuevo) {
       <div class="lab">Descripción</div><div class="ad-desc">${x.desc ? txt(x.desc) : '<span style="color:#9aa1ad">Sin descripción</span>'}</div>
       ${x.com ? `<div class="lab">Comentarios</div><div class="ad-desc">${txt(x.com)}</div>` : ''}
       <div class="lab">Detalles</div>
-      <div class="ad-kv"><span>Categoría</span><b style="color:${C.c}">${pcEsc(x.catTxt)}</b><span>Fecha de reporte</span><b>${x.fRep ? aseoDiaTxt_(x.fRep) : '—'}</b><span>Fecha encontrado</span><b>${x.fEnc ? aseoDiaTxt_(x.fEnc) : '<span style="color:#9aa1ad">Por definir</span>'}</b>
+      <div class="ad-kv"><span>Categoría</span><b style="color:${C.c}">${pcEsc(x.catTxt)}</b><span>Fecha de reporte</span><b>${x.fRep ? aseoDiaTxt_(x.fRep) : '—'}</b>
         <span>Resguardo</span><b>${pcEsc(x.lugTxt || '—')}</b>${r.Reservacion_id ? `<span>Reserva</span><b>${pcEsc(r.Huesped_nombre || '')} · ${pcEsc(r.Reservacion_id)}</b>` : ''}
         <span>Encontró</span><b>${pcEsc(x.rep || '—')}</b>${x.est === 'Entregado' ? `<span>Entregado</span><b>${x.fEnt ? aseoDiaTxt_(x.fEnt) : '—'}${x.entA ? ' · ' + pcEsc(x.entA) : ''}</b>` : ''}<span>Folio</span><b>${pcEsc(x.id)}</b></div>
       ${x.fotos.length ? `<div class="lab">Fotos · ${x.fotos.length}</div><div class="ic-fotos" data-u="${pcEsc(JSON.stringify(x.fotos.map(u => icFoto_(u, 1600))))}">${x.fotos.map((u, i) => `<a href="#" onclick="event.preventDefault();fotoVer_(JSON.parse(this.parentNode.dataset.u),${i})" style="cursor:zoom-in"><img src="${pcEsc(icFoto_(u, 300))}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
@@ -72435,9 +72435,7 @@ function obFormPintar_() {
       ${F.repCtx ? repResHtml_(F.repCtx, F.reserva, 'obFormRepRes_') : ''}
       ${F.repCtx && F.hid ? '' : `<label class="at-l">Alojamiento <i>*</i></label>
       <select class="at-in" onchange="OB.f.hid=this.value;OB.f.reserva='';OB.f.huesped='';obFormPintar_()"><option value="">${F.alojTxt ? pcEsc(F.alojTxt) : 'Selecciona un alojamiento'}</option>${alojs.map(a => `<option value="${pcEsc(a.houseId)}" ${a.houseId === String(F.hid) ? 'selected' : ''}>${pcEsc((a.corto ? a.corto.toUpperCase() + ' · ' : '') + a.nombre)}</option>`).join('')}</select>`}
-      <div class="at-row"><span class="at-k" style="width:118px">Fecha de reporte</span><input type="date" class="at-in" value="${pcEsc(F.fRep)}" onchange="OB.f.fRep=this.value"></div>
-      <div class="at-row"><span class="at-k" style="width:118px">Fecha encontrado</span><input type="date" class="at-in" value="${pcEsc(F.fecha)}" onchange="OB.f.fecha=this.value;${F.repCtx ? '' : "OB.f.reserva='';OB.f.huesped='';"}obFormPintar_()"></div>
-      ${F.fecha ? '' : '<div class="at-hint">Fecha encontrado: por definir.</div>'}
+      <div class="at-row"><span class="at-k" style="width:118px">Fecha de reporte</span><input type="date" class="at-in" value="${pcEsc(F.fRep)}" onchange="OB.f.fRep=this.value;if(!OB.f.fecha)obFormPintar_()"></div>
       ${F.repCtx ? '' : `<label class="at-l">Reserva</label>`}
       ${F.repCtx ? '' : F.hid ? `<select class="at-in" onchange="obFormRes_(this.value)"><option value="">Sin reserva enlazada</option>${ya ? `<option value="${pcEsc(F.reserva)}" selected>${pcEsc(F.huesped || 'Reserva ' + F.reserva)}</option>` : ''}${RS.map(b => `<option value="${pcEsc(String(b.Id))}" ${String(b.Id) === String(F.reserva) ? 'selected' : ''}>${pcEsc(b.GuestName || 'Sin nombre')} · ${pcFmtDiaC_(_pagosDateIso(b.DateArrival))} → ${pcFmtDiaC_(_pagosDateIso(b.DateDeparture))}</option>`).join('')}</select>
         <div class="at-hint">${RS.length || ya ? 'Opcional: huésped hospedado en ese alojamiento en la fecha elegida.' : 'Ninguna reserva en ese alojamiento en esa fecha.'}</div>` : '<div class="at-hint">Elige primero el alojamiento.</div>'}
