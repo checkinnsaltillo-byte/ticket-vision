@@ -69571,6 +69571,11 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx-b .ad-tl .ev+.ev:before{top:14px}
   #ad-drawer .adx-db .adx-pl>.adx{border-bottom:0;border-top:1px solid #e5e7eb}
   #ad-drawer .adx-lv{padding:0 0 14px}
+  #ad-drawer .icf .at-l{display:block;font-size:10.5px;font-weight:600;color:#9aa1ad;text-transform:uppercase;letter-spacing:.08em;margin:16px 0 7px}
+  #ad-drawer .icf .at-l i{color:#dc2626;font-style:normal}#ad-drawer .icf .at-l small{text-transform:none;letter-spacing:0}
+  #ad-drawer .icf .adx-top{padding:12px 0 16px}#ad-drawer .icf .adx-b{padding:14px 14px 16px}
+  #ad-drawer .icf .at-in{font-size:13px;padding:9px 11px}#ad-drawer .icf textarea.at-in{margin-top:0}
+  #ad-drawer .icf .ad-ppl{margin:0 0 6px}#ad-drawer .icf .ad-un{font-size:12.5px}#ad-drawer .icf .ad-addrow{margin:6px 0 0}
   #ad-drawer .axi{padding:12px 0;border-top:1px solid #e5e7eb}#ad-drawer .axi:first-child{border-top:0;padding-top:0}
   #ad-drawer .axi-h{display:flex;align-items:center;gap:8px;margin:0 0 6px}#ad-drawer .axi-h b{font-size:13px;color:#b91c1c}#ad-drawer .axi-e{font-size:10.5px;font-weight:700;color:#475569;background:#f1f5f9;border-radius:999px;padding:1px 8px}
   #ad-drawer .axi textarea{width:100%;box-sizing:border-box;resize:vertical}
@@ -71795,7 +71800,7 @@ function icFormCuerpo_(F, alojs, nombres, mots) {
   const tarea = `<div style="padding:0 0 16px">${F.tareaLig ? `<div class="ad-hint">Tarea correctiva ya creada: ${F.tareaLig.split(', ').map(l => pcEsc(icLigTxt_(l))).join(' · ')}</div>` : ''}
       <button type="button" class="ic-levbtn" style="margin-top:14px${F.lev ? ';border-style:solid;background:#eef2ff' : ''}" onclick="icLev_()">${F.lev ? '✓ ' : '🛠 '}${F.tareaLig ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}<small>${F.lev ? 'Se creará al guardar · toca para quitarla' : 'Crea también la tarea en «Aseo y Mantenimiento» con los datos de esta incidencia'}</small></button>
       ${F.lev ? `${icLevTopHtml_()}${icLevHtml_(true)}` : ''}</div>`;
-  return `<div class="ad-db adx-db">${top}
+  return `<div class="ad-db adx-db icf">${top}
       ${sec('clasif', '🏷️', 'Clasificación', [F.mot.join(', ') || 'Sin motivo', E.t].join(' · '), clasif, true)}
       ${sec('reporte', '📝', 'Reporte', F.desc ? 'Con descripción' : 'Sin descripción', reporte, true)}
       ${sec('fotos', '📷', 'Evidencia fotográfica', nF ? nF + ' foto' + (nF === 1 ? '' : 's') : 'Ninguna', fotos, nF > 0)}
