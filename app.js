@@ -71305,7 +71305,8 @@ html body #ad-drawer .adx-db.adx-fmt .ad-steps button[disabled]{opacity:.55;curs
 html body #ad-drawer .adx-db.adx-fmt .at-sec .ad-link+.ad-link{margin-left:12px}
 html body #ad-drawer .adx-db.adx-fmt .adx-top .ad-ppl{margin:0!important}
 html body #ad-drawer .adx-db.adx-fmt .adx-top .ad-tgl{margin-top:12px}
-html body #ad-drawer .adx-db.adx-fmt>.adx-pl{border-radius:10px!important;overflow:hidden!important;margin:18px 0 0!important}
+html body #ad-drawer .adx-db.adx-fmt>.adx-pl{border-radius:0!important;overflow:hidden!important;margin:18px -20px 0!important} /* v2657: a todo el ancho, sin recuadro */
+html body #ad-drawer .adx-db.adx-fmt>.adx-pl>.adx-est{padding-left:20px!important;padding-right:20px!important}
 html body #ad-drawer .adx-db.adx-fmt details.adx{background:none!important;border:0!important;border-top:1px solid #f0f1f4!important;border-radius:0!important;margin:18px 0 0!important;overflow:visible!important}
 html body #ad-drawer .adx-db.adx-fmt details.adx>summary{background:none!important;border:0!important;padding:14px 0 0!important;margin:0 0 8px!important;gap:6px!important}
 html body #ad-drawer .adx-db.adx-fmt details.adx>summary b{font-size:11px!important;font-weight:600!important;color:#6b7280!important;text-transform:uppercase!important;letter-spacing:.06em!important}
