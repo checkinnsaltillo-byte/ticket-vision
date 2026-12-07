@@ -62590,7 +62590,7 @@ function aseoCnPaint_() {
   const G = Object.values((window.ASEO && ASEO.guias) || {}), on = G.filter(g => g && g.cn).length;
   const est = !G.length || !on ? 'off' : on === G.length ? 'on' : 'mix';
   b.className = `aseo-btn mv-pubt ${est}`; b.dataset.est = est; b.disabled = false;
-  b.innerHTML = `<span class="ck">${est === 'on' ? '✓' : est === 'mix' ? '–' : ''}</span>Cerrar noches`;
+  b.innerHTML = `<span class="ck">${est === 'on' ? '✓' : est === 'mix' ? '–' : ''}</span>Calendario: estado`;
   b.title = est === 'on' ? 'Regla activa en todos los alojamientos: desde las 2:00 p.m. se cierra en Lodgify la noche si la limpieza de salida no está terminada · clic para apagarla' : est === 'mix' ? `Regla activa solo en ${on} de ${G.length} alojamientos · clic para activarla en todos` : 'Regla apagada · clic para que desde las 2:00 p.m. se cierren solas las noches con limpieza de salida sin terminar';
 }
 window.aseoCerrarNoches_ = async function () {
@@ -62612,8 +62612,8 @@ function aseoPubTodasPaint_() {
   const on = els.filter(e => e.classList.contains('on')).length;
   const est = !els.length ? 'none' : on === els.length ? 'on' : on ? 'mix' : 'off';
   b.className = `aseo-btn mv-pubt ${est}`; b.disabled = !els.length;
-  if (b.closest('.ck-bar,.ck2-bar')) { b.innerHTML = `<span class="ck">${est === 'on' ? '✓' : est === 'mix' ? '–' : ''}</span>Publicar`; b.title = (!els.length ? 'No hay cards con aviso de guía' : est === 'on' ? `Publicado en las guías de las ${els.length} cards · clic para quitar` : est === 'mix' ? `Publicado solo en ${on} de ${els.length} cards (a las demás se les quitó con «◉ Guía») · clic para publicar en todas` : 'Ninguna card publica su aviso en la guía · clic para publicar en todas'); return; }
-  b.innerHTML = `<span class="ck">${est === 'on' ? '✓' : est === 'mix' ? '–' : ''}</span>Publicar en guías`;
+  if (b.closest('.ck-bar,.ck2-bar')) { b.innerHTML = `<span class="ck">${est === 'on' ? '✓' : est === 'mix' ? '–' : ''}</span>Guías: estado`; b.title = (!els.length ? 'No hay cards con aviso de guía' : est === 'on' ? `Publicado en las guías de las ${els.length} cards · clic para quitar` : est === 'mix' ? `Publicado solo en ${on} de ${els.length} cards (a las demás se les quitó con «◉ Guía») · clic para publicar en todas` : 'Ninguna card publica su aviso en la guía · clic para publicar en todas'); return; }
+  b.innerHTML = `<span class="ck">${est === 'on' ? '✓' : est === 'mix' ? '–' : ''}</span>Guías: estado`;
   b.title = !els.length ? 'No hay cards con aviso de guía en pantalla' : est === 'on' ? 'Todas publicadas · clic para que ninguna guía muestre aviso' : 'Clic para publicar el aviso en las guías de todas las cards';
 }
 window.aseoPubTodas_ = async function () {
