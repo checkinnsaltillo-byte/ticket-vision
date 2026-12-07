@@ -69947,12 +69947,16 @@ function adPintar_(nuevo) {
   dr.innerHTML = `<div class="ad-dh"><div class="r"><span class="code">${pcEsc(I.corto || '—')}</span><span class="t">${pcEsc(I.aloj || '')}</span><button type="button" class="ad-close" onclick="adCerrar_()" title="Cerrar">✕</button></div>
       <div class="ad-sub">${I.esHoyC ? 'Hoy' : aseoDiaTxt_(I.hoy)} · <i style="background:${E.c}"></i>${E.t} · ${prio4Html_(I.prio)}${I.prioritaria ? ' · <b style="color:#4f46e5">Prioritaria</b>' : ''}</div>
       ${I.aviso ? `<div class="ad-badge ${I.aviso.c}"><i></i>${pcEsc(I.aviso.t)}</div>` : ''}</div>
-    <div class="ad-db adx-db adx-fmt ${SOLO ? 'adx-solo' : ''}" data-solo="${SOLO}">
-      <div class="adx-top" data-sec="equipo"><div class="adx-adm" style="margin-bottom:10px">${aseoFechaCampo_(I.asigId, I.hid, I.hoy, I.g.reprogDe)}</div><div class="adx-tar"><div class="adm-w ${ASEO._admAb ? 'ab' : ''}"><div class="adm-cur" role="button" title="Cambiar el tipo de servicio" onclick="ASEO._admAb=this.parentNode.classList.toggle('ab')"><span class="i">${DT.ico}</span><span><b>${pcEsc(DT.t)}</b> › ${pcEsc(srvTxt)}</span><span class="c">⌄</span></div><div class="adm">${tareaMenu}</div></div>${I.soloEnt ? `<div class="ad-hint adx-adm">Solo entra huésped hoy: no se programa limpieza, se requiere <b>inspección</b> antes de la entrada.${I.ultSal ? ` Última salida: ${aseoDiaTxt_(I.ultSal)} (${I.diasUlt === 0 ? 'hoy' : 'hace ' + I.diasUlt + ' día' + (I.diasUlt === 1 ? '' : 's')}).` : ''}</div>` : ''}${autoCO ? '<div class="ad-hint adx-adm">Asignado automáticamente: la card se generó en la fecha de salida de la reserva.</div>' : ''}</div><div class="ad-ppl">${I.pA.map(n => per(n, 'Aseo', 'Limpieza › ' + srvTxt)).join('')}${I.pI.map(n => per(n, 'Inspección', 'Limpieza › Inspección')).join('')}${!I.pA.length && !I.pI.length ? '<div class="ad-un">Sin asignar</div>' : ''}
-        <div class="ad-addrow"><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'aseo')">＋ Asignar aseo</button><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'inspeccion')">＋ Asignar inspección</button></div></div>
+    <div class="ad-db at-f adx-db adx-fmt ${SOLO ? 'adx-solo' : ''}" data-solo="${SOLO}">
+      <div class="adx-top" data-sec="equipo"><div class="adx-adm">${aseoFechaCampo_(I.asigId, I.hid, I.hoy, I.g.reprogDe)}</div>
+        <label class="at-l">Tipo de tarea</label><div class="ad-steps" style="grid-template-columns:repeat(3,1fr)">${Object.entries(AT_DEPTO).map(([k, X]) => { const on = (AT_DEPTO[I.depto] ? I.depto : 'limpieza') === k; return `<button type="button" class="${on ? 'on' : ''}" style="--c:${X.c}" ${on ? '' : 'disabled title="Este tipo lo define la reserva: salida = Limpieza · solo entrada = Inspección"'}>${X.ico} ${X.t}</button>`; }).join('')}</div>
+        <label class="at-l">Tipo de servicio</label><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${AX_SRV.map(([sk, st, c]) => `<button type="button" class="${srvCur === sk ? 'on' : ''}" style="--c:${c}" onclick="axSetSrv_('${id}','${hid}','${sk}')">${st}</button>`).join('')}</div>
+        ${I.soloEnt ? `<div class="at-hint adx-adm">Solo entra huésped hoy: no se programa limpieza, se requiere <b>inspección</b> antes de la entrada.${I.ultSal ? ` Última salida: ${aseoDiaTxt_(I.ultSal)} (${I.diasUlt === 0 ? 'hoy' : 'hace ' + I.diasUlt + ' día' + (I.diasUlt === 1 ? '' : 's')}).` : ''}</div>` : ''}${autoCO ? '<div class="at-hint adx-adm">Asignado automáticamente: la card se generó en la fecha de salida de la reserva.</div>' : ''}
+        <div class="at-sec"><span>👤 Asignados</span><span><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'aseo')">＋ Asignar aseo</button><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'inspeccion')">＋ Asignar inspección</button></span></div>
+        <div class="ad-ppl">${I.pA.map(n => per(n, 'Aseo', 'Limpieza › ' + srvTxt)).join('')}${I.pI.map(n => per(n, 'Inspección', 'Limpieza › Inspección')).join('')}${!I.pA.length && !I.pI.length ? '<span class="at-hint" style="margin:0">Sin asignar</span>' : ''}</div>
         ${desalojo ? `<div class="ad-tgl" onclick="aseoNoSale_('${pcEsc(String(I.xs.b.Id))}','${hid}',${!I.noSale})"><div><b>${I.noSale ? 'El huésped NO ha desalojado' : '¿No ha desalojado?'}</b><small>${I.noSale ? 'Clic cuando ya haya salido' : 'Activa la alerta si el huésped sigue adentro'}</small></div><span class="ad-sw ${I.noSale ? 'red' : 'off'}"></span></div>` : ''}</div>
       ${(() => { const L = I.hid ? rtAbiertosDe_(I.hid) : []; return L.length ? `<div class="adx-al" data-sec="mant"><div class="lab" style="margin-top:0">Mantenimiento abierto en este alojamiento</div><div class="ad-ppl">${L.map(t => `<div class="ad-pp" style="cursor:pointer" onclick="rtAbrirA_('${pcEsc(t.rtId)}')">${prio4Html_(t.prioridad, true)}<span>🔧 ${pcEsc(t.titulo)}</span><em>${t.bloquea ? '<b style="color:#dc2626">🚫 Inhabitable</b>' : PRIO4[t.prioridad].t}</em></div>`).join('')}</div></div>` : ''; })()}
-      <div class="adx-pl" data-sec="plantilla" style="--ec:${adEstObj_(I.selE).c}"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}${(() => { const nInc = axIncsDe_(I.asigId).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '⚠️', 'Incidencias', nInc ? nInc + ' incidencia' + (nInc === 1 ? '' : 's') + (nFot ? ' · ' + nFot + ' foto' + (nFot === 1 ? '' : 's') : '') : gen ? 'Con comentario' : 'Ninguna', axRepHtml_(I.asigId, I.hid), nInc > 0 || gen); })()}${srvCur === 'checkout' && I.depto === 'limpieza' && I.hid ? axObjSec_(I, sec) : ''}</div>
+      <div class="adx-pl" data-sec="plantilla" style="--ec:${adEstObj_(I.selE).c}"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}</div>${(() => { const nInc = axIncsDe_(I.asigId).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '⚠️', 'Incidencias', nInc ? nInc + ' incidencia' + (nInc === 1 ? '' : 's') + (nFot ? ' · ' + nFot + ' foto' + (nFot === 1 ? '' : 's') : '') : gen ? 'Con comentario' : 'Ninguna', axRepHtml_(I.asigId, I.hid), nInc > 0 || gen); })()}${srvCur === 'checkout' && I.depto === 'limpieza' && I.hid ? axObjSec_(I, sec) : ''}
       ${evs.length ? sec('linea', '🚪', 'Programación', [I.g.sal.length ? I.g.sal.length + ' sale' : '', I.g.ent.length ? I.g.ent.length + ' entra' : '', (I.g.cur || []).length ? (I.g.cur || []).length + ' hospedado' : ''].filter(Boolean).join(' · '), `${evs.length ? `<div class="ad-tl">${evs.join('')}</div>` : ''}`, true) : ''}
       ${histSecHtml_([I.asigId].concat(I.ids || []).map(x => 'A:' + x), true)}
     </div>`;
@@ -71291,32 +71295,28 @@ html body .ad-card.bw .ad-r3b .ad-nsi svg{width:19px;height:19px}
 html body .ad-card.bw .r3 .ad-r3b .ad-gd{font-size:13.5px!important}
 html body .ad-card.bw>.ad-ft>.ad-est{background:#bbf7d0!important;color:#166534!important}
 html body .ad-card.bw>.ad-ft>.ad-est.on{background:#fecaca!important;color:#b91c1c!important}
-/* v2653 · ventana de detalles de la tarea con el formato de «Crea una tarea»: plana, títulos en mayúsculas, campos gris claro */
-html body #ad-drawer .adx-db.adx-fmt{background:#fff!important;padding:0 20px 22px!important}
-html body #ad-drawer:has(.adx-fmt) .ad-dh{padding:20px 20px 14px!important;border-bottom:1px solid #e5e7eb!important}
-html body #ad-drawer:has(.adx-fmt) .ad-dh .code{font-size:20px!important;font-weight:800!important;letter-spacing:-.01em}
-html body #ad-drawer:has(.adx-fmt) .ad-dh .t{font-size:14px!important}
-html body #ad-drawer:has(.adx-fmt) .ad-dh .ad-sub{font-size:12.5px!important;margin-top:4px}
-html body #ad-drawer .adx-db.adx-fmt .adx-top{padding:18px 0 18px!important}
-html body #ad-drawer .adx-db.adx-fmt .mv-fecha,html body #ad-drawer .adx-db.adx-fmt .adm-cur{background:#f8fafc!important;border:1px solid #e2e8f0!important;border-radius:12px!important;padding:12px 14px!important;font-size:14px!important}
-html body #ad-drawer .adx-db.adx-fmt .ad-hint{font-size:12.5px!important;color:#64748b!important}
-html body #ad-drawer .adx-db.adx-fmt .ad-link{font-size:13.5px!important;font-weight:700!important;color:#4338ca!important}
-html body #ad-drawer .adx-db.adx-fmt .ad-un{font-size:13px!important}
-html body #ad-drawer .adx-db.adx-fmt>.adx-pl{border-radius:14px!important;overflow:hidden!important;margin:0 0 6px!important}
-html body #ad-drawer .adx-db.adx-fmt details.adx{background:none!important;border:0!important;border-top:1px solid #e5e7eb!important;border-radius:0!important;margin:0!important}
-html body #ad-drawer .adx-db.adx-fmt details.adx>summary{background:none!important;padding:17px 0!important;border:0!important}
-html body #ad-drawer .adx-db.adx-fmt details.adx>summary b{font-size:12.5px!important;font-weight:800!important;letter-spacing:.08em!important;text-transform:uppercase!important;color:#475569!important}
-html body #ad-drawer .adx-db.adx-fmt details.adx>summary .i{font-size:14px!important;width:18px!important}
-html body #ad-drawer .adx-db.adx-fmt details.adx>summary .r{font-size:13px!important;color:#0f172a!important;font-weight:600!important}
-html body #ad-drawer .adx-db.adx-fmt details.adx>.adx-b{padding:0 0 18px!important}
-html body #ad-drawer .adx-db.adx-fmt>.adx-pl details.adx>summary{padding:15px 14px!important}
-html body #ad-drawer .adx-db.adx-fmt>.adx-pl details.adx>.adx-b{padding:0 14px 16px!important}
-html body #ad-drawer .adx-db.adx-fmt .at-in,html body #ad-drawer .adx-db.adx-fmt textarea{background:#f8fafc!important;border:1px solid #e2e8f0!important;border-radius:12px!important;padding:12px 14px!important;font-size:14px!important}
-html body #ad-drawer .adx-db.adx-fmt .ad-guia .gh b{font-size:13.5px!important}html body #ad-drawer .adx-db.adx-fmt .ad-guia .gh small{font-size:12px!important}
+/* v2654 · ventana de detalles con las mismas piezas del formulario «Crea una tarea» (at-l, ad-steps, at-sec, at-hint, at-in) */
+html body #ad-drawer .adx-db.adx-fmt{background:#fff!important;padding:6px 20px 18px!important}
+html body #ad-drawer:has(.adx-fmt) .ad-dh .code{font-size:16px!important;font-weight:600!important}
+html body #ad-drawer .adx-db.adx-fmt .adx-top{padding:0!important}
+html body #ad-drawer .adx-db.adx-fmt .adx-top>.adx-adm{margin:12px 0 0!important}
+html body #ad-drawer .adx-db.adx-fmt .mv-fecha{background:#f8f9fb!important;border:1px solid #e3e6eb!important;border-radius:8px!important;padding:7px 10px!important;font-size:12.5px!important;font-weight:600!important}
+html body #ad-drawer .adx-db.adx-fmt .ad-steps button[disabled]{opacity:.55;cursor:default}
+html body #ad-drawer .adx-db.adx-fmt .at-sec .ad-link+.ad-link{margin-left:12px}
+html body #ad-drawer .adx-db.adx-fmt .adx-top .ad-ppl{margin:0!important}
+html body #ad-drawer .adx-db.adx-fmt .adx-top .ad-tgl{margin-top:12px}
+html body #ad-drawer .adx-db.adx-fmt>.adx-pl{border-radius:10px!important;overflow:hidden!important;margin:18px 0 0!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx{background:none!important;border:0!important;border-top:1px solid #f0f1f4!important;border-radius:0!important;margin:18px 0 0!important;overflow:visible!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx>summary{background:none!important;border:0!important;padding:14px 0 0!important;margin:0 0 8px!important;gap:6px!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx>summary b{font-size:11px!important;font-weight:600!important;color:#6b7280!important;text-transform:uppercase!important;letter-spacing:.06em!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx>summary .i{font-size:12px!important;width:auto!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx>summary .r{font-size:12px!important;font-weight:600!important;color:#374151!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx>.adx-b{padding:0 0 2px!important}
+html body #ad-drawer .adx-db.adx-fmt .at-in,html body #ad-drawer .adx-db.adx-fmt textarea{background:#f8f9fb!important;border:1px solid #e3e6eb!important;border-radius:8px!important;padding:7px 10px!important;font-size:12.5px!important}
+html body #ad-drawer .adx-db.adx-fmt .ad-link{font-size:12px!important;font-weight:600!important;color:#4f46e5!important}
 /* v2645 · ventana lateral con una sola sección */
-#ad-drawer .adx-db.adx-solo>*:not(.adx-pl),#ad-drawer .adx-db.adx-solo>.adx-pl>*{display:none!important}
-#ad-drawer .adx-db.adx-solo[data-solo="otros"]>.adx-pl>details[data-sec="otros"],#ad-drawer .adx-db.adx-solo[data-solo="objetos"]>.adx-pl>details[data-sec="objetos"]{display:block!important}
-#ad-drawer .adx-db.adx-solo>.adx-pl{background:none!important;border:0!important;padding:0!important;margin:0!important;box-shadow:none!important}
+html body #ad-drawer .adx-db.adx-solo>*{display:none!important}
+html body #ad-drawer .adx-db.adx-solo[data-solo="otros"]>details[data-sec="otros"],html body #ad-drawer .adx-db.adx-solo[data-solo="objetos"]>details[data-sec="objetos"]{display:block!important;border-top:0!important;margin-top:0!important}
 /* v2641 · iconos al pie de la card: recuadros oscuros a todo lo ancho */
 html body .ad-card.bw{overflow:hidden}
 html body .ad-card.bw>.ad-ft{display:flex!important;flex-wrap:nowrap!important;gap:2px!important;margin:9px 0 -10px!important;padding:0!important;white-space:nowrap}
