@@ -62536,6 +62536,36 @@ window.aseoGuiaPublicar_ = async function (key, publicar) {
     if (document.getElementById('pc-sec-movs')) pcRenderMovs_(); if (aseoVisible_()) aseoRenderSide_();
   } catch (e) { alert('No se pudo cambiar la publicación en la guía: ' + (e.message || e)); }
 };
+// v2640 · Noches en Lodgify: botón «Bloquear noche» (piloto BC3), chip «Noche bloqueada» y regla «Cerrar noches» por alojamiento.
+const ASEO_NOCHE_PILOTO = ['591467'];
+function axNocheFila_(I) {
+  if (!I || !I.hid || !I.esHoyC || I.esCopia || !I.G) return '';
+  const hid = pcEsc(String(I.hid)), adm = !(typeof clModoPersonal_ === 'function' && clModoPersonal_());
+  if (I.G.nb) return `<button type="button" class="ad-incchip" style="background:#374151" title="La noche de hoy está cerrada en Lodgify${I.G.nb.auto ? ' (regla automática)' : I.G.nb.by ? ' por ' + pcEsc(I.G.nb.by) : ''}${adm ? ' · clic para reabrirla' : ''}" onclick="event.stopPropagation();${adm ? `aseoNoche_('${hid}',false)` : ''}">🔒 Noche bloqueada</button>`;
+  if (!adm || I.G.cn || !ASEO_NOCHE_PILOTO.includes(String(I.hid)) || !(I.g && I.g.sal && I.g.sal.length)) return '';
+  const h = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Monterrey', hour: 'numeric', hour12: false })) % 24, e = adEstBase_(I.selE);
+  if (h < 14 || e === 'terminado' || e === 'inspeccionado') return '';
+  return `<button type="button" class="ad-incchip" style="background:#b45309" title="La limpieza de salida no está terminada después de las 2:00 p.m. · cierra la noche de hoy en Lodgify" onclick="event.stopPropagation();aseoNoche_('${hid}',true)">⚠️ Bloquear noche</button>`;
+}
+window.aseoNoche_ = async function (hid, bloquear) {
+  if (!confirm(bloquear ? '¿Bloquear en Lodgify la noche de hoy de este alojamiento?\nNadie podrá reservarla hasta que se reabra.' : '¿Reabrir en Lodgify la noche de hoy de este alojamiento?')) return;
+  try {
+    const r = await fetch(`${BACKEND}/aseo/noche`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hid, fecha: aseoHoyIso_(), bloquear: !!bloquear, user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
+    if (!r.ok) throw new Error(r.error || 'Error');
+    if (r.sinCambio) alert(r.msg || 'Sin cambios.');
+    await aseoRefresh_(true);
+    if (document.getElementById('pc-sec-movs')) pcRenderMovs_(); if (aseoVisible_()) aseoRenderSide_();
+  } catch (e) { alert('No se pudo cambiar la noche en Lodgify: ' + (e.message || e)); }
+};
+window.aseoNocheRegla_ = async function (hid, on) {
+  if (on && !confirm('¿Activar «Cerrar noches» en este alojamiento?\nDesde las 2:00 p.m., si la limpieza de salida no está validada como Terminada, la noche de ese día se cerrará sola en Lodgify y se reabrirá al terminarla.')) return;
+  try {
+    const r = await fetch(`${BACKEND}/aseo/noche-regla`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hid, on: !!on, user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
+    if (!r.ok) throw new Error(r.error || 'Error');
+    await aseoRefresh_(true);
+    if (document.getElementById('pc-sec-movs')) pcRenderMovs_(); if (aseoVisible_()) aseoRenderSide_();
+  } catch (e) { alert('No se pudo cambiar la regla «Cerrar noches»: ' + (e.message || e)); }
+};
 // Botón de la barra "Publicar en guías": marca o desmarca la casilla Publicado de TODAS las cards en pantalla.
 function aseoPubTodasPaint_() {
   const b = document.getElementById('aseo-pub-btn'); if (!b) return;
@@ -69066,7 +69096,7 @@ function adCard_(I) {
     ${solB ? `<div class="r2 ad-solr">${solB}</div>` : ''}
     </div>
     <div class="ad-eq">${equipo}</div>
-    <div class="r3 ad-r3w">${(h => h ? `<div class="ad-chd">${h}</div>` : '')(axFila_(I.asigId, I.g.sal.length > 0, I.hid, aseoDia_()) + axObjFila_(I))}<span class="ad-r3b"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}${nsIco}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span></div>
+    <div class="r3 ad-r3w">${(h => h ? `<div class="ad-chd">${h}</div>` : '')(axFila_(I.asigId, I.g.sal.length > 0, I.hid, aseoDia_()) + axObjFila_(I) + axNocheFila_(I))}<span class="ad-r3b"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}${nsIco}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span></div>
     ${adEstRapido_(I.asigId, I.hid, I.selE, false, false)}${plB}
   </div>`;
 }
@@ -69840,6 +69870,7 @@ function adPintar_(nuevo) {
   const guiaBox = !I.esHoyC ? `${sinVal ? valTxt.replace('class="gv"', 'class="gv" style="margin-top:10px"') : ''}<div class="ad-hint">La guía del huésped solo muestra avisos del día en curso.</div>`
     : `<div class="ad-guia ${I.noPub ? 'off' : ''}">
         <div class="gh" ${G ? `onclick="aseoGuiaPublicar_('${pcEsc(I.pubKey)}',${I.noPub})" style="cursor:pointer"` : ''}><div><b>📖 Guía del huésped</b><small>${I.noPub ? 'No publicado: la guía no muestra nada' : 'Publicado: el huésped ve el estado de su alojamiento'}</small></div>${G ? `<span class="ad-sw ${I.noPub ? 'off' : ''}"></span>` : ''}</div>
+        ${G && I.hid && !(typeof clModoPersonal_ === 'function' && clModoPersonal_()) ? `<div class="gh" onclick="aseoNocheRegla_('${pcEsc(String(I.hid))}',${!G.cn})" style="cursor:pointer;margin-top:9px"><div><b>🔒 Cerrar noches</b><small>${G.cn ? 'Activo: desde las 2:00 p.m. se cierra la noche en Lodgify si la limpieza de salida no está terminada' : 'Inactivo: las noches no se cierran solas'}</small></div><span class="ad-sw ${G.cn ? '' : 'off'}"></span></div>` : ''}
         <div class="gt">${G && G.texto ? `La guía dice: <b>«${pcEsc(G.texto)}»</b>` : G && G.noPub && G.textoPrev ? `Al publicarlo dirá: <b>«${pcEsc(G.textoPrev)}»</b>` : 'La guía no muestra ningún aviso por ahora.'}</div>
         ${valTxt}${meta}</div>`;
   const reservas = [...I.g.sal.map(x => pcMovRow_(x, 'sal', I.hoy, {})), ...I.g.ent.map(x => pcMovRow_(x, 'ent', I.hoy, {})), ...(I.g.cur || []).map(x => pcMovRow_(x, 'cur', I.hoy, {}))].join('');

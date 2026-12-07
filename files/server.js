@@ -10223,7 +10223,7 @@ app.get("/aseo/live", async (req, res) => {
       _lee("cambios", "cambiosTs", _ASEO_CAMBIOS_OBJ, 60_000), _lee("asig", "asigTs", _ASEO_ASIG_OBJ, 5_000), _lee("estados", "estadosTs", _ASEO_ESTADOS_OBJ, 5_000),
       _lee("temprana", "tempTs", _ASEO_TEMP_OBJ, 30_000), _lee("sms", "smsTs", _ASEO_SMS_OBJ, 30_000), _lee("tardia", "tardTs", _ASEO_TARD_OBJ, 30_000),
       _lee("plidx", "plidxTs", _ASEO_PLIDX_OBJ, 5_000),
-      _aseoGuiaOffLoad(), _aseoReprogLoad(), _aseoAutoCfgLoad(), _aseoNoSaleLoad(), _aseoTareasLoad(), _aseoPrioLoad(), _aseoExtraLoad(),
+      _aseoGuiaOffLoad(), _aseoReprogLoad(), _aseoAutoCfgLoad(), _aseoNoSaleLoad(), _aseoTareasLoad(), _aseoPrioLoad(), _aseoExtraLoad(), _aseoNochesLoad(),
     ]);
     res.set("Server-Timing", `aseo;dur=${Date.now() - _t0}`);
     let guias = {}; try { guias = _aseoGuiasTodas(); } catch (e) { console.warn("[aseo] guías:", e.message); }
@@ -17486,6 +17486,131 @@ app.post("/aseo/extra", async (req, res) => {
     res.json({ ok: true, extra: outF });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
+// ─── v2640 · PILOTO «Bloquear noche» (solo BC3): cierra en Lodgify la noche del día en curso cuando la limpieza
+// check-out no quedó terminada a las 2:00 p.m. Usa POST /v1/availability/{propertyId}/{roomTypeId}/set (available 0/1).
+// Como la documentación no dice si period_end es inclusivo, se prueba primero el rango mínimo y se verifica leyendo el calendario.
+const _NOCHE_PILOTO = new Set(["591467"]); // BC3
+async function _nocheRoom(pid, H) {
+  const c = _lodgifyRoomTypeCache.get(pid); if (c && c.roomTypeId) return c.roomTypeId;
+  const r = await fetch(`https://api.lodgify.com/v2/properties/${encodeURIComponent(pid)}/rooms`, { headers: H });
+  if (!r.ok) throw new Error(`Lodgify rooms HTTP ${r.status}`);
+  const rooms = await r.json(); const id = Array.isArray(rooms) && rooms[0] ? String(rooms[0].id || rooms[0].Id || "") : "";
+  if (!id) throw new Error("El alojamiento no tiene tipo de habitación en Lodgify");
+  _lodgifyRoomTypeCache.set(pid, { roomTypeId: id, capacity: Number((rooms[0] || {}).max_people || 1) });
+  return id;
+}
+function _nocheMas(d, n) { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+// Lee el calendario y devuelve { crudo, disp(fecha) } — disp = unidades disponibles esa noche (null si no se pudo leer).
+async function _nocheLeer(pid, rt, H, ini, fin) {
+  const r = await fetch(`https://api.lodgify.com/v2/availability/${encodeURIComponent(pid)}/${encodeURIComponent(rt)}?start=${ini}&end=${fin}&includeDetails=true`, { headers: H });
+  const txt = await r.text(); if (!r.ok) throw new Error(`Lodgify calendario HTTP ${r.status}: ${txt.slice(0, 120)}`);
+  let crudo = null; try { crudo = JSON.parse(txt); } catch (_) { throw new Error("Lodgify devolvió un calendario ilegible"); }
+  const P = []; const anda = o => { if (!o || typeof o !== "object") return; if (Array.isArray(o)) return o.forEach(anda);
+    const s = o.start || o.period_start, e = o.end || o.period_end; if (s && e && o.available != null) P.push({ s: String(s).slice(0, 10), e: String(e).slice(0, 10), a: Number(o.available), cp: o.closed_period || null, bk: o.bookings || null });
+    Object.values(o).forEach(anda); };
+  anda(crudo);
+  return { crudo, periodos: P, disp: f => { const p = P.find(x => x.s <= f && f <= x.e); return p ? p.a : null; } };
+}
+async function _nochePoner(pid, rt, H, ini, fin, n) {
+  const r = await fetch(`https://api.lodgify.com/v1/availability/${encodeURIComponent(pid)}/${encodeURIComponent(rt)}/set`, { method: "POST", headers: Object.assign({ "content-type": "application/json" }, H), body: JSON.stringify({ period_start: ini, period_end: fin, available: n }) });
+  const txt = await r.text(); if (!r.ok) throw new Error(`Lodgify no aceptó el cambio (HTTP ${r.status}): ${txt.slice(0, 160)}`);
+  return txt.slice(0, 200);
+}
+// Solo lectura: estado de la noche en Lodgify (para diagnóstico del piloto).
+app.get("/aseo/noche", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try {
+    const pid = String(req.query.hid || "").replace(/\D/g, ""), f = String(req.query.fecha || "");
+    if (!_NOCHE_PILOTO.has(pid)) return res.status(400).json({ ok: false, error: "Alojamiento fuera de la prueba piloto" });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return res.status(400).json({ ok: false, error: "Fecha inválida" });
+    const apiKey = process.env.LODGIFY_API_KEY; if (!apiKey) return res.status(500).json({ ok: false, error: "LODGIFY_API_KEY faltante" });
+    const H = { "X-ApiKey": apiKey, accept: "application/json" }, rt = await _nocheRoom(pid, H);
+    const L = await _nocheLeer(pid, rt, H, f, _nocheMas(f, 2));
+    res.json({ ok: true, roomTypeId: rt, disponible: L.disp(f), manana: L.disp(_nocheMas(f, 1)), periodos: L.periodos, crudo: req.query.crudo ? L.crudo : undefined });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+// Noches cerradas por limpieza pendiente · aseo/noches.json = { cfg:{hid:{on,by,at}}, bloq:{hid:{fecha,at,by,fin,antes,auto}}, libre:{hid:fecha} }
+const _ASEO_NOCHES_OBJ = "aseo/noches.json";
+async function _aseoNochesLoad() { if (!_aseo.noches || Date.now() - (_aseo.nochesTs || 0) > 15_000) { _aseo.noches = await _rhdGetJson(_ASEO_NOCHES_OBJ).catch(() => _aseo.noches || {}); _aseo.nochesTs = Date.now(); } return _aseo.noches || {}; }
+// Cierra o reabre en Lodgify la noche f del alojamiento pid. Devuelve { st, body }. Siempre lee antes y verifica después.
+async function _nocheCambiar(pid, f, bloquear, user, auto) {
+  const apiKey = process.env.LODGIFY_API_KEY; if (!apiKey) return { st: 500, body: { ok: false, error: "LODGIFY_API_KEY faltante" } };
+  const H = { "X-ApiKey": apiKey, accept: "application/json" }, rt = await _nocheRoom(pid, H), m1 = _nocheMas(f, 1), m3 = _nocheMas(f, 3);
+  const leer = () => _nocheLeer(pid, rt, H, f, m3);
+  const antes = await leer(), a0 = antes.disp(f), a1 = antes.disp(m1), pasos = [];
+  if (a0 === null) return { st: 502, body: { ok: false, error: "No se pudo leer la noche en el calendario de Lodgify; no se cambió nada.", periodos: antes.periodos } };
+  const N = await _aseoNochesLoad(), nb = (N.bloq || {})[pid];
+  if (bloquear) {
+    if (a0 <= 0) return { st: 200, body: { ok: true, sinCambio: true, msg: "Esa noche ya no estaba disponible en Lodgify (reservada o cerrada); no se cambió nada." } };
+    let variante = "";
+    for (const fin of [f, m1]) { // rango mínimo primero; si Lodgify no lo toma como la noche de hoy, se amplía un día
+      pasos.push(`set ${f}→${fin} = 0: ${await _nochePoner(pid, rt, H, f, fin, 0)}`);
+      const d = await leer(); if (d.disp(f) === 0) { variante = fin; // ¿se cerró también mañana sin querer? → se reabre
+        if (a1 > 0 && d.disp(m1) === 0) { pasos.push(`mañana se cerró de más; se reabre: ${await _nochePoner(pid, rt, H, m1, m1, a1)}`); const d2 = await leer(); if (d2.disp(m1) === 0) pasos.push("⚠ mañana sigue cerrada: revisar en Lodgify"); if (d2.disp(f) !== 0) { pasos.push("al reabrir mañana se reabrió hoy"); variante = ""; } }
+        break; }
+    }
+    if (!variante) { console.warn("[noche] no se logró bloquear", pid, f, pasos); return { st: 502, body: { ok: false, error: "Lodgify aceptó la llamada pero la noche no quedó bloqueada. Revisa el calendario en Lodgify.", pasos } }; }
+    const rec = { fecha: f, at: new Date().toISOString(), by: user, fin: variante, antes: a0, auto: !!auto };
+    await _aseoMutate(_ASEO_NOCHES_OBJ, "noches", d => { d.bloq = d.bloq || {}; d.bloq[pid] = rec; }); _aseo.nochesTs = Date.now();
+    try { _histAdd("A:H" + pid, [["Noche en Lodgify", "Disponible", "Bloqueada"]], user); } catch (_) {}
+    console.log("[noche] bloqueada", pid, f, auto ? "(regla)" : "(manual)", pasos);
+    return { st: 200, body: { ok: true, bloqueada: true, nocheBloq: rec, pasos } };
+  }
+  // Reabrir: solo lo que se cerró desde aquí
+  if (!nb || nb.fecha !== f) return { st: 400, body: { ok: false, error: "Esta noche no fue bloqueada desde aquí; ábrela en Lodgify." } };
+  if (a0 > 0) pasos.push("ya estaba disponible");
+  else { pasos.push(`set ${f}→${nb.fin || f} = ${nb.antes || 1}: ${await _nochePoner(pid, rt, H, f, nb.fin || f, nb.antes || 1)}`);
+    const d = await leer(); if (d.disp(f) === 0) return { st: 502, body: { ok: false, error: "Lodgify no reabrió la noche. Revisa el calendario en Lodgify.", pasos } }; }
+  await _aseoMutate(_ASEO_NOCHES_OBJ, "noches", d => { if (d.bloq) delete d.bloq[pid]; if (!auto) { d.libre = d.libre || {}; d.libre[pid] = f; } }); _aseo.nochesTs = Date.now(); // reabierta a mano: la regla ya no la vuelve a cerrar hoy
+  try { _histAdd("A:H" + pid, [["Noche en Lodgify", "Bloqueada", "Disponible"]], user); } catch (_) {}
+  console.log("[noche] reabierta", pid, f, auto ? "(regla)" : "(manual)", pasos);
+  return { st: 200, body: { ok: true, bloqueada: false, pasos } };
+}
+// Botón manual «Bloquear noche» (prueba piloto) y «Reabrir».
+app.post("/aseo/noche", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try {
+    const b = req.body || {}, pid = String(b.hid || "").replace(/\D/g, ""), f = String(b.fecha || ""), user = String(b.user || "").slice(0, 80), bloquear = b.bloquear !== false;
+    const N = await _aseoNochesLoad();
+    if (!pid || !(_NOCHE_PILOTO.has(pid) || ((N.cfg || {})[pid] || {}).on || (N.bloq || {})[pid])) return res.status(400).json({ ok: false, error: "Alojamiento fuera de la prueba piloto" });
+    if (f !== _mxHoy()) return res.status(400).json({ ok: false, error: "Solo se puede bloquear la noche del día en curso" });
+    const r = await _nocheCambiar(pid, f, bloquear, user, false);
+    res.status(r.st).json(r.body);
+  } catch (e) { console.warn("[noche] error:", e.message); res.status(500).json({ ok: false, error: e.message }); }
+});
+// Toggle «Cerrar noches» por alojamiento: enciende/apaga la regla automática de las 2 p.m.
+app.post("/aseo/noche-regla", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try {
+    const b = req.body || {}, pid = String(b.hid || "").replace(/\D/g, ""), on = b.on === true, user = String(b.user || "").slice(0, 80);
+    if (!pid) return res.status(400).json({ ok: false, error: "Falta el alojamiento" });
+    await _aseoMutate(_ASEO_NOCHES_OBJ, "noches", d => { d.cfg = d.cfg || {}; if (on) d.cfg[pid] = { on: true, by: user, at: new Date().toISOString() }; else delete d.cfg[pid]; }); _aseo.nochesTs = Date.now();
+    try { _histAdd("A:H" + pid, [["Regla «Cerrar noches»", !on, on]], user); } catch (_) {}
+    res.json({ ok: true, on });
+    if (on) _nocheAutoTick().catch(e => console.warn("[noche] regla:", e.message));
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+// Regla automática: desde las 2 p.m., en los alojamientos con el toggle encendido, si alguien salió hoy y la limpieza
+// no está validada como Terminada/Inspeccionada se cierra la noche de hoy; cuando se termina, se reabre lo que cerró la regla.
+let _nocheTickOn = false;
+async function _nocheAutoTick() {
+  if (_nocheTickOn) return; _nocheTickOn = true;
+  try {
+    const N = await _aseoNochesLoad(), cfg = N.cfg || {}, hids = Object.keys(cfg).filter(h => cfg[h] && cfg[h].on); if (!hids.length) return;
+    _aseo.estados = await _rhdGetJson(_ASEO_ESTADOS_OBJ); _aseo.estadosTs = Date.now(); // estados frescos; si falla la lectura no se decide a ciegas
+    const idx = _aseoIdxCasas(), hoy = _mxHoy(), h = _aseoHoraMx();
+    for (const pid of hids) {
+      try {
+        const m = idx.get(pid); if (!m) continue;
+        const g = _aseoGuiaCalc(pid, m, hoy, h), est = g.pub ? g.pub.estado : "pendiente", listo = est === "terminado" || est === "inspeccionado";
+        const nb = (N.bloq || {})[pid], cerrada = !!(nb && nb.fecha === hoy);
+        if (h >= 14 && g.salHoy && !listo && !cerrada && (N.libre || {})[pid] !== hoy) await _nocheCambiar(pid, hoy, true, "Regla automática", true);
+        else if (cerrada && nb.auto && listo) await _nocheCambiar(pid, hoy, false, "Regla automática", true);
+      } catch (e) { console.warn("[noche] regla", pid, e.message); }
+    }
+  } finally { _nocheTickOn = false; }
+}
+setInterval(() => { _nocheAutoTick().catch(e => console.warn("[noche] regla:", e.message)); }, 5 * 60_000);
 // v2596 · Incidencia automática de una tarea de limpieza: las fotos (con su comentario) de la sección «Incidencia» de la tarea
 // crean UNA incidencia ligada a la card (Auto_aseo = llave), sin motivo ni sub-motivo: «pendiente de clasificar».
 // Mientras siga sin clasificar se mantiene igual que la tarea (fotos y comentarios; sin fotos se borra). Ya clasificada solo recibe fotos nuevas.
@@ -18424,6 +18549,7 @@ const _aseoHoraMx = () => Number(new Date().toLocaleString("en-US", { timeZone: 
 function _aseoGuiasTodas() {
   const idx = _aseoIdxCasas(), hoy = _mxHoy(), h = _aseoHoraMx(), out = {};
   idx.forEach((m, hid) => { const g = _aseoGuiaCalc(hid, m, hoy, h); out[hid] = { modo: g.modo, estado: g.estado, texto: g.texto, textoPrev: g.textoPrev, noPub: g.noPub, keyPub: g.keyPub }; });
+  const N = _aseo.noches || {}; Object.keys(N.cfg || {}).forEach(k => { if (N.cfg[k] && N.cfg[k].on && out[k]) out[k].cn = true; }); Object.keys(N.bloq || {}).forEach(k => { const b = N.bloq[k]; if (b && b.fecha === hoy && out[k]) out[k].nb = { by: b.by, auto: !!b.auto }; });
   return out;
 }
 const _ASEO_GUIAOFF_OBJ = "aseo/guiaoff.json";
