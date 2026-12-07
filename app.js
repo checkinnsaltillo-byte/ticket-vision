@@ -69947,7 +69947,7 @@ function adPintar_(nuevo) {
   dr.innerHTML = `<div class="ad-dh"><div class="r"><span class="code">${pcEsc(I.corto || '—')}</span><span class="t">${pcEsc(I.aloj || '')}</span><button type="button" class="ad-close" onclick="adCerrar_()" title="Cerrar">✕</button></div>
       <div class="ad-sub">${I.esHoyC ? 'Hoy' : aseoDiaTxt_(I.hoy)} · <i style="background:${E.c}"></i>${E.t} · ${prio4Html_(I.prio)}${I.prioritaria ? ' · <b style="color:#4f46e5">Prioritaria</b>' : ''}</div>
       ${I.aviso ? `<div class="ad-badge ${I.aviso.c}"><i></i>${pcEsc(I.aviso.t)}</div>` : ''}</div>
-    <div class="ad-db adx-db ${SOLO ? 'adx-solo' : ''}" data-solo="${SOLO}">
+    <div class="ad-db adx-db adx-fmt ${SOLO ? 'adx-solo' : ''}" data-solo="${SOLO}">
       <div class="adx-top" data-sec="equipo"><div class="adx-adm" style="margin-bottom:10px">${aseoFechaCampo_(I.asigId, I.hid, I.hoy, I.g.reprogDe)}</div><div class="adx-tar"><div class="adm-w ${ASEO._admAb ? 'ab' : ''}"><div class="adm-cur" role="button" title="Cambiar el tipo de servicio" onclick="ASEO._admAb=this.parentNode.classList.toggle('ab')"><span class="i">${DT.ico}</span><span><b>${pcEsc(DT.t)}</b> › ${pcEsc(srvTxt)}</span><span class="c">⌄</span></div><div class="adm">${tareaMenu}</div></div>${I.soloEnt ? `<div class="ad-hint adx-adm">Solo entra huésped hoy: no se programa limpieza, se requiere <b>inspección</b> antes de la entrada.${I.ultSal ? ` Última salida: ${aseoDiaTxt_(I.ultSal)} (${I.diasUlt === 0 ? 'hoy' : 'hace ' + I.diasUlt + ' día' + (I.diasUlt === 1 ? '' : 's')}).` : ''}</div>` : ''}${autoCO ? '<div class="ad-hint adx-adm">Asignado automáticamente: la card se generó en la fecha de salida de la reserva.</div>' : ''}</div><div class="ad-ppl">${I.pA.map(n => per(n, 'Aseo', 'Limpieza › ' + srvTxt)).join('')}${I.pI.map(n => per(n, 'Inspección', 'Limpieza › Inspección')).join('')}${!I.pA.length && !I.pI.length ? '<div class="ad-un">Sin asignar</div>' : ''}
         <div class="ad-addrow"><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'aseo')">＋ Asignar aseo</button><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'inspeccion')">＋ Asignar inspección</button></div></div>
         ${desalojo ? `<div class="ad-tgl" onclick="aseoNoSale_('${pcEsc(String(I.xs.b.Id))}','${hid}',${!I.noSale})"><div><b>${I.noSale ? 'El huésped NO ha desalojado' : '¿No ha desalojado?'}</b><small>${I.noSale ? 'Clic cuando ya haya salido' : 'Activa la alerta si el huésped sigue adentro'}</small></div><span class="ad-sw ${I.noSale ? 'red' : 'off'}"></span></div>` : ''}</div>
@@ -71291,6 +71291,28 @@ html body .ad-card.bw .ad-r3b .ad-nsi svg{width:19px;height:19px}
 html body .ad-card.bw .r3 .ad-r3b .ad-gd{font-size:13.5px!important}
 html body .ad-card.bw>.ad-ft>.ad-est{background:#bbf7d0!important;color:#166534!important}
 html body .ad-card.bw>.ad-ft>.ad-est.on{background:#fecaca!important;color:#b91c1c!important}
+/* v2653 · ventana de detalles de la tarea con el formato de «Crea una tarea»: plana, títulos en mayúsculas, campos gris claro */
+html body #ad-drawer .adx-db.adx-fmt{background:#fff!important;padding:0 20px 22px!important}
+html body #ad-drawer:has(.adx-fmt) .ad-dh{padding:20px 20px 14px!important;border-bottom:1px solid #e5e7eb!important}
+html body #ad-drawer:has(.adx-fmt) .ad-dh .code{font-size:20px!important;font-weight:800!important;letter-spacing:-.01em}
+html body #ad-drawer:has(.adx-fmt) .ad-dh .t{font-size:14px!important}
+html body #ad-drawer:has(.adx-fmt) .ad-dh .ad-sub{font-size:12.5px!important;margin-top:4px}
+html body #ad-drawer .adx-db.adx-fmt .adx-top{padding:18px 0 18px!important}
+html body #ad-drawer .adx-db.adx-fmt .mv-fecha,html body #ad-drawer .adx-db.adx-fmt .adm-cur{background:#f8fafc!important;border:1px solid #e2e8f0!important;border-radius:12px!important;padding:12px 14px!important;font-size:14px!important}
+html body #ad-drawer .adx-db.adx-fmt .ad-hint{font-size:12.5px!important;color:#64748b!important}
+html body #ad-drawer .adx-db.adx-fmt .ad-link{font-size:13.5px!important;font-weight:700!important;color:#4338ca!important}
+html body #ad-drawer .adx-db.adx-fmt .ad-un{font-size:13px!important}
+html body #ad-drawer .adx-db.adx-fmt>.adx-pl{border-radius:14px!important;overflow:hidden!important;margin:0 0 6px!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx{background:none!important;border:0!important;border-top:1px solid #e5e7eb!important;border-radius:0!important;margin:0!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx>summary{background:none!important;padding:17px 0!important;border:0!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx>summary b{font-size:12.5px!important;font-weight:800!important;letter-spacing:.08em!important;text-transform:uppercase!important;color:#475569!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx>summary .i{font-size:14px!important;width:18px!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx>summary .r{font-size:13px!important;color:#0f172a!important;font-weight:600!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx>.adx-b{padding:0 0 18px!important}
+html body #ad-drawer .adx-db.adx-fmt>.adx-pl details.adx>summary{padding:15px 14px!important}
+html body #ad-drawer .adx-db.adx-fmt>.adx-pl details.adx>.adx-b{padding:0 14px 16px!important}
+html body #ad-drawer .adx-db.adx-fmt .at-in,html body #ad-drawer .adx-db.adx-fmt textarea{background:#f8fafc!important;border:1px solid #e2e8f0!important;border-radius:12px!important;padding:12px 14px!important;font-size:14px!important}
+html body #ad-drawer .adx-db.adx-fmt .ad-guia .gh b{font-size:13.5px!important}html body #ad-drawer .adx-db.adx-fmt .ad-guia .gh small{font-size:12px!important}
 /* v2645 · ventana lateral con una sola sección */
 #ad-drawer .adx-db.adx-solo>*:not(.adx-pl),#ad-drawer .adx-db.adx-solo>.adx-pl>*{display:none!important}
 #ad-drawer .adx-db.adx-solo[data-solo="otros"]>.adx-pl>details[data-sec="otros"],#ad-drawer .adx-db.adx-solo[data-solo="objetos"]>.adx-pl>details[data-sec="objetos"]{display:block!important}
