@@ -71071,6 +71071,7 @@ html body .ad-card.bw .ad-qs{padding:0;background:transparent;border-radius:0}
 /* v2587 · «¿No ha desalojado?» en su propio renglón; los chips del personal bajan al siguiente y ya no se recortan */
 html body #aseo-side .ad-card.bw .r3,html body .ad-card.bw .r3,html body #aseo-side .ad-card.bw .r3.ad-r3w,html body .ad-card.bw .r3.ad-r3w{flex-wrap:wrap!important;row-gap:5px}
 html body .ad-card.bw .r3>.mv-ns{flex:0 0 auto;margin-right:100%}
+html body .ad-card.bw .mv-ns::before{content:none!important}
 html body .ad-card.bw .r3>.ad-avs{flex:0 1 auto;min-width:0}
 /* v2588 · nada rebasa el ancho de la card: chips y avisos largos bajan de renglón */
 html body .ad-card.bw .ad-sol,html body .ad-card.bw .mv-ns,html body .ad-card.bw .ad-nm,html body .ad-card.bw .flag,html body .ad-card.bw .ad-incchip,html body .ad-card.bw .ad-asg{max-width:100%;box-sizing:border-box;white-space:normal!important;overflow-wrap:anywhere;height:auto}
