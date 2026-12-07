@@ -71792,14 +71792,14 @@ function icFormCuerpo_(F, alojs, nombres, mots) {
       <label class="at-l">Acciones realizadas</label><textarea class="at-in" rows="2" oninput="IC.f.acc=this.value">${pcEsc(F.acc)}</textarea>
       <label class="at-l">Seguimiento requerido</label><textarea class="at-in" rows="2" oninput="IC.f.seg=this.value">${pcEsc(F.seg)}</textarea>`;
   const fotos = `<div class="ic-fotos" id="ic-fotos">${icFotosForm_()}</div><div class="ad-addrow"><label class="ad-link">＋ Añadir fotos<input type="file" accept="image/*" multiple hidden onchange="icFormFotos_(this)"></label></div>`;
-  const tarea = `${F.tareaLig ? `<div class="ad-hint" style="margin-top:0">Tarea correctiva ya creada: ${F.tareaLig.split(', ').map(l => pcEsc(icLigTxt_(l))).join(' · ')}</div>` : ''}
-      <div class="ad-tgl" style="margin-top:0" onclick="icLev_()"><div><b>${F.tareaLig ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}</b><small>Crea también la tarea en «Aseo y Mantenimiento» con los datos de esta incidencia</small></div><span class="ad-sw ${F.lev ? '' : 'off'}"></span></div>
-      ${F.lev ? `${icLevTopHtml_()}${icLevHtml_(true)}` : ''}`;
+  const tarea = `<div style="padding:0 0 16px">${F.tareaLig ? `<div class="ad-hint">Tarea correctiva ya creada: ${F.tareaLig.split(', ').map(l => pcEsc(icLigTxt_(l))).join(' · ')}</div>` : ''}
+      <button type="button" class="ic-levbtn" style="margin-top:14px${F.lev ? ';border-style:solid;background:#eef2ff' : ''}" onclick="icLev_()">${F.lev ? '✓ ' : '🛠 '}${F.tareaLig ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}<small>${F.lev ? 'Se creará al guardar · toca para quitarla' : 'Crea también la tarea en «Aseo y Mantenimiento» con los datos de esta incidencia'}</small></button>
+      ${F.lev ? `${icLevTopHtml_()}${icLevHtml_(true)}` : ''}</div>`;
   return `<div class="ad-db adx-db">${top}
       ${sec('clasif', '🏷️', 'Clasificación', [F.mot.join(', ') || 'Sin motivo', E.t].join(' · '), clasif, true)}
       ${sec('reporte', '📝', 'Reporte', F.desc ? 'Con descripción' : 'Sin descripción', reporte, true)}
       ${sec('fotos', '📷', 'Evidencia fotográfica', nF ? nF + ' foto' + (nF === 1 ? '' : 's') : 'Ninguna', fotos, nF > 0)}
-      ${sec('tarea', '🛠', 'Tarea correctiva', F.lev ? 'Se creará al guardar' : F.tareaLig ? 'Ya creada' : 'No', tarea, !!F.lev)}
+      ${tarea}
     </div>`;
 }
 function icPersChips_() { return IC.f.pers.map(n => `<div class="ad-pp" data-n="${pcEsc(n)}">${adAv_(n)}<span>${pcEsc(n)}</span><em style="cursor:pointer;font-style:normal" title="Quitar" onclick="IC.f.pers=IC.f.pers.filter(x=>x!==this.parentNode.dataset.n);document.getElementById('ic-pers').innerHTML=icPersChips_()">✕</em></div>`).join('') || '<div class="ad-un">Sin personas</div>'; }
