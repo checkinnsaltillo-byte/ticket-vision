@@ -68657,12 +68657,12 @@ function axObjSalRes_(I) { const x = I && I.g ? (I.g.sal || [])[0] : null; retur
 function axObjIco_(I) {
   if (!I || I.depto !== 'limpieza' || !I.hid) return '';
   const n = axObjsDe_(I.hid, I._dia || aseoDia_(), axObjSalRes_(I)).length; if (!n) return '';
-  return `<span class="ad-incchip" style="background:#b45309;margin-left:4px" title="${n > 1 ? n + ' objetos olvidados' : 'Objeto olvidado'}">🧳 ${n}</span>`;
+  return `<span class="ad-incchip" style="background:#7c3aed;margin-left:4px" title="${n > 1 ? n + ' objetos olvidados' : 'Objeto olvidado'}">🧳 ${n}</span>`;
 }
 function axObjFila_(I) {
   if (!I || I.depto !== 'limpieza' || !I.hid) return '';
   const n = axObjsDe_(I.hid, I._dia || aseoDia_(), axObjSalRes_(I)).length; if (!n) return '';
-  return `<div class="r4"><span class="sp"></span><span class="ad-incchip" style="background:#b45309" title="Abre la tarea para ver los objetos olvidados">🧳 ${n} objeto${n === 1 ? '' : 's'} olvidado${n === 1 ? '' : 's'}</span></div>`;
+  return `<div class="r4"><span class="sp"></span><span class="ad-incchip" style="background:#7c3aed" title="Abre la tarea para ver los objetos olvidados">🧳 ${n} objeto${n === 1 ? '' : 's'} olvidado${n === 1 ? '' : 's'}</span></div>`;
 }
 // v2623 · Registros de objeto olvidado dentro de la tarea (como «Incidencias»): solo foto y comentario.
 // Cada registro se guarda directo como objeto «pendiente de clasificar» (sin categoría) y se completa después en «Objetos olvidados».
