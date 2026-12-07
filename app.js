@@ -69767,6 +69767,8 @@ function adxCss_() { if (document.getElementById('adx-css')) return; const st = 
   #ad-drawer .adx-db .adx-pl{border-top-color:var(--ec,#4f46e5);background:color-mix(in oklch,var(--ec,#4f46e5) 13%,#fff)}
   #ad-drawer .adx-db .adx-pl .plf,#ad-drawer .adx-db .adx-pl .plf-h,#ad-drawer .adx-db .adx-pl .plf-h:hover{background:transparent}
   #ad-drawer .adx-db .adx-pl .plf,#ad-drawer .adx-db .adx-pl .adx-est:not(:has(+.plf)){border-bottom:3px solid var(--ec,#4f46e5)}
+  #ad-drawer .adx-db .adx-pl .plf.exp{background:#fff}
+  #ad-drawer .adx-db .adx-pl .plf.exp .plf-h,#ad-drawer .adx-db .adx-pl .plf.exp .plf-h:hover{background:color-mix(in oklch,var(--ec,#4f46e5) 13%,#fff)}
   #ad-drawer .adx-db .adx-pl .plf-h::after{background:color-mix(in oklch,var(--ec,#4f46e5) 72%,#000)}
   #ad-drawer .adx-db .adx-pl .plf.exp .plf-h::after{background:color-mix(in oklch,var(--ec,#4f46e5) 24%,#fff);color:color-mix(in oklch,var(--ec,#4f46e5) 45%,#000)}
   #ad-drawer .adx-db .adx-pl .adx-est{padding:12px 14px 10px}
