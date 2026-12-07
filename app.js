@@ -68750,7 +68750,7 @@ function axObjIco_(I) {
 }
 // v2646 · «Estado» del alojamiento ese día en Lodgify (solo informativo): Cerrado si la noche se cerró desde aquí (botón o regla «Cerrar noches»); si no, Publicado.
 function axEstadoMini_(I) {
-  if (!I || !I.hid) return '';
+  if (!I || !I.hid || !I.esHoyC) return ''; // v2652: solo en cards del día en curso
   const nb = I.esHoyC && I.G ? I.G.nb : null;
   return `<span class="ad-est ${nb ? 'on' : ''}" title="${nb ? 'Cerrado: la noche de este día está cerrada en Lodgify' + (nb.auto ? ' (regla «Cerrar noches»)' : nb.by ? ' por ' + pcEsc(nb.by) : '') : 'Publicado: la noche de este día no se ha cerrado desde aquí'}${I.esHoyC && !(typeof clModoPersonal_ === 'function' && clModoPersonal_()) ? ` · clic para cambiar" role="button" style="cursor:pointer" onclick="event.stopPropagation();adEstadoMenu_(this,'${pcEsc(String(I.hid))}',${!!nb})` : ''}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/>${nb ? '<path d="m10 13.5 4 4"/><path d="m14 13.5-4 4"/>' : '<path d="m9 15.5 2 2 4-4"/>'}</svg></span>`;
 }
