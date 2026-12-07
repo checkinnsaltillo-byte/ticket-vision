@@ -71312,6 +71312,7 @@ html body #ad-drawer .adx-db.adx-fmt .adx-top{padding:0!important}
 html body #ad-drawer .adx-db.adx-fmt .adx-top>.adx-adm{margin:12px 0 0!important}
 html body #ad-drawer .adx-db.adx-fmt .mv-fecha{background:#f8f9fb!important;border:1px solid #e3e6eb!important;border-radius:8px!important;padding:7px 10px!important;font-size:12.5px!important;font-weight:600!important}
 html body #ad-drawer .adx-db.adx-fmt .ad-steps button[disabled]{opacity:.55;cursor:default}
+html body #ad-drawer .adx-db.adx-fmt .adx-top .ad-steps button.on::before{content:none!important;display:none!important} /* v2661: chips seleccionados sin punto */
 html body #ad-drawer .adx-db.adx-fmt .at-sec .ad-link+.ad-link{margin-left:12px}
 html body #ad-drawer .adx-db.adx-fmt .adx-top .ad-ppl{margin:0!important}
 html body #ad-drawer .adx-db.adx-fmt .adx-top .ad-tgl{margin-top:12px}
