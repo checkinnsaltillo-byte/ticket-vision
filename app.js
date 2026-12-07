@@ -71312,6 +71312,8 @@ html body #module-aseo .ck2-bar #aseo-dnav .lb{padding-left:6px!important;paddin
 html body #module-aseo .ck2-bar #aseo-cal-btn{flex:none!important;font-size:0!important;gap:0!important;width:36px!important;padding:0!important;justify-content:center!important}
 html body #module-aseo .ck2-bar #aseo-cal-btn svg{width:16px;height:16px}
 }
+/* v2667 · «Avance» en la misma fila de los recuadros */
+@media (min-width:860px){html body #module-aseo .ad-kpis .ad-krow{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important}}
 /* v2665 · segundo renglón de la barra: distribuido a todo el ancho y con diseño propio (contorno fino, opción activa en índigo claro); «Programar limpiezas» resaltado */
 @media (min-width:860px){
 html body #module-aseo .ck2-bar{justify-content:space-between!important;gap:24px 8px!important}
