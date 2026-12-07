@@ -62514,6 +62514,13 @@ function aseoGuiaLinea_(id, hid) {
   return `<div class="mv-guia">${txt}${chk}</div>`;
 }
 // v2639 · «◉ Guía» de la card: menú para elegir Publicar / No publicar (solo administración).
+// v2660 · color del semáforo que muestra la guía de bienvenida (mismos colores que AB_MODO / AB_EST de public/guia/index.html).
+function adGuiaColor_(G) {
+  const R = '#ef4444', A = '#f59e0b', V = '#22c55e';
+  if (!G) return '#cbd5e1';
+  if (G.modo === 'aseo') return G.estado === 'terminado' || G.estado === 'inspeccionado' ? V : A;
+  return { ocupado: R, libre: V, desocupa: A, espera: A }[G.modo] || '#cbd5e1';
+}
 // v2648 · menú del icono de calendario (Estado de la noche en Lodgify): Publicado / Cerrado. Solo administradores y solo el día en curso.
 window.adEstadoMenu_ = function (anchor, hid, cerrado) {
   aseoEnsureCss_();
@@ -69929,7 +69936,7 @@ function adPintar_(nuevo) {
     : `<div class="ad-guia ${I.noPub ? 'off' : ''}">
         <div class="gh" ${G ? `onclick="aseoGuiaPublicar_('${pcEsc(I.pubKey)}',${I.noPub})" style="cursor:pointer"` : ''}><div><b>📖 Guía del huésped</b><small>${I.noPub ? 'No publicado: la guía no muestra nada' : 'Publicado: el huésped ve el estado de su alojamiento'}</small></div>${G ? `<span class="ad-sw ${I.noPub ? 'off' : ''}"></span>` : ''}</div>
         ${G && I.hid && !(typeof clModoPersonal_ === 'function' && clModoPersonal_()) ? `<div class="gh" onclick="aseoNoche_('${pcEsc(String(I.hid))}',${!G.nb})" style="cursor:pointer;margin-top:9px"><div><b>📅 Calendario</b><small>${G.nb ? 'Cerrado: nadie puede reservar la noche de hoy en Lodgify' : 'Disponible: la noche de hoy se puede reservar'}</small></div><span class="ad-sw ${G.nb ? 'off' : ''}"></span></div>` : ''}
-        <div class="gt">${G && G.texto ? `La guía dice: <b>«${pcEsc(G.texto)}»</b>` : G && G.noPub && G.textoPrev ? `Al publicarlo dirá: <b>«${pcEsc(G.textoPrev)}»</b>` : 'La guía no muestra ningún aviso por ahora.'}</div>
+        <div class="gt">${G && G.texto ? `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:baseline;background:${adGuiaColor_(G)}" title="Color del semáforo en la guía de bienvenida"></i>La guía dice: <b>«${pcEsc(G.texto)}»</b>` : G && G.noPub && G.textoPrev ? `Al publicarlo dirá: <b>«${pcEsc(G.textoPrev)}»</b>` : 'La guía no muestra ningún aviso por ahora.'}</div>
         ${valTxt}${meta}</div>`;
   const reservas = [...I.g.sal.map(x => pcMovRow_(x, 'sal', I.hoy, {})), ...I.g.ent.map(x => pcMovRow_(x, 'ent', I.hoy, {})), ...(I.g.cur || []).map(x => pcMovRow_(x, 'cur', I.hoy, {}))].join('');
   const sig = AD_EST[Math.min(AD_EST.length - 1, AD_EST.findIndex(e => e.k === adEstBase_(I.selE)) + 1)];
