@@ -62567,7 +62567,30 @@ window.aseoNocheRegla_ = async function (hid, on) {
   } catch (e) { alert('No se pudo cambiar la regla «Cerrar noches»: ' + (e.message || e)); }
 };
 // Botón de la barra "Publicar en guías": marca o desmarca la casilla Publicado de TODAS las cards en pantalla.
+// v2641 · Toggle general «Cerrar noches» de la barra (junto a «Publicar»): enciende/apaga la regla en TODOS los alojamientos.
+function aseoCnPaint_() {
+  const b = document.getElementById('aseo-cn-btn'); if (!b) return;
+  if (typeof clModoPersonal_ === 'function' && clModoPersonal_()) { b.style.display = 'none'; return; } b.style.display = '';
+  const G = Object.values((window.ASEO && ASEO.guias) || {}), on = G.filter(g => g && g.cn).length;
+  const est = !G.length || !on ? 'off' : on === G.length ? 'on' : 'mix';
+  b.className = `aseo-btn mv-pubt ${est}`; b.dataset.est = est; b.disabled = false;
+  b.innerHTML = `<span class="ck">${est === 'on' ? '✓' : est === 'mix' ? '–' : ''}</span>Cerrar noches`;
+  b.title = est === 'on' ? 'Regla activa en todos los alojamientos: desde las 2:00 p.m. se cierra en Lodgify la noche si la limpieza de salida no está terminada · clic para apagarla' : est === 'mix' ? `Regla activa solo en ${on} de ${G.length} alojamientos · clic para activarla en todos` : 'Regla apagada · clic para que desde las 2:00 p.m. se cierren solas las noches con limpieza de salida sin terminar';
+}
+window.aseoCerrarNoches_ = async function () {
+  const b = document.getElementById('aseo-cn-btn'), on = !(b && b.dataset.est === 'on');
+  if (!confirm(on ? '¿Activar «Cerrar noches» en TODOS los alojamientos?\nDesde las 2:00 p.m., si alguien salió ese día y la limpieza de salida no está validada como Terminada, la noche se cerrará sola en Lodgify y se reabrirá al terminarla.' : '¿Apagar «Cerrar noches» en todos los alojamientos?\nLas noches ya no se cerrarán solas. Las que ya estén cerradas hoy se reabren al terminar la limpieza o desde su chip «Noche bloqueada».')) return;
+  if (b) { b.disabled = true; b.innerHTML = '⏳ Guardando…'; }
+  try {
+    const r = await fetch(`${BACKEND}/aseo/noche-regla`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hid: '*', on, user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
+    if (!r.ok) throw new Error(r.error || 'Error');
+    await aseoRefresh_(true);
+    if (document.getElementById('pc-sec-movs')) pcRenderMovs_(); if (aseoVisible_()) aseoRenderSide_();
+  } catch (e) { alert('No se pudo cambiar la regla «Cerrar noches»: ' + (e.message || e)); }
+  finally { aseoCnPaint_(); }
+};
 function aseoPubTodasPaint_() {
+  aseoCnPaint_();
   const b = document.getElementById('aseo-pub-btn'); if (!b) return;
   const els = (ASEO._pubKeys || []).map(x => ({ dataset: { key: x.key }, classList: { contains: () => x.on } }));
   const on = els.filter(e => e.classList.contains('on')).length;
@@ -69096,8 +69119,9 @@ function adCard_(I) {
     ${solB ? `<div class="r2 ad-solr">${solB}</div>` : ''}
     </div>
     <div class="ad-eq">${equipo}</div>
-    <div class="r3 ad-r3w">${(h => h ? `<div class="ad-chd">${h}</div>` : '')(axFila_(I.asigId, I.g.sal.length > 0, I.hid, aseoDia_()) + axObjFila_(I) + axNocheFila_(I))}<span class="ad-r3b"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}${nsIco}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span></div>
+    <div class="r3 ad-r3w">${(h => h ? `<div class="ad-chd">${h}</div>` : '')(axFila_(I.asigId, I.g.sal.length > 0, I.hid, aseoDia_()) + axObjFila_(I) + axNocheFila_(I))}</div>
     ${adEstRapido_(I.asigId, I.hid, I.selE, false, false)}${plB}
+    <span class="ad-r3b ad-ft"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}${nsIco}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span>
   </div>`;
 }
 // ── Tablero: indicadores + filtro de personal + 4 columnas por estado ──
@@ -71230,6 +71254,14 @@ html body .ad-card.bw .ad-r3b .ax-mini.rb-retcard::before{font-size:18px!importa
 html body .ad-card.bw .ad-r3b .ad-arch{font-size:17px!important;line-height:1!important}
 html body .ad-card.bw .ad-r3b .ad-nsi svg{width:19px;height:19px}
 html body .ad-card.bw .r3 .ad-r3b .ad-gd{font-size:13.5px!important}
+/* v2641 · iconos al pie de la card: recuadros oscuros a todo lo ancho */
+html body .ad-card.bw{overflow:hidden}
+html body .ad-card.bw>.ad-ft{display:flex!important;flex-wrap:nowrap!important;gap:2px!important;margin:9px 0 -10px!important;padding:0!important;white-space:nowrap}
+html body .ad-card.bw>.ad-ft>.sp,html body .ad-card.bw>.ad-ft>.ad-det{display:none!important}
+html body .ad-card.bw>.ad-ft>*{flex:1 1 0!important;min-width:0;height:32px;display:flex!important;align-items:center!important;justify-content:center!important;background:#1f2937!important;color:#f9fafb!important;border:0!important;border-radius:0!important;margin:0!important;padding:0!important;box-sizing:border-box;opacity:1!important}
+html body .ad-card.bw>.ad-ft>*:hover{background:#374151!important}
+html body .ad-card.bw>.ad-ft .ad-nsi.on{background:#b45309!important}
+html body .ad-card.bw>.ad-ft .ad-gd.on{color:#4ade80!important}
 html body .ad-card.bw .r3>.ad-chd{flex:0 0 100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px}html body .ad-card.bw .r3>.ad-chd .r4{margin:0;padding:0;display:block}html body .ad-card.bw .r3>.ad-chd .r4 .sp{display:none}
 html body .ad-card.bw .mv-ns::before{content:none!important}
 html body .ad-card.bw .r3>.ad-avs{flex:0 1 auto;min-width:0}

@@ -17532,6 +17532,9 @@ app.get("/aseo/noche", async (req, res) => {
 // Noches cerradas por limpieza pendiente · aseo/noches.json = { cfg:{hid:{on,by,at}}, bloq:{hid:{fecha,at,by,fin,antes,auto}}, libre:{hid:fecha} }
 const _ASEO_NOCHES_OBJ = "aseo/noches.json";
 async function _aseoNochesLoad() { if (!_aseo.noches || Date.now() - (_aseo.nochesTs || 0) > 15_000) { _aseo.noches = await _rhdGetJson(_ASEO_NOCHES_OBJ).catch(() => _aseo.noches || {}); _aseo.nochesTs = Date.now(); } return _aseo.noches || {}; }
+// Regla efectiva de un alojamiento: su propia marca (cfg[hid].on true/false) o, si no tiene, la general (cfg["*"]).
+function _nocheRegla(N, hid) { const c = (N && N.cfg) || {}; return c[hid] ? c[hid].on === true : !!(c["*"] && c["*"].on); }
+const _nocheVisto = new Map(); // hid → ms de la última vez que Lodgify dijo «ya no disponible» (no insistir cada 5 min)
 // Cierra o reabre en Lodgify la noche f del alojamiento pid. Devuelve { st, body }. Siempre lee antes y verifica después.
 async function _nocheCambiar(pid, f, bloquear, user, auto) {
   const apiKey = process.env.LODGIFY_API_KEY; if (!apiKey) return { st: 500, body: { ok: false, error: "LODGIFY_API_KEY faltante" } };
@@ -17572,7 +17575,7 @@ app.post("/aseo/noche", async (req, res) => {
   try {
     const b = req.body || {}, pid = String(b.hid || "").replace(/\D/g, ""), f = String(b.fecha || ""), user = String(b.user || "").slice(0, 80), bloquear = b.bloquear !== false;
     const N = await _aseoNochesLoad();
-    if (!pid || !(_NOCHE_PILOTO.has(pid) || ((N.cfg || {})[pid] || {}).on || (N.bloq || {})[pid])) return res.status(400).json({ ok: false, error: "Alojamiento fuera de la prueba piloto" });
+    if (!pid || !(_NOCHE_PILOTO.has(pid) || _nocheRegla(N, pid) || (N.bloq || {})[pid])) return res.status(400).json({ ok: false, error: "Alojamiento fuera de la prueba piloto" });
     if (f !== _mxHoy()) return res.status(400).json({ ok: false, error: "Solo se puede bloquear la noche del día en curso" });
     const r = await _nocheCambiar(pid, f, bloquear, user, false);
     res.status(r.st).json(r.body);
@@ -17582,10 +17585,11 @@ app.post("/aseo/noche", async (req, res) => {
 app.post("/aseo/noche-regla", async (req, res) => {
   if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
   try {
-    const b = req.body || {}, pid = String(b.hid || "").replace(/\D/g, ""), on = b.on === true, user = String(b.user || "").slice(0, 80);
+    const b = req.body || {}, pid = b.hid === "*" ? "*" : String(b.hid || "").replace(/\D/g, ""), on = b.on === true, user = String(b.user || "").slice(0, 80);
     if (!pid) return res.status(400).json({ ok: false, error: "Falta el alojamiento" });
-    await _aseoMutate(_ASEO_NOCHES_OBJ, "noches", d => { d.cfg = d.cfg || {}; if (on) d.cfg[pid] = { on: true, by: user, at: new Date().toISOString() }; else delete d.cfg[pid]; }); _aseo.nochesTs = Date.now();
-    try { _histAdd("A:H" + pid, [["Regla «Cerrar noches»", !on, on]], user); } catch (_) {}
+    await _aseoMutate(_ASEO_NOCHES_OBJ, "noches", d => { const m = { on, by: user, at: new Date().toISOString() }; if (pid === "*") d.cfg = { "*": m }; else { d.cfg = d.cfg || {}; d.cfg[pid] = m; } }); // el toggle general reinicia las marcas por alojamiento _aseo.nochesTs = Date.now();
+    try { if (pid !== "*") _histAdd("A:H" + pid, [["Regla «Cerrar noches»", !on, on]], user); } catch (_) {}
+    console.log("[noche] regla", pid, on, user);
     res.json({ ok: true, on });
     if (on) _nocheAutoTick().catch(e => console.warn("[noche] regla:", e.message));
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
@@ -17596,15 +17600,16 @@ let _nocheTickOn = false;
 async function _nocheAutoTick() {
   if (_nocheTickOn) return; _nocheTickOn = true;
   try {
-    const N = await _aseoNochesLoad(), cfg = N.cfg || {}, hids = Object.keys(cfg).filter(h => cfg[h] && cfg[h].on); if (!hids.length) return;
+    const N = await _aseoNochesLoad(), cfg = N.cfg || {}; if (!Object.keys(cfg).some(h => cfg[h] && cfg[h].on) && !Object.keys(N.bloq || {}).length) return;
     _aseo.estados = await _rhdGetJson(_ASEO_ESTADOS_OBJ); _aseo.estadosTs = Date.now(); // estados frescos; si falla la lectura no se decide a ciegas
     const idx = _aseoIdxCasas(), hoy = _mxHoy(), h = _aseoHoraMx();
-    for (const pid of hids) {
+    for (const pid of idx.keys()) {
       try {
         const m = idx.get(pid); if (!m) continue;
+        const nb0 = (N.bloq || {})[pid]; if (!_nocheRegla(N, pid) && !(nb0 && nb0.auto && nb0.fecha === hoy)) continue;
         const g = _aseoGuiaCalc(pid, m, hoy, h), est = g.pub ? g.pub.estado : "pendiente", listo = est === "terminado" || est === "inspeccionado";
         const nb = (N.bloq || {})[pid], cerrada = !!(nb && nb.fecha === hoy);
-        if (h >= 14 && g.salHoy && !listo && !cerrada && (N.libre || {})[pid] !== hoy) await _nocheCambiar(pid, hoy, true, "Regla automática", true);
+        if (h >= 14 && _nocheRegla(N, pid) && g.salHoy && !g.entHoy && !listo && !cerrada && (N.libre || {})[pid] !== hoy && Date.now() - (_nocheVisto.get(pid) || 0) > 30 * 60_000) { const r = await _nocheCambiar(pid, hoy, true, "Regla automática", true); if (r.body && r.body.sinCambio) _nocheVisto.set(pid, Date.now()); } // si alguien entra hoy la noche ya está vendida
         else if (cerrada && nb.auto && listo) await _nocheCambiar(pid, hoy, false, "Regla automática", true);
       } catch (e) { console.warn("[noche] regla", pid, e.message); }
     }
@@ -18549,7 +18554,7 @@ const _aseoHoraMx = () => Number(new Date().toLocaleString("en-US", { timeZone: 
 function _aseoGuiasTodas() {
   const idx = _aseoIdxCasas(), hoy = _mxHoy(), h = _aseoHoraMx(), out = {};
   idx.forEach((m, hid) => { const g = _aseoGuiaCalc(hid, m, hoy, h); out[hid] = { modo: g.modo, estado: g.estado, texto: g.texto, textoPrev: g.textoPrev, noPub: g.noPub, keyPub: g.keyPub }; });
-  const N = _aseo.noches || {}; Object.keys(N.cfg || {}).forEach(k => { if (N.cfg[k] && N.cfg[k].on && out[k]) out[k].cn = true; }); Object.keys(N.bloq || {}).forEach(k => { const b = N.bloq[k]; if (b && b.fecha === hoy && out[k]) out[k].nb = { by: b.by, auto: !!b.auto }; });
+  const N = _aseo.noches || {}; Object.keys(out).forEach(k => { if (_nocheRegla(N, k)) out[k].cn = true; }); Object.keys(N.bloq || {}).forEach(k => { const b = N.bloq[k]; if (b && b.fecha === hoy && out[k]) out[k].nb = { by: b.by, auto: !!b.auto }; });
   return out;
 }
 const _ASEO_GUIAOFF_OBJ = "aseo/guiaoff.json";
