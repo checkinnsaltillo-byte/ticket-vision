@@ -62512,6 +62512,22 @@ function aseoGuiaLinea_(id, hid) {
   const chk = `<button type="button" class="mv-pub ${noPub ? '' : 'on'}" data-key="${pcEsc(key)}" onclick="event.stopPropagation();aseoGuiaPublicar_('${pcEsc(key)}',${noPub})" title="${noPub ? 'Marcar para volver a mostrar el aviso en la guía' : 'Desmarcar para que la guía no muestre nada'}"><span class="ck">${noPub ? '' : '✓'}</span>${noPub ? 'No publicado' : 'Publicado'}</button>`;
   return `<div class="mv-guia">${txt}${chk}</div>`;
 }
+// v2639 · «◉ Guía» de la card: menú para elegir Publicar / No publicar (solo administración).
+window.adGuiaMenu_ = function (anchor, key, noPub) {
+  aseoEnsureCss_();
+  document.querySelectorAll('.pz-pop').forEach(p => p.remove());
+  const pop = document.createElement('div'); pop.className = 'pz-pop'; pop.style.width = '200px';
+  const op = (pub, t, sub) => { const on = pub === !noPub; return `<div class="pz-opt ${on ? 'on' : ''}" data-p="${pub ? 1 : 0}"><span class="pz-ck sm ${on ? 'on' : ''}">${on ? '✓' : ''}</span><span><b style="font-weight:700">${t}</b><small style="display:block;color:#64748b;font-size:11px">${sub}</small></span></div>`; };
+  pop.innerHTML = `<div style="font-size:11px;font-weight:900;color:#475569;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">📖 Guía del huésped</div>${op(true, 'Publicar', 'El huésped ve el aviso')}${op(false, 'No publicar', 'La guía no muestra nada')}`;
+  document.body.appendChild(pop);
+  const rc = anchor.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(window.innerWidth - 208, rc.right - 200)) + 'px';
+  pop.style.top = (rc.bottom + 6 + 130 > window.innerHeight ? Math.max(8, rc.top - 136) : rc.bottom + 6) + 'px';
+  const cerrar = () => { pop.remove(); document.removeEventListener('mousedown', fuera); };
+  const fuera = e => { if (!pop.contains(e.target)) cerrar(); };
+  pop.querySelectorAll('.pz-opt').forEach(el => { el.onclick = ev => { ev.stopPropagation(); const pub = el.dataset.p === '1'; cerrar(); if (pub !== !noPub) aseoGuiaPublicar_(key, pub); }; });
+  setTimeout(() => document.addEventListener('mousedown', fuera), 0);
+};
 window.aseoGuiaPublicar_ = async function (key, publicar) {
   try {
     const r = await fetch(`${BACKEND}/aseo/guia`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: key, publicar: !!publicar, user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
@@ -69021,7 +69037,7 @@ function adCard_(I) {
   const asg = rol => `aseoAsignar_('${pcEsc(I.asigId)}',this,'${rol}')`;
   const equipo = I.pA.length || I.pI.length ? `<span class="ad-avs">${I.pA.map(n => adNom_(n, 'Aseo', asg('aseo'), I.asigId + '|aseo', adTermHora_(I.asigId))).join('')}${I.pI.map(n => adNom_(n, 'Inspección', asg('inspeccion'), I.asigId + '|inspeccion', adTermHora_(I.asigId))).join('')}</span>`
     : `<button type="button" class="ad-asg" title="Asignar personal sin abrir los detalles" onclick="event.stopPropagation();${asg(I.depto === 'inspeccion' ? 'inspeccion' : 'aseo')}">＋ Asignar</button>`;
-  const guia = !I.esHoyC ? '' : `<span class="ad-gd ${I.G && I.G.texto && !I.noPub ? 'on' : ''}" title="${I.noPub ? 'No publicado en la guía' : I.G && I.G.texto ? 'La guía muestra: ' + pcEsc(I.G.texto) : 'La guía no muestra aviso'}">◉ Guía</span>`;
+  const guia = !I.esHoyC ? '' : `<span class="ad-gd ${I.G && I.G.texto && !I.noPub ? 'on' : ''}" title="${I.noPub ? 'No publicado en la guía' : I.G && I.G.texto ? 'La guía muestra: ' + pcEsc(I.G.texto) : 'La guía no muestra aviso'}${typeof clModoPersonal_ === 'function' && clModoPersonal_() ? '"' : ` · clic para publicar o no publicar" role="button" style="cursor:pointer" onclick="event.stopPropagation();adGuiaMenu_(this,'${pcEsc(I.pubKey)}',${!!I.noPub})"`}>◉ Guía</span>`;
   const sel = ASEO._dr && ASEO._dr.k === I.k;
   if (ASEO.simple) // Vista «Simple»: nombre corto · Sale/Entra · tipo y servicio · no ha desalojado · ＋⚠ · prioridad · estados
     return `<div class="ad-card tipo est-tint ad-simp bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" onclick="adAbrir_('${pcEsc(I.k)}'${I._dia ? `,'${I._dia}'` : ''})"
@@ -71177,6 +71193,7 @@ html body .ad-card.bw .ad-nsi.on{color:#fff;background:#dc2626;box-shadow:0 0 0 
 /* v2636 · iconos más grandes y repartidos a lo largo del renglón */
 html body .ad-card.bw .r3.ad-r3w .ad-r3b{flex:1 1 100%!important;justify-content:space-around!important;align-items:center!important;gap:2px!important;padding:2px 0}
 html body .ad-card.bw .ad-r3b>.sp{display:none!important}
+html body .ad-card.bw .r3.ad-r3w .ad-r3b>*{flex:1 1 0!important;min-width:0;text-align:center!important;justify-content:center!important;margin:0!important;padding-left:0!important;padding-right:0!important}
 html body .ad-card.bw .ad-r3b .ax-mini:not(.rb-retcard){font-size:17px!important;line-height:1!important}
 html body .ad-card.bw .ad-r3b .ax-mini.rb-retcard::before{font-size:18px!important;line-height:1}
 html body .ad-card.bw .ad-r3b .ad-arch{font-size:17px!important;line-height:1!important}
