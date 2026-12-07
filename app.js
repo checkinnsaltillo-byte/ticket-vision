@@ -71140,6 +71140,7 @@ function aseoRenderSide_() {
   const hs = document.getElementById('aseo-ham-slot'), vs = document.getElementById('aseo-vista-slot');
   const fs = document.getElementById('aseo-fil-slot'); if (fs) { fs.innerHTML = ASEO._filtrosHtml || ''; fs.hidden = !ASEO._filtrosHtml; }
   if (hs) hs.innerHTML = ASEO._hamHtml || ''; if (vs) vs.innerHTML = ASEO._segVHtml || '';
+  { const vl = document.getElementById('aseo-vw-l'), vo = vs && vs.querySelector('.ad-seg:not(.ad-seg2) button.on'); if (vl) vl.textContent = vo ? ' · ' + vo.textContent.trim() : ''; } // v2675: el botón «Vista» muestra la vista elegida
   document.querySelectorAll('[data-sync-mini]').forEach(e => { e.innerHTML = mvSyncMini_(); });
   if (top) { top.innerHTML = `${hs ? '' : `<div class="ad-syncrow">${ASEO._hamHtml || ''}${mvSyncBar_('aseo')}${ASEO._segVHtml || ''}</div>`}${kp ? '' : ASEO._kpisHtml || ''}${rbModo_(aseoDia_()) ? RB_MODO_CSS + rbModoBarHtml_(aseoDia_()) : ''}${fs ? '' : ASEO._filtrosHtml || ''}`; side.innerHTML = `${selBlock}${cuerpo}`; }
   else side.innerHTML = `${mvSyncBar_()}${selBlock}${cuerpo}`;
@@ -71379,6 +71380,10 @@ html body #module-aseo .ck2-bar .ck2-search{flex:1 1 150px!important;min-width:1
 html body #module-aseo .ck2-bar .ck2-search input{width:100%!important;height:36px!important;display:block!important;margin:0!important;box-sizing:border-box}
 }
 @media (min-width:860px){html body #module-aseo .ck2-bar{gap:12px 8px!important}html body #module-aseo .ck2-bar>.ck2-top{padding-bottom:12px!important}} /* v2674: sin el hueco que ocupaba el título «Fecha» */
+/* v2675 · «Vista · <elegida>» y botón Calendario con texto */
+#module-aseo #aseo-vw-l{font-weight:500;opacity:.75;white-space:nowrap}
+#module-aseo .ad-vwb{white-space:nowrap;flex:none}
+@media (min-width:860px){html body #module-aseo .ck2-bar #aseo-cal-btn{font-size:13px!important;font-weight:600!important;gap:7px!important;width:auto!important;padding:0 12px!important;white-space:nowrap!important}html body #module-aseo .ck2-bar .ck2-search{flex:1 1 110px!important;min-width:110px!important}}
 html body #module-aseo #aseo-prog-btn{background:#0f766e!important;border-color:#0f766e!important;color:#fff!important;font-weight:600!important;box-shadow:0 1px 2px rgba(15,118,110,.25),0 6px 14px -8px rgba(15,118,110,.6)!important}
 html body #module-aseo #aseo-prog-btn:hover{background:#0d6b63!important}
 html body #module-aseo #aseo-prog-btn svg{stroke:#fff!important}
