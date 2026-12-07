@@ -71171,6 +71171,14 @@ html body .ad-card.bw .ad-nsi{all:unset;cursor:pointer;line-height:1;padding:2px
 html body .ad-card.bw .ad-nsi:hover{color:#dc2626;background:#fef2f2}
 html body .ad-card.bw .ad-nsi.on{color:#fff;background:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.3)}
 #module-aseo.cl-emp .ad-card .ad-nsi{pointer-events:auto!important;cursor:pointer!important}
+/* v2636 · iconos más grandes y repartidos a lo largo del renglón */
+html body .ad-card.bw .r3.ad-r3w .ad-r3b{flex:1 1 100%!important;justify-content:space-around!important;align-items:center!important;gap:2px!important;padding:2px 0}
+html body .ad-card.bw .ad-r3b>.sp{display:none!important}
+html body .ad-card.bw .ad-r3b .ax-mini:not(.rb-retcard){font-size:17px!important;line-height:1!important}
+html body .ad-card.bw .ad-r3b .ax-mini.rb-retcard::before{font-size:18px!important;line-height:1}
+html body .ad-card.bw .ad-r3b .ad-arch{font-size:17px!important;line-height:1!important}
+html body .ad-card.bw .ad-r3b .ad-nsi svg{width:19px;height:19px}
+html body .ad-card.bw .r3 .ad-r3b .ad-gd{font-size:13.5px!important}
 html body .ad-card.bw .r3>.ad-chd{flex:0 0 100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px}html body .ad-card.bw .r3>.ad-chd .r4{margin:0;padding:0;display:block}html body .ad-card.bw .r3>.ad-chd .r4 .sp{display:none}
 html body .ad-card.bw .mv-ns::before{content:none!important}
 html body .ad-card.bw .r3>.ad-avs{flex:0 1 auto;min-width:0}
