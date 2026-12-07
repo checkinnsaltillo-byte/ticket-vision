@@ -9284,7 +9284,8 @@ if (!window._rtHashListener) {
 const CL_BZW_OFF = true; // Breezeway desactivado por el momento (botón gris, sin acción)
 function clPuede_(m) { return !window.SYS_ALLOWED || window.SYS_ALLOWED.has(m); }
 // Secciones: ✅ Tareas (submenú por tipo) · 🚨 Incidencias · 🧳 Objetos olvidados · 🗓️ Pendientes; 📋 Plantillas aparte a la derecha.
-const CL_SUBS = [['todos', '📋', 'Todos'], ['limpieza'], ['mantenimiento'], ['inspeccion'], ['administrativo'], ['insumos']];
+const CL_SUBS = [['todos', '📋', 'Todos'], ['limpieza', '', 'Limpieza e inspección'], ['mantenimiento'], ['administrativo'], ['insumos']]; // v2669: Limpieza e Inspección en una sola subsección
+function clSubOk_(sub, tipo) { return !sub || tipo === sub || (sub === 'limpieza' && tipo === 'inspeccion'); }
 function clNavHtml_(act) {
   ck2EnsureCss_();
   const MPn = typeof clModoPersonal_ === 'function' && clModoPersonal_();
@@ -9301,11 +9302,12 @@ function clNavHtml_(act) {
   const tabs = (clPuede_('aseo') || clPuede_('breezeway') ? tab('checkinn', 'tareas', 'Tareas', 'aseo', enTareas) : '')
     + (clPuede_('incidencias') ? tab('incidencias', 'inc', 'Incidencias', 'incidencias') : '') + (clPuede_('objetos') ? tab('objetos', 'obj', 'Objetos olvidados', 'objetos') : '')
     + (clPuede_('tareas') ? tab('tareas', 'inv', 'Inventarios', 'tareas') : ''); // v2127: en modo personal se respeta lo marcado en «Editar empleado»
-  const chips = enTareas && window.ASEO ? `<div class="cl-chips" role="group" aria-label="Filtrar por tipo de tarea"><span class="cl-chips-l">Tipo</span>${CL_SUBS.map(([k, ico, t]) => { const D = AT_DEPTO[k] || {}; const on = (ASEO.sub || 'todos') === k; return `<button type="button" class="cl-chip ${on ? 'on' : ''}" aria-pressed="${on}" style="--c:${D.c || '#0f1729'}" onclick="clSub_('${k}')"><i></i>${t || D.t}</button>`; }).join('')}</div>` : '';
+  const chips = enTareas && window.ASEO ? `<div class="cl-chips" role="group" aria-label="Filtrar por tipo de tarea"><span class="cl-chips-l">Tipo</span>${CL_SUBS.map(([k, ico, t]) => { const D = AT_DEPTO[k] || {}; const on = ((ASEO.sub === 'inspeccion' ? 'limpieza' : ASEO.sub) || 'todos') === k; return `<button type="button" class="cl-chip ${on ? 'on' : ''}" aria-pressed="${on}" style="--c:${D.c || '#0f1729'}" onclick="clSub_('${k}')"><i></i>${t || D.t}</button>`; }).join('')}</div>` : '';
   return tabs.trim() ? `<div class="cl-nav2"><div class="cl-tabs" role="tablist" aria-label="Secciones de Operaciones">${tabs}</div></div>${chips}` : '';
 }
 // Submenú de Tareas: «Todos» = todos los tipos; los demás, solo su tipo. Mantenimiento usa su sección (reportes técnicos).
 window.clSub_ = function (k) {
+  if (k === 'inspeccion') k = 'limpieza';
   ASEO._defPend = false; ASEO.sub = k; ASEO.calSig = '';
   const quiere = k === 'mantenimiento' ? 'mant' : k === 'todos' ? 'todos' : 'aseo';
   if ((quiere === 'mant') !== (ASEO.sec === 'mant')) return switchModule(quiere === 'mant' ? 'mantenimiento' : 'aseo');
@@ -62593,7 +62595,7 @@ window.aseoNocheRegla_ = async function (hid, on) {
 // Botón de la barra "Publicar en guías": marca o desmarca la casilla Publicado de TODAS las cards en pantalla.
 // v2641 · Toggle general «Cerrar noches» de la barra (junto a «Publicar»): enciende/apaga la regla en TODOS los alojamientos.
 // v2651 · «Programar limpiezas» solo se muestra con el tipo «Limpieza».
-function aseoProgPaint_() { const p = document.getElementById('aseo-prog-btn'); if (p) p.style.display = (window.ASEO && ASEO.sub) === 'limpieza' ? '' : 'none'; }
+function aseoProgPaint_() { const p = document.getElementById('aseo-prog-btn'); if (p) p.style.display = ['limpieza', 'inspeccion'].includes(window.ASEO && ASEO.sub) ? '' : 'none'; }
 function aseoCnPaint_() {
   aseoProgPaint_();
   const b = document.getElementById('aseo-cn-btn'); if (!b) return;
@@ -69264,8 +69266,8 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   const tipoDe = I => I.tarea ? (I.t.depto || 'limpieza') : (I.depto || 'limpieza');
   const fT = ASEO.fTipo || [];
   const todos = infos.concat(tInfos);
-  const fSub = ASEO.sec === 'aseo' && ASEO.sub && ASEO.sub !== 'todos' ? ASEO.sub : ''; // submenú: solo ese tipo
-  const verT = ver.filter(I => (!fSub || tipoDe(I) === fSub) && (!fT.length || fT.includes(tipoDe(I))) && (!(ASEO.fPrio || []).length || ASEO.fPrio.includes(I.tarea ? prio4Key_(I.t.prioridad) : I.prio)));
+  const fSub = ASEO.sec === 'aseo' && ASEO.sub && ASEO.sub !== 'todos' ? (ASEO.sub === 'inspeccion' ? 'limpieza' : ASEO.sub) : ''; // submenú: solo ese tipo
+  const verT = ver.filter(I => clSubOk_(fSub, tipoDe(I)) && (!fT.length || fT.includes(tipoDe(I))) && (!(ASEO.fPrio || []).length || ASEO.fPrio.includes(I.tarea ? prio4Key_(I.t.prioridad) : I.prio)));
   const prioDe = I => I.tarea ? prio4Key_(I.t.prioridad) : I.prio;
   const fPr = ASEO.fPrio || [];
   const prioHtml = `<div class="mv-pf ad-prf"><small>⚑ Prioridad:</small>${PRIO4_ORD.map(k => `<button type="button" class="mv-pf-c ad-pr ${fPr.includes(k) ? 'on' : ''}" onclick="adPrioFiltro_('${k}')">${prio4Html_(k, true)} ${PRIO4[k].t}<b>${todos.filter(I => prioDe(I) === k).length}</b></button>`).join('')}${fPr.length ? '<button type="button" class="mv-pf-x" onclick="ASEO.fPrio=[];aseoRender_()">Quitar filtro</button>' : ''}</div>`;
@@ -69439,7 +69441,7 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
     const lbl = dA.getMonth() === dB.getMonth() ? `del ${dA.getDate()} al ${dB.getDate()} de ${mes(dB)}` : `del ${dA.getDate()} de ${mes(dA)} al ${dB.getDate()} de ${mes(dB)}`;
     const okT = t => clSoloMio_(t.asignados || []) && (ASEO.sec !== 'mant' || t.rt || t.depto === 'mantenimiento');
     const ordena = L => L.slice().sort((x, y) => pN0(y) - pN0(x));
-    const infosDe = (fn, dia) => ordena(atLista_().filter(t => okT(t) && fn(t)).map(t => atInfo_(t, dia)).filter(I => (!fSub || tipoDe(I) === fSub) && (!fT.length || fT.includes(tipoDe(I))) && (!fPr.length || fPr.includes(prioDe(I)))));
+    const infosDe = (fn, dia) => ordena(atLista_().filter(t => okT(t) && fn(t)).map(t => atInfo_(t, dia)).filter(I => clSubOk_(fSub, tipoDe(I)) && (!fT.length || fT.includes(tipoDe(I))) && (!fPr.length || fPr.includes(prioDe(I)))));
     const sinF = infosDe(t => !t.rt && !t.fecha, hoyI);
     const col = (cls, h, n, L, dest) => `<div class="ad-col ${cls}" ondragover="adSemOver_(event)" ondragleave="if(!this.contains(event.relatedTarget))this.classList.remove('drop')" ondrop="adSemDrop_(event,'${dest}')"><div class="ad-colh">${h}<span>${n}</span></div>${L.map(I => atCard_(I)).join('') || `<div class="sm-vacio">${dest ? 'Suelta aquí una tarea' : 'No hay tareas sin fecha'}</div>`}</div>`;
     const dn = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -69536,10 +69538,10 @@ function aseoCalFiltrar_(m) {
   const prio = t => t.tarea ? prio4Key_(t.tarea.prioridad) : ((ASEO.prio || {})[String(t.id)] || 'media');
   const pers = t => { if (t.tarea) return t.tarea.asignados || []; const a = (ASEO.asig || {})[String(t.id)] || {}; return [...(a.aseo || a.personal || []), ...(a.inspeccion || [])]; };
   const tipo = t => t.tarea ? (t.tarea.rt ? 'mantenimiento' : t.tarea.depto || 'limpieza') : 'limpieza';
-  const fSub = ASEO.sub && ASEO.sub !== 'todos' ? ASEO.sub : ''; // submenú de Tareas (Limpieza, Mantenimiento…)
+  const fSub = ASEO.sub && ASEO.sub !== 'todos' ? (ASEO.sub === 'inspeccion' ? 'limpieza' : ASEO.sub) : ''; // submenú de Tareas (Limpieza, Mantenimiento…)
   const out = new Map();
   m.forEach((L, hid) => {
-    const F = L.filter(t => (!fSub || tipo(t) === fSub) && (!fPers.length || pers(t).some(n => fPers.includes(n))) && (!fTipo.length || fTipo.includes(tipo(t))) && (!fPrio.length || fPrio.includes(prio(t))));
+    const F = L.filter(t => clSubOk_(fSub, tipo(t)) && (!fPers.length || pers(t).some(n => fPers.includes(n))) && (!fTipo.length || fTipo.includes(tipo(t))) && (!fPrio.length || fPrio.includes(prio(t))));
     if (F.length) out.set(hid, F);
   });
   const propDe = a => String(a.propiedad || '').replace(/^Calle\s+/i, '') || 'Otros';
