@@ -68640,7 +68640,7 @@ function axTipoTareaHtml_(cur, fn) {
 function axComentHtml_(k, hid) { const c = axEx_(k), id = 'axc-' + String(k).replace(/\W/g, '');
   return `<div class="lab">💬 Comentarios</div><textarea class="at-in" id="${id}" rows="3" style="width:100%;box-sizing:border-box" placeholder="Escribe un comentario…" onchange="axComentGuardar_('${pcEsc(k)}','${pcEsc(String(hid || ''))}',this)">${pcEsc(c.comentarios || '')}</textarea><div class="at-hint" id="${id}-m" style="margin:2px 0 0">${c.comAt ? `Último cambio: ${pcEsc(c.comBy || '')} · ${new Date(c.comAt).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</div>`; }
 // v2139: indicador 💬 en la card cuando la tarea tiene comentarios (el texto aparece al pasar el cursor)
-function axIncIco_(k) { const e = axEx_(k), n = Math.max(axIncIds_(k).length, axIncsDe_(k).filter(x => x.nota || x.fotos.length).length); if (!n) return axComChip_(k); if (e.incidencia && axIncIds_(k).length > 1 && !(typeof clModoPersonal_ === 'function' && clModoPersonal_())) return ''; atGalCss_(); return `<span class="ad-com" style="color:#dc2626" title="${n > 1 ? n + ' incidencias reportadas' : 'Incidencia reportada'}">⚠️${n > 1 ? ' ' + n : ''}</span>`; }
+function axIncIco_(k) { const e = axEx_(k), n = Math.max(axIncIds_(k).length, axIncsDe_(k).filter(x => x.nota || x.fotos.length).length); if (!n) return axComChip_(k); if (e.incidencia && axIncIds_(k).length >= 1 && !(typeof clModoPersonal_ === 'function' && clModoPersonal_())) return ''; atGalCss_(); return `<span class="ad-com" style="color:#dc2626" title="${n > 1 ? n + ' incidencias reportadas' : 'Incidencia reportada'}">⚠️${n > 1 ? ' ' + n : ''}</span>`; }
 // v2621 · Objetos olvidados dentro de la tarea de limpieza check-out: sección en la ventana lateral + chip en la card.
 // Un objeto pertenece a la card si es del mismo alojamiento y se encontró ese día, o si está ligado a la reserva que salió.
 function axObjCarga_() {
@@ -69135,7 +69135,8 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   const pinta = I => {
     if (ASEO.simple) return pinta0(I); // vista «Simple»: la incidencia va como chip dentro de la card
     if (!hijosDe.has(I)) {
-      const ids = idsDe(I); if (!ids.length || ids.length > 1) return pinta0(I);
+      return pinta0(I); // v2630 · una o varias incidencias: siempre como chip dentro de la card
+      const ids = idsDe(I);
       ASEO._sinInc = new Map([[kDe(I), new Set(ids)]]); // la incidencia ya no se muestra dentro de la card
       try { return `<div class="ad-vinc">${pinta0(I)}${ids.map(id => puenteSolo(I, id)).join('')}</div>`; } finally { ASEO._sinInc = null; }
     }
