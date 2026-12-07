@@ -71378,6 +71378,7 @@ html body #module-aseo .ck2-bar>.ck2-r:not(.ck2-top):not(.ck2-fil)>.ck2-strip:ha
 html body #module-aseo .ck2-bar .ck2-search{flex:1 1 150px!important;min-width:130px!important;width:auto!important;max-width:none!important;margin:0!important;height:36px!important;align-self:center!important}
 html body #module-aseo .ck2-bar .ck2-search input{width:100%!important;height:36px!important;display:block!important;margin:0!important;box-sizing:border-box}
 }
+@media (min-width:860px){html body #module-aseo .ck2-bar{gap:12px 8px!important}html body #module-aseo .ck2-bar>.ck2-top{padding-bottom:12px!important}} /* v2674: sin el hueco que ocupaba el título «Fecha» */
 html body #module-aseo #aseo-prog-btn{background:#0f766e!important;border-color:#0f766e!important;color:#fff!important;font-weight:600!important;box-shadow:0 1px 2px rgba(15,118,110,.25),0 6px 14px -8px rgba(15,118,110,.6)!important}
 html body #module-aseo #aseo-prog-btn:hover{background:#0d6b63!important}
 html body #module-aseo #aseo-prog-btn svg{stroke:#fff!important}
