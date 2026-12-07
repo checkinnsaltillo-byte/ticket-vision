@@ -69325,17 +69325,9 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
     return `<div class="ad-kpi ad-ktipo"><small>Avance por tipo</small>${fila('Total', T)}${['limpieza', 'inspeccion', 'mantenimiento'].map(k => fila(AT_DEPTO[k].t, T.filter(I => tipo(I) === k))).join('')}</div>`;
   })();
   const kpis = `<div class="ad-kpis">
-    ${(() => { // Avance del día como dona con los MISMOS estados, colores y nombres que los botones de las cards
-      const tot = vivos.length, E = ['inspeccionado', 'terminado', 'en_proceso', 'pendiente'].map(k => ({ k, t: adEstObj_(k).t, c: adEstC_(k), n: k === 'pendiente' ? Math.max(0, tot - n('inspeccionado') - n('terminado') - n('en_proceso')) : n(k) }));
-      let acc = 0; const arco = E.map(e => { const a = acc, b = acc + (tot ? e.n / tot * 360 : 0); acc = b; return `${e.c} ${a}deg ${b}deg`; }).join(',');
-      return `<div class="ad-kpi big ad-kdona"><small>Avance ${esHoy ? 'del día' : aseoDiaTxt_(hoy)} · ${pct}%</small>
-        <div class="ad-kd"><span class="r" style="background:${tot ? `conic-gradient(${arco})` : '#e2e8f0'}"><b>${tot}</b></span>
-        <span class="lg">${E.map(e => `<span><i style="background:${e.c}"></i>${e.t}<b>${e.n}</b></span>`).join('')}</span></div></div>`;
-    })()}
-    ${donas}
     <div class="ad-krow">${kpi(esHoy ? 'Entran hoy' : 'Entran', ent, temp ? `${temp} temprano` : '', '', 'ent', vivos.filter(I => I.g.ent.length))}
     ${kpi('Pendientes', n('pendiente'), '', 'k-pend', 'pend', vivos.filter(I => I.selE === 'pendiente'))}${kpi('En proceso', n('en_proceso'), '', 'k-proc', 'proc', vivos.filter(I => I.selE === 'en_proceso'))}${kpi('Terminados', n('terminado'), porV ? `${porV} por validar` : '', 'k-term', 'term', vivos.filter(I => I.selE === 'terminado'))}
-    ${kpi('Alertas', aL.length, [aInc.length ? `${aInc.length} incidencia${aInc.length === 1 ? '' : 's'}` : '', aCorr.length ? `${aCorr.length} correctiva${aCorr.length === 1 ? '' : 's'}` : '', aNs.length ? `${aNs.length} sin desalojar` : ''].filter(Boolean).join(' · '), 'k-al', 'alert', aL)}</div>
+    ${kpi('Alertas', aL.length, [aInc.length ? `${aInc.length} incidencia${aInc.length === 1 ? '' : 's'}` : '', aCorr.length ? `${aCorr.length} correctiva${aCorr.length === 1 ? '' : 's'}` : '', aNs.length ? `${aNs.length} sin desalojar` : ''].filter(Boolean).join(' · '), 'k-al', 'alert', aL)}<div class="ad-kpi ad-kav" title="Avance ${esHoy ? 'del día' : aseoDiaTxt_(hoy)}: ${pct}%" style="cursor:default"><small>Avance</small><span style="flex:1 1 auto;min-width:30px;height:6px;border-radius:99px;background:#e5e7eb;overflow:hidden;margin:0 8px"><i style="display:block;height:100%;width:${pct}%;background:#047857;border-radius:99px"></i></span><div class="n">${pct}%</div></div></div>
   </div>`;
   // Barra de avance por columna (mismos colores que el KPI de arriba).
   const colProg = L => {
@@ -71320,6 +71312,20 @@ html body #module-aseo .ck2-bar #aseo-dnav .lb{padding-left:6px!important;paddin
 html body #module-aseo .ck2-bar #aseo-cal-btn{flex:none!important;font-size:0!important;gap:0!important;width:36px!important;padding:0!important;justify-content:center!important}
 html body #module-aseo .ck2-bar #aseo-cal-btn svg{width:16px;height:16px}
 }
+/* v2665 · segundo renglón de la barra: distribuido a todo el ancho y con diseño propio (contorno fino, opción activa en índigo claro); «Programar limpiezas» resaltado */
+@media (min-width:860px){
+html body #module-aseo .ck2-bar{justify-content:space-between!important;gap:24px 8px!important}
+html body #module-aseo .ck2-bar>.ck2-top{padding-bottom:14px!important;border-bottom:1px solid #eef0f4!important}
+html body #module-aseo .ck2-bar .ad-seg,html body #module-aseo .ck2-bar .ad-seg.ad-seg2,html body #module-aseo .ck2-bar .ad-seg.ckcal-seg{background:transparent!important;border:1px solid #e3e6eb!important;border-radius:10px!important;padding:2px!important;box-shadow:none!important}
+html body #module-aseo .ck2-bar .ad-seg button{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:7px!important;color:#6b7280!important;font-weight:500!important}
+html body #module-aseo .ck2-bar .ad-seg button.on{background:#eef2ff!important;color:#4338ca!important;font-weight:600!important}
+html body #module-aseo .ck2-bar #aseo-dnav{border:1px solid #e3e6eb!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important}
+html body #module-aseo .ck2-bar #aseo-dnav .lb{color:#4338ca!important;font-weight:600!important}
+html body #module-aseo .ck2-bar #aseo-cal-btn{border:1px solid #e3e6eb!important;background:transparent!important;box-shadow:none!important;color:#4338ca!important}
+}
+html body #module-aseo #aseo-prog-btn{background:#0f766e!important;border-color:#0f766e!important;color:#fff!important;font-weight:600!important;box-shadow:0 1px 2px rgba(15,118,110,.25),0 6px 14px -8px rgba(15,118,110,.6)!important}
+html body #module-aseo #aseo-prog-btn:hover{background:#0d6b63!important}
+html body #module-aseo #aseo-prog-btn svg{stroke:#fff!important}
 /* v2659 · tipografía del módulo Operaciones homologada con la ventana de detalles: Inter y negritas en 600 */
 html body #module-aseo,html body #module-aseo *:not(code):not(pre):not(kbd){font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important}
 html body #module-aseo .ad-card.bw .bw-r b,html body #module-aseo .ad-card .ad-asg,html body #module-aseo .ad-card .flag,html body #module-aseo .ad-tr b,html body #module-aseo .cl-title,html body #module-aseo .ad-uav{font-weight:600!important}
