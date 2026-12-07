@@ -69009,6 +69009,7 @@ function adCard_(I) {
   meta.unshift(catP);
   // «No ha desalojado»: primer chip de la card de cada alojamiento con salida hoy
   const nsChip = I.xs && I.esHoyC && !I.esCopia ? aseoNoSaleChip_(I.xs.b.Id, I.hid) : ''; // va en el renglón de acciones (r3)
+  const nsIco = I.xs && I.esHoyC && !I.esCopia ? `<button type="button" class="ad-nsi ${I.noSale ? 'on' : ''}" title="${I.noSale ? 'El huésped aún NO ha desalojado · clic cuando ya haya salido' : '¿No ha desalojado? Clic si el huésped que sale hoy aún no desaloja'}" onclick="event.stopPropagation();aseoNoSale_('${pcEsc(String(I.xs.b.Id))}','${pcEsc(String(I.hid || ''))}',${!I.noSale})">${I.noSale ? '🚨' : '🚪'}</button>` : ''; // v2634 · icono en el renglón de iconos (antes chip punteado)
   if (I.prioritaria) meta.splice(1, 0, '<span class="pr">Prioritaria</span>');
   if (I.esCopia) meta.push('<span class="vi">Reprogramado para este día</span>');
   { const ch = axEx_(I.asigId).chat; if (ch) meta.splice(1, 0, `<span class="chat" title="No había card prevista para hoy: la generó ${pcEsc(ch.by || 'el personal')} por WhatsApp ${ch.at ? '· ' + pcEsc(new Date(ch.at).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : ''}">💬 Desde el chat</span>`); }
@@ -69049,7 +69050,7 @@ function adCard_(I) {
     ${solB ? `<div class="r2 ad-solr">${solB}</div>` : ''}
     </div>
     <div class="ad-eq">${equipo}</div>
-    <div class="r3 ad-r3w">${nsChip}${(h => h ? `<div class="ad-chd">${h}</div>` : '')(axFila_(I.asigId, I.g.sal.length > 0, I.hid, aseoDia_()) + axObjFila_(I))}<span class="ad-r3b"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span></div>
+    <div class="r3 ad-r3w">${(h => h ? `<div class="ad-chd">${h}</div>` : '')(axFila_(I.asigId, I.g.sal.length > 0, I.hid, aseoDia_()) + axObjFila_(I))}<span class="ad-r3b"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}${nsIco}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span></div>
     ${adEstRapido_(I.asigId, I.hid, I.selE, false, false)}${plB}
   </div>`;
 }
@@ -71158,6 +71159,18 @@ html body .ad-card.bw .r3>.mv-ns{flex:0 0 auto;margin-right:100%}
 html body .ad-card.bw>.bw-top:has(>.bw-mvw){padding-bottom:0}
 html body .ad-card.bw .bw-top>.bw-mvw{background:#fff;margin:8px -14px 0;padding:8px 14px 0}
 html body .ad-card.bw .bw-top>.bw-mvw~*{background:#fff;margin:0 -14px;padding:4px 14px 0}
+/* v2634 · renglón de iconos: retraso · incidencia · no ha desalojado · guía — más grandes, en una sola línea; la guía con un solo punto */
+html body .ad-card.bw .ad-r3b{flex-wrap:nowrap!important;white-space:nowrap!important;gap:5px!important}
+html body .ad-card.bw .ad-gd::before{content:none!important}
+html body .ad-card.bw .r3 .ad-r3b .ad-gd{font-size:12px!important}
+html body .ad-card.bw .ad-r3b .ax-mini:not(.rb-retcard)::before{content:none!important}
+html body .ad-card.bw .ad-r3b .ax-mini:not(.rb-retcard){font-size:14px!important;padding:1px 3px!important}
+html body .ad-card.bw .ad-r3b .ax-mini.rb-retcard::before{font-size:15px!important}
+html body .ad-card.bw .ad-r3b .ad-arch{font-size:14px!important}
+html body .ad-card.bw .ad-nsi{all:unset;cursor:pointer;font-size:15px;line-height:1;padding:2px 3px;border-radius:6px;opacity:.6;filter:grayscale(1);flex:none}
+html body .ad-card.bw .ad-nsi:hover{opacity:1;filter:none;background:#fef2f2}
+html body .ad-card.bw .ad-nsi.on{opacity:1;filter:none;background:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.3)}
+#module-aseo.cl-emp .ad-card .ad-nsi{pointer-events:auto!important;cursor:pointer!important}
 html body .ad-card.bw .r3>.ad-chd{flex:0 0 100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px}html body .ad-card.bw .r3>.ad-chd .r4{margin:0;padding:0;display:block}html body .ad-card.bw .r3>.ad-chd .r4 .sp{display:none}
 html body .ad-card.bw .mv-ns::before{content:none!important}
 html body .ad-card.bw .r3>.ad-avs{flex:0 1 auto;min-width:0}
