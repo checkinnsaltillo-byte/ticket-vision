@@ -71302,6 +71302,24 @@ html body .ad-card.bw .ad-r3b .ad-nsi svg{width:19px;height:19px}
 html body .ad-card.bw .r3 .ad-r3b .ad-gd{font-size:13.5px!important}
 html body .ad-card.bw>.ad-ft>.ad-est{background:#bbf7d0!important;color:#166534!important}
 html body .ad-card.bw>.ad-ft>.ad-est.on{background:#fecaca!important;color:#b91c1c!important}
+/* v2664 · barra de Operaciones en 2 renglones (escritorio): 1) filtros, buscador, toggles + Programar limpiezas, Nueva tarea · 2) vista, detalle, fecha, periodo, calendario */
+@media (min-width:860px){
+html body #module-aseo .ck2-bar{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:flex-end!important;gap:22px 8px!important}
+html body #module-aseo .ck2-bar>.ck2-top{flex:0 0 100%!important;flex-wrap:nowrap!important;gap:8px!important;align-items:center!important;margin:0!important;padding:0!important;border:0!important}
+html body #module-aseo .ck2-bar>.ck2-top .ck2-search{flex:1 1 150px!important;min-width:130px!important;width:auto!important;max-width:none!important}
+html body #module-aseo .ck2-bar>.ck2-top .ck2-search input{width:100%!important;box-sizing:border-box}
+html body #module-aseo .ck2-bar>.ck2-top .ck2-sp{display:none!important}
+html body #module-aseo .ck2-bar>.ck2-top .aseo-btn{flex:none!important;white-space:nowrap!important;padding-left:10px!important;padding-right:10px!important}
+html body #module-aseo .ck2-bar>.ck2-fil{flex:0 0 100%!important}
+html body #module-aseo .ck2-bar>.ck2-r:not(.ck2-top):not(.ck2-fil){display:contents!important}
+html body #module-aseo .ck2-bar .ad-seg{flex:none!important;gap:0!important}
+html body #module-aseo .ck2-bar .ad-seg button{padding-left:6px!important;padding-right:6px!important;font-size:11.5px!important;letter-spacing:-.01em}
+html body #module-aseo .ck2-bar #aseo-dnav{flex:none!important}
+html body #module-aseo .ck2-bar #aseo-dnav button:not(.lb){width:26px!important;min-width:26px!important;padding:0!important}
+html body #module-aseo .ck2-bar #aseo-dnav .lb{padding-left:6px!important;padding-right:6px!important;min-width:0!important;font-size:12px!important}
+html body #module-aseo .ck2-bar #aseo-cal-btn{flex:none!important;font-size:0!important;gap:0!important;width:36px!important;padding:0!important;justify-content:center!important}
+html body #module-aseo .ck2-bar #aseo-cal-btn svg{width:16px;height:16px}
+}
 /* v2659 · tipografía del módulo Operaciones homologada con la ventana de detalles: Inter y negritas en 600 */
 html body #module-aseo,html body #module-aseo *:not(code):not(pre):not(kbd){font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important}
 html body #module-aseo .ad-card.bw .bw-r b,html body #module-aseo .ad-card .ad-asg,html body #module-aseo .ad-card .flag,html body #module-aseo .ad-tr b,html body #module-aseo .cl-title,html body #module-aseo .ad-uav{font-weight:600!important}
