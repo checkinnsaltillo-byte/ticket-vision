@@ -9440,7 +9440,7 @@ function ck2EnsureCss_() {
 #module-aseo .ck2-bar .ad-seg,#aseo-dnav{position:relative;margin-top:0}
 #module-aseo .ck2-bar .ad-seg{display:inline-flex!important;align-items:center;gap:2px!important;height:36px;padding:3px!important;box-sizing:border-box;background:var(--k-bg)!important;border:0!important;border-radius:10px!important;overflow:visible!important}
 #module-aseo .ck2-bar .ad-seg>span,#aseo-dnav::before{display:block!important;position:absolute;left:2px;top:-15px;padding:0;font:600 10px/1 var(--k-font);letter-spacing:.09em;text-transform:uppercase;color:var(--k-soft);white-space:nowrap;pointer-events:none}
-#aseo-dnav::before{content:'Fecha'}
+#aseo-dnav::before{content:none} /* v2673: sin título «Fecha» */
 #module-aseo .ck2-bar .ad-seg button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex!important;align-items:center;justify-content:center;height:30px;padding:0 12px!important;border:0!important;border-radius:7px!important;background:transparent;font:600 12.5px/1 var(--k-font)!important;color:var(--k-mut)!important;white-space:nowrap;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s}
 #module-aseo .ck2-bar .ad-seg button:hover{color:var(--k-ink)!important}
 #module-aseo .ck2-bar .ad-seg button.on{background:#fff!important;color:var(--k-ink)!important;box-shadow:0 1px 2px rgba(15,23,42,.14),0 0 0 1px rgba(15,23,42,.04)}
