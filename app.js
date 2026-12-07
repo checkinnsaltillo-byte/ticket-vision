@@ -69047,11 +69047,9 @@ function adCard_(I) {
     <div class="mv bw-mvw">${bwMov_(I, mov)}</div>
     ${bwEvHtml_(I)}
     ${solB ? `<div class="r2 ad-solr">${solB}</div>` : ''}
-    ${axFila_(I.asigId, I.g.sal.length > 0, I.hid, aseoDia_())}
-    ${axObjFila_(I)}
     </div>
     <div class="ad-eq">${equipo}</div>
-    <div class="r3 ad-r3w">${nsChip}<span class="ad-r3b"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span></div>
+    <div class="r3 ad-r3w">${nsChip}${(h => h ? `<div class="ad-chd">${h}</div>` : '')(axFila_(I.asigId, I.g.sal.length > 0, I.hid, aseoDia_()) + axObjFila_(I))}<span class="ad-r3b"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span></div>
     ${adEstRapido_(I.asigId, I.hid, I.selE, false, false)}${plB}
   </div>`;
 }
@@ -71156,6 +71154,7 @@ html body .ad-card.bw .ad-qs{padding:0;background:transparent;border-radius:0}
 /* v2587 · «¿No ha desalojado?» en su propio renglón; los chips del personal bajan al siguiente y ya no se recortan */
 html body #aseo-side .ad-card.bw .r3,html body .ad-card.bw .r3,html body #aseo-side .ad-card.bw .r3.ad-r3w,html body .ad-card.bw .r3.ad-r3w{flex-wrap:wrap!important;row-gap:5px}
 html body .ad-card.bw .r3>.mv-ns{flex:0 0 auto;margin-right:100%}
+html body .ad-card.bw .r3>.ad-chd{flex:0 0 100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px}html body .ad-card.bw .r3>.ad-chd .r4{margin:0;padding:0;display:block}html body .ad-card.bw .r3>.ad-chd .r4 .sp{display:none}
 html body .ad-card.bw .mv-ns::before{content:none!important}
 html body .ad-card.bw .r3>.ad-avs{flex:0 1 auto;min-width:0}
 /* v2588 · nada rebasa el ancho de la card: chips y avisos largos bajan de renglón */
