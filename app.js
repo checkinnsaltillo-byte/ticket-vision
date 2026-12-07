@@ -68732,7 +68732,7 @@ function axObjIco_(I) {
 function axObjMini_(I) {
   if (!I || I.depto !== 'limpieza' || !I.hid || !(I.g && I.g.sal && I.g.sal.length)) return '';
   const n = axObjsDe_(I.hid, I._dia || aseoDia_(), axObjSalRes_(I)).length;
-  return `<button type="button" class="ax-mini ax-obj ${n ? 'on' : ''}" title="${n ? n + ' objeto' + (n === 1 ? '' : 's') + ' olvidado' + (n === 1 ? '' : 's') + ' · clic para verlos' : 'Registrar objeto olvidado'}" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M8 7v13"/><path d="M16 7v13"/></svg></button>`;
+  return `<button type="button" class="ax-mini ax-obj ${n ? 'on' : ''}" title="${n ? n + ' objeto' + (n === 1 ? '' : 's') + ' olvidado' + (n === 1 ? '' : 's') + ' · clic para verlos' : 'Registrar objeto olvidado'}" onclick="event.stopPropagation();adAbrirSolo_('${pcEsc(I.k)}','objetos')"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M8 7v13"/><path d="M16 7v13"/></svg></button>`;
 }
 function axObjFila_(I) {
   if (!I || I.depto !== 'limpieza' || !I.hid) return '';
@@ -69127,7 +69127,7 @@ function adCard_(I) {
     <div class="ad-eq">${equipo}</div>
     <div class="r3 ad-r3w">${(h => h ? `<div class="ad-chd">${h}</div>` : '')(axFila_(I.asigId, I.g.sal.length > 0, I.hid, aseoDia_()) + axObjFila_(I) + axNocheFila_(I))}</div>
     ${adEstRapido_(I.asigId, I.hid, I.selE, false, false)}${plB}
-    <span class="ad-r3b ad-ft"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axEx_(I.asigId).incidencia ? axIncMini_(I.asigId, I.hid, aseoDia_()).replace('class="ax-mini"', 'class="ax-mini on"') : axIncMini_(I.asigId, I.hid, aseoDia_())}${axObjMini_(I)}${nsIco}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span>
+    <span class="ad-r3b ad-ft"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}<button type="button" class="ax-mini ${axEx_(I.asigId).incidencia ? 'on' : ''}" title="Incidencias de esta tarea" onclick="event.stopPropagation();adAbrirSolo_('${pcEsc(I.k)}','otros')">＋⚠</button>${axObjMini_(I)}${nsIco}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span>
   </div>`;
 }
 // ── Tablero: indicadores + filtro de personal + 4 columnas por estado ──
@@ -69680,6 +69680,8 @@ function adMarcarCal_(mover, hid, dia) {
   cal.scrollTo({ left, top, behavior: 'smooth' });
   if (row) { row.classList.add('ad-flash'); setTimeout(() => row.classList.remove('ad-flash'), 1600); }
 }
+// v2645 · abre la ventana lateral mostrando SOLO una sección (botones del pie de la card: incidencias / objetos olvidados).
+window.adAbrirSolo_ = function (k, solo) { adAbrir_(k); if (ASEO._dr) { ASEO._dr.solo = solo; adPintar_(false); } };
 window.adCerrar_ = function () {
   ASEO._dr = null; ASEO._tf = null; ASEO._rf = null; ASEO._calSel = null;
   document.querySelectorAll('#aseo-cal .oc-task.sel').forEach(e => e.classList.remove('sel'));
@@ -69909,7 +69911,8 @@ function adPintar_(nuevo) {
   // v2559 · rediseño: secciones en tarjetas plegables (recuerdan si quedaron abiertas), plantilla destacada y «Tarea» como menú con submenú.
   adxCss_();
   const AX = ASEO._adx = ASEO._adx || {};
-  const sec = (k, ico, tit, res, body, abierta) => `<details class="adx" data-sec="${k}" ${(AX[k] ?? abierta) ? 'open' : ''} ontoggle="(ASEO._adx=ASEO._adx||{})['${k}']=this.open"><summary><span class="i">${ico}</span><b>${tit}</b><span class="r">${res || ''}</span><span class="cv">⌄</span></summary><div class="adx-b">${body}</div></details>`;
+  const SOLO = (ASEO._dr && ASEO._dr.solo) || '';
+  const sec = (k, ico, tit, res, body, abierta) => `<details class="adx" data-sec="${k}" ${(SOLO ? SOLO === k : (AX[k] ?? abierta)) ? 'open' : ''} ontoggle="${SOLO ? '' : `(ASEO._adx=ASEO._adx||{})['${k}']=this.open`}"><summary><span class="i">${ico}</span><b>${tit}</b><span class="r">${res || ''}</span><span class="cv">⌄</span></summary><div class="adx-b">${body}</div></details>`;
   const autoCO = I.g.sal.length > 0, srvCur = axSrv_(I.asigId, autoCO), DT = AT_DEPTO[I.depto] || AT_DEPTO.limpieza, srvTxt = ((AX_SRV.find(x => x[0] === srvCur) || AX_SRV[3])[1]).replace(/^\S+\s/, '');
   const inc = !!axEx_(I.asigId).incidencia, desalojo = !!(I.xs && I.esHoyC && !I.esCopia), nSol = (I.trd ? 1 : 0) + (I.temp ? 1 : 0), nFot = (axEx_(I.asigId).fotos || []).length;
   const plHtml = plBox_(plDe_(I.depto, srvCur), I.asigId, { id: I.asigId, hid: I.hid });
@@ -69918,7 +69921,7 @@ function adPintar_(nuevo) {
   dr.innerHTML = `<div class="ad-dh"><div class="r"><span class="code">${pcEsc(I.corto || '—')}</span><span class="t">${pcEsc(I.aloj || '')}</span><button type="button" class="ad-close" onclick="adCerrar_()" title="Cerrar">✕</button></div>
       <div class="ad-sub">${I.esHoyC ? 'Hoy' : aseoDiaTxt_(I.hoy)} · <i style="background:${E.c}"></i>${E.t} · ${prio4Html_(I.prio)}${I.prioritaria ? ' · <b style="color:#4f46e5">Prioritaria</b>' : ''}</div>
       ${I.aviso ? `<div class="ad-badge ${I.aviso.c}"><i></i>${pcEsc(I.aviso.t)}</div>` : ''}</div>
-    <div class="ad-db adx-db">
+    <div class="ad-db adx-db ${SOLO ? 'adx-solo' : ''}" data-solo="${SOLO}">
       <div class="adx-top" data-sec="equipo"><div class="adx-adm" style="margin-bottom:10px">${aseoFechaCampo_(I.asigId, I.hid, I.hoy, I.g.reprogDe)}</div><div class="adx-tar"><div class="adm-w ${ASEO._admAb ? 'ab' : ''}"><div class="adm-cur" role="button" title="Cambiar el tipo de servicio" onclick="ASEO._admAb=this.parentNode.classList.toggle('ab')"><span class="i">${DT.ico}</span><span><b>${pcEsc(DT.t)}</b> › ${pcEsc(srvTxt)}</span><span class="c">⌄</span></div><div class="adm">${tareaMenu}</div></div>${I.soloEnt ? `<div class="ad-hint adx-adm">Solo entra huésped hoy: no se programa limpieza, se requiere <b>inspección</b> antes de la entrada.${I.ultSal ? ` Última salida: ${aseoDiaTxt_(I.ultSal)} (${I.diasUlt === 0 ? 'hoy' : 'hace ' + I.diasUlt + ' día' + (I.diasUlt === 1 ? '' : 's')}).` : ''}</div>` : ''}${autoCO ? '<div class="ad-hint adx-adm">Asignado automáticamente: la card se generó en la fecha de salida de la reserva.</div>' : ''}</div><div class="ad-ppl">${I.pA.map(n => per(n, 'Aseo', 'Limpieza › ' + srvTxt)).join('')}${I.pI.map(n => per(n, 'Inspección', 'Limpieza › Inspección')).join('')}${!I.pA.length && !I.pI.length ? '<div class="ad-un">Sin asignar</div>' : ''}
         <div class="ad-addrow"><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'aseo')">＋ Asignar aseo</button><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'inspeccion')">＋ Asignar inspección</button></div></div>
         ${desalojo ? `<div class="ad-tgl" onclick="aseoNoSale_('${pcEsc(String(I.xs.b.Id))}','${hid}',${!I.noSale})"><div><b>${I.noSale ? 'El huésped NO ha desalojado' : '¿No ha desalojado?'}</b><small>${I.noSale ? 'Clic cuando ya haya salido' : 'Activa la alerta si el huésped sigue adentro'}</small></div><span class="ad-sw ${I.noSale ? 'red' : 'off'}"></span></div>` : ''}</div>
@@ -71260,6 +71263,10 @@ html body .ad-card.bw .ad-r3b .ax-mini.rb-retcard::before{font-size:18px!importa
 html body .ad-card.bw .ad-r3b .ad-arch{font-size:17px!important;line-height:1!important}
 html body .ad-card.bw .ad-r3b .ad-nsi svg{width:19px;height:19px}
 html body .ad-card.bw .r3 .ad-r3b .ad-gd{font-size:13.5px!important}
+/* v2645 · ventana lateral con una sola sección */
+#ad-drawer .adx-db.adx-solo>*:not(.adx-pl),#ad-drawer .adx-db.adx-solo>.adx-pl>*{display:none!important}
+#ad-drawer .adx-db.adx-solo[data-solo="otros"]>.adx-pl>details[data-sec="otros"],#ad-drawer .adx-db.adx-solo[data-solo="objetos"]>.adx-pl>details[data-sec="objetos"]{display:block!important}
+#ad-drawer .adx-db.adx-solo>.adx-pl{background:none!important;border:0!important;padding:0!important;margin:0!important;box-shadow:none!important}
 /* v2641 · iconos al pie de la card: recuadros oscuros a todo lo ancho */
 html body .ad-card.bw{overflow:hidden}
 html body .ad-card.bw>.ad-ft{display:flex!important;flex-wrap:nowrap!important;gap:2px!important;margin:9px 0 -10px!important;padding:0!important;white-space:nowrap}
