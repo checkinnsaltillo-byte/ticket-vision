@@ -68659,19 +68659,97 @@ function axObjIco_(I) {
   const n = axObjsDe_(I.hid, I._dia || aseoDia_(), axObjSalRes_(I)).length; if (!n) return '';
   atGalCss_(); return `<span class="ad-com" style="color:#b45309" title="${n > 1 ? n + ' objetos olvidados' : 'Objeto olvidado'}">🧳${n > 1 ? ' ' + n : ''}</span>`;
 }
-function axObjSec_(I, sec) {
-  icCss_();
-  const dia = (ASEO._dr && ASEO._dr.dia) || aseoDia_(), L = axObjsDe_(I.hid, dia, axObjSalRes_(I)).map(obRow_), n = L.length, sh = pcEsc(String(I.hid || ''));
-  const body = `${L.map(x => { const E = OB_EST.find(e => e.k === x.est) || OB_EST[0], C = obCatC_(x.cat);
-      return `<div class="ic-li" style="--tc:${C.c}" onclick="obAbrir_('${pcEsc(x.id)}')"><div class="t">${C.ico} ${pcEsc(obTitulo_(x))}</div>
-        <div class="s"><i style="background:${E.c}"></i>${E.t}${x.lugTxt ? ' · ' + pcEsc(x.lugTxt) : ''}${x.fotos.length ? ' · 📷 ' + x.fotos.length : ''}</div></div>`; }).join('')}
-    <button type="button" style="display:block;width:100%;box-sizing:border-box;margin-top:${n ? 4 : 0}px;padding:11px 12px;border-radius:10px;border:1.5px dashed #b45309;background:#fffbeb;color:#92400e;font-weight:700;font-size:13px;cursor:pointer;text-align:center;font-family:inherit" onclick="axObjNuevo_('${sh}')">🧳 Reportar objeto olvidado<small style="display:block;font-weight:500;font-size:11.5px;margin-top:2px;opacity:.85">Con foto y comentario · hereda alojamiento, fecha y reserva de salida</small></button>`;
-  return sec('objetos', '🧳', 'Objetos olvidados', n ? n + ' objeto' + (n === 1 ? '' : 's') : 'Ninguno', body, n > 0);
+// v2623 · Registros de objeto olvidado dentro de la tarea (como «Incidencias»): solo foto y comentario.
+// Cada registro se guarda directo como objeto «pendiente de clasificar» (sin categoría) y se completa después en «Objetos olvidados».
+const AXO = { borr: {}, map: {}, q: Promise.resolve() };
+function axoCola_(fn) { AXO.q = AXO.q.then(fn).catch(e => { alert('No se pudo guardar el objeto olvidado: ' + (e.message || e)); }); return AXO.q; }
+function axoPinta_() { try { ASEO.calSig = ''; aseoRender_(); if (ASEO._dr && !ASEO._dr.form && !ASEO._dr.tarea && !ASEO._dr.rt && document.getElementById('ad-drawer')) adPintar_(); if (typeof obRender_ === 'function') obRender_(); } catch (_) {} }
+function axoBorr_(ref) { for (const k of Object.keys(AXO.borr)) { const d = (AXO.borr[k] || []).find(x => x.g === ref); if (d) return d; } return null; }
+function axoId_(ref) { return AXO.map[ref] || (axoBorr_(ref) ? '' : String(ref)); }
+async function axoPut_(ref, ch) {
+  const user = (typeof currentUser !== 'undefined' && currentUser) || '', id = axoId_(ref);
+  if (!id) { // primer dato del registro: se crea el objeto
+    const D = axoBorr_(ref); if (!D) return;
+    if (!(ch.nota || (ch.nuevas || []).length)) return;
+    const a = atAloj_(D.hid) || {}, p = String(a.propiedad || ''), d = String(a.depto || '');
+    const payload = { fecha_encontrado: D.dia, propiedad: p, depto: d, alojamiento: p && d ? `${p} - #${d}` : (p || a.nombre || ''), reportante: user, categoria: '', descripcion: ch.nota || '', estatus: 'Resguardado',
+      reserva: D.reserva || '', huesped: D.reserva ? (D.huesped || '') : '', fecha_reporte: aseoHoyIso_(), fecha_estancia: D.reserva ? (D.arr || '') : '' };
+    const out = await fetch(`${BACKEND}/save-objeto`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payload, fotos: ch.nuevas || [], user }) }).then(r => r.json());
+    if (!out.ok) throw new Error(out.error || 'Error');
+    AXO.map[ref] = String(out.id || '');
+    OBJ_STATE.list = OBJ_STATE.list || [];
+    OBJ_STATE.list.unshift(out.row || { ID: AXO.map[ref], Timestamp: new Date().toISOString(), Fecha_encontrado: D.dia, Propiedad: p, '# Departamento': d, Alojamiento: payload.alojamiento, Reportante: user, Categoria: '', Descripcion: payload.descripcion, Estatus: 'Resguardado', Reservacion_id: payload.reserva, Huesped_nombre: payload.huesped, Fecha_reporte: payload.fecha_reporte, Fecha_estancia: payload.fecha_estancia, Fotos_URLs: '' });
+    Object.keys(AXO.borr).forEach(k => { AXO.borr[k] = AXO.borr[k].filter(x => x.g !== ref); });
+  } else {
+    const row = (OBJ_STATE.list || []).find(x => String(x.ID) === id); if (!row) return;
+    const body = { id, user, fields: {} };
+    if (ch.nota != null) body.fields.descripcion = ch.nota;
+    if (ch.nuevas || ch.keep) { body.fotos = ch.nuevas || []; body.keepUrls = ch.keep || icSplit_(row.Fotos_URLs); }
+    const out = await fetch(`${BACKEND}/update-objeto`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+    if (!out.ok) throw new Error(out.error || 'Error');
+    if (ch.nota != null) row.Descripcion = ch.nota;
+    if (typeof out.fotos_urls === 'string') { row.Fotos_URLs = out.fotos_urls; row.Fotos_count = String(out.fotos_count); }
+    row.UpdatedAt = new Date().toISOString();
+  }
+  axoPinta_();
 }
-window.axObjNuevo_ = function (hid) {
+function axObjSec_(I, sec) {
+  icCss_(); atGalCss_();
+  const dia = (ASEO._dr && ASEO._dr.dia) || aseoDia_(), bk = String(I.hid) + '|' + dia, sh = pcEsc(String(I.hid || ''));
+  const L = axObjsDe_(I.hid, dia, axObjSalRes_(I)).map(obRow_).sort((a, b) => String(a.row.Timestamp || '').localeCompare(String(b.row.Timestamp || '')));
+  const B = AXO.borr[bk] || [], n = L.length;
+  const reg = (ref, num, x) => { const sr = pcEsc(ref), fotos = x ? x.fotos : [];
+    return `<div class="axi" data-axo="${sr}"><div class="axi-h"><b>🧳 Objeto ${num}</b>${x ? `<span class="axi-e">${x.pend ? 'Pendiente de clasificar' : pcEsc((OB_EST.find(e => e.k === x.est) || OB_EST[0]).t)}</span>` : ''}<span style="flex:1"></span><button type="button" class="axr-x" title="Quitar este objeto con sus fotos" onclick="axoQuitar_('${sr}')">✕</button></div>
+      <textarea class="at-in" rows="2" placeholder="Describe el objeto y dónde se encontró…" onchange="axoNota_('${sr}',this)">${pcEsc(x ? x.desc : '')}</textarea>
+      <div class="at-gal">${fotos.map((u, i) => `<div class="at-ph"><img src="${pcEsc(icFoto_(u, 300))}" alt="" onclick="axoFotoVer_('${sr}',${i})"><b title="Quitar esta foto" onclick="axoFotoQuitar_('${sr}',${i})">✕</b></div>`).join('')}<label class="axi-add" title="Agregar fotos a este objeto">＋ Fotos<input type="file" accept="image/*" multiple hidden onchange="axoFotoSubir_(this,'${sr}')"></label></div></div>`; };
+  const body = `<div class="axi-l">${L.map((x, i) => reg(x.id, i + 1, x)).join('')}${B.map((d, i) => reg(d.g, n + i + 1, null)).join('')}</div>
+    <div class="axr-add"><button type="button" class="ad-link" style="all:unset;cursor:pointer;color:#4f46e5;font-weight:700;font-size:13px" onclick="axoNueva_('${sh}')">＋ Agregar objeto olvidado</button><span class="at-hint" style="margin:0">${n || B.length ? '' : 'Cada objeto lleva su comentario y una o varias fotos.'}</span></div>`;
+  return sec('objetos', '🧳', 'Objetos olvidados', n ? n + ' objeto' + (n === 1 ? '' : 's') : 'Ninguno', body, n > 0 || B.length > 0);
+}
+window.axoNueva_ = function (hid) {
+  axiSuelta_();
   let b = null; const dia = (ASEO._dr && ASEO._dr.dia) || aseoDia_();
   try { const I = adDrawerInfo_(), x = I && I.g ? (I.g.sal || [])[0] : null; b = x && x.b; } catch (_) {}
-  obForm_(null, { hid: String(hid || ''), fecha: dia, arr: b ? _pagosDateIso(b.DateArrival) : '', reserva: b && b.Id ? String(b.Id) : '', huesped: b ? String(b.GuestName || '') : '', desdeAseo: true });
+  const bk = String(hid) + '|' + dia, g = 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  (AXO.borr[bk] = AXO.borr[bk] || []).push({ g, hid: String(hid || ''), dia, reserva: b && b.Id ? String(b.Id) : '', huesped: b ? String(b.GuestName || '') : '', arr: b ? _pagosDateIso(b.DateArrival) : '' });
+  (ASEO._adx = ASEO._adx || {}).objetos = true; adPintar_();
+  setTimeout(() => { const t = document.querySelector(`#ad-drawer .axi[data-axo="${g}"] textarea`); if (t) { t.focus(); t.scrollIntoView({ block: 'center' }); } }, 80);
+};
+window.axoNota_ = function (ref, el) {
+  const v = String(el.value || '').trim().slice(0, 2000), id = axoId_(ref);
+  if (id) { const row = (OBJ_STATE.list || []).find(x => String(x.ID) === id); if (!row || String(row.Descripcion || '') === v) return; } else if (!v) return;
+  axoCola_(() => axoPut_(ref, { nota: v }));
+};
+window.axoQuitar_ = function (ref) {
+  axiSuelta_();
+  axoCola_(async () => {
+    const id = axoId_(ref);
+    if (!id) { Object.keys(AXO.borr).forEach(k => { AXO.borr[k] = AXO.borr[k].filter(x => x.g !== ref); }); return axoPinta_(); }
+    if (!confirm('¿Quitar este objeto olvidado con sus fotos y su comentario?')) return;
+    const row = (OBJ_STATE.list || []).find(x => String(x.ID) === id); if (!row) return;
+    const out = await fetch(`${BACKEND}/update-objeto`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, user: (typeof currentUser !== 'undefined' && currentUser) || '', fields: { archivada: 'Sí' } }) }).then(r => r.json());
+    if (!out.ok) throw new Error(out.error || 'Error');
+    row.Archivada = 'Sí'; axoPinta_();
+  });
+};
+window.axoFotoVer_ = function (ref, i) { const row = (OBJ_STATE.list || []).find(x => String(x.ID) === axoId_(ref)); if (row) fotoVer_(icSplit_(row.Fotos_URLs).map(u => icFoto_(u, 1600)), i); };
+window.axoFotoQuitar_ = function (ref, i) {
+  if (!confirm('¿Quitar esta foto?')) return; axiSuelta_();
+  axoCola_(() => { const row = (OBJ_STATE.list || []).find(x => String(x.ID) === axoId_(ref)); if (!row) return; return axoPut_(ref, { keep: icSplit_(row.Fotos_URLs).filter((_, j) => j !== i) }); });
+};
+window.axoFotoSubir_ = async function (inp, ref) {
+  const files = [...(inp.files || [])]; inp.value = ''; if (!files.length) return;
+  const lab = inp.parentNode, t0 = lab.firstChild.textContent; lab.firstChild.textContent = '⏳ Subiendo… ';
+  const nuevas = [];
+  for (const f0 of files) {
+    try { const f = await imgLigera_(f0); if (f.size > 15 * 1024 * 1024) { alert(`«${f.name}» pesa más de 15 MB.`); continue; }
+      nuevas.push({ name: f.name || `obj_${Date.now()}.jpg`, mimeType: f.type || 'image/jpeg', base64: await _rtFileToBase64(f) });
+    } catch (e) { alert(`No se pudo procesar «${f0.name}»: ${e.message || e}`); }
+  }
+  if (!nuevas.length) { try { lab.firstChild.textContent = t0; } catch (_) {} return; }
+  axiSuelta_();
+  await axoCola_(() => axoPut_(ref, { nuevas }));
+  try { lab.firstChild.textContent = t0; } catch (_) {}
 };
 function axComChip_(k) { const c = [axEx_(k).comentarios].concat((axEx_(k).fotos || []).map(f => f.nota)).filter(Boolean).join(' · '); if (c) atGalCss_(); return c ? `<span class="ad-com" title="${pcEsc(String(c).slice(0, 300))}">💬</span>` : ''; }
 window.axComentGuardar_ = function (k, hid, el) {
@@ -72084,7 +72162,7 @@ function obRow_(row) {
   const lug = String(row.Lugar_resguardo || '').trim();
   return { id: String(row.ID || ''), row, hid, corto: a && a.corto ? String(a.corto).toUpperCase() : '', aloj: (a && a.nombre) || String(row.Alojamiento || row.Propiedad || 'Sin alojamiento'),
     fecha: String(objFechaRef_(row) || row.Timestamp || '').slice(0, 10), fEnc: String(row.Fecha_encontrado || '').slice(0, 10), fRep: String(row.Fecha_reporte || row.Timestamp || '').slice(0, 10), fEnt: String(row.Fecha_entregado || '').slice(0, 10), entA: String(row.Entregado_a || ''),
-    est: obEstK_(row), cat, catTxt: cat === 'Otro' && row.Categoria_otro ? String(row.Categoria_otro) : cat,
+    est: obEstK_(row), cat, pend: !String(row.Categoria || '').trim(), catTxt: !String(row.Categoria || '').trim() ? 'Pendiente de clasificar' : cat === 'Otro' && row.Categoria_otro ? String(row.Categoria_otro) : cat,
     lug, lugTxt: lug === 'Otro' && row.Lugar_otro ? String(row.Lugar_otro) : lug, rep: String(row.Reportante || ''), desc: String(row.Descripcion || ''), com: String(row.Comentarios || ''),
     fotos: icSplit_(row.Fotos_URLs), upd: String(row.UpdatedAt || row.Updated_at || ''), arch: /^s[ií]/i.test(String(row.Archivada || '')) };
 }
@@ -72205,7 +72283,7 @@ function obFiltros_(base, sinPer) {
 window.obFx_ = function (k, v) { const S = OB.fx[k]; if (S.has(v)) S.delete(v); else S.add(v); obRender_(); };
 function obCard_(x) {
   const C = obCatC_(x.cat), sel = OB.dr && OB.dr.id === x.id, id = pcEsc(x.id), E = OB_EST.find(e => e.k === x.est) || OB_EST[0];
-  const flag = !obCerrado_(x) && x.fecha && x.fecha < icHaceDias_(30) ? `<div class="flag orange"><i></i>En resguardo desde ${aseoDiaTxt_(x.fecha)}</div>` : '';
+  const flag = (x.pend ? '<div class="flag orange"><i></i>Pendiente de clasificar · desde limpieza</div>' : '') + (!obCerrado_(x) && x.fecha && x.fecha < icHaceDias_(30) ? `<div class="flag orange"><i></i>En resguardo desde ${aseoDiaTxt_(x.fecha)}</div>` : '');
   const meta = [`<span class="ty" style="color:${C.c}">${pcEsc(x.catTxt)}</span>`, `<span>${x.fEnc ? aseoDiaTxt_(x.fEnc) : x.fRep ? 'Reportado ' + aseoDiaTxt_(x.fRep) : 'Sin fecha'}</span>`];
   if (x.est === 'Entregado' && x.entA) meta.push(`<span>Entregado a ${pcEsc(x.entA)}</span>`); else if (x.rep) meta.push(`<span>Encontró ${pcEsc(aseoNombreCorto_(x.rep))}</span>`);
   const qs = `<div class="ad-qs" onclick="event.stopPropagation()">${OB_EST.map(e => `<button type="button" class="${e.k === x.est ? 'on' : ''}" style="--c:${e.c}" title="${e.t}" onclick="event.stopPropagation();${e.k === x.est ? '' : `obSetEst_('${id}','${e.k}')`}"><i></i>${e.s}</button>`).join('')}</div>`;
@@ -72327,7 +72405,7 @@ window.obForm_ = function (id, pre) {
   const r = id ? (OBJ_STATE.list || []).find(x => String(x.ID) === String(id)) : null, x = r ? obRow_(r) : null, P = pre || {};
   const yo = (typeof currentUser !== 'undefined' && currentUser) || '';
   OB.dr = { id: id ? String(id) : '' };
-  OB.f = x ? { id: x.id, hid: x.hid, alojTxt: x.hid ? '' : x.aloj, fecha: x.fEnc, fRep: x.fRep || aseoHoyIso_(), arr: String(r.Fecha_estancia || ''), cat: x.cat, catO: String(r.Categoria_otro || ''), lug: x.lug, lugO: String(r.Lugar_otro || ''), rep: x.rep, desc: x.desc, com: x.com, est: x.est, entA: x.entA, fEnt: x.fEnt, reserva: String(r.Reservacion_id || ''), huesped: String(r.Huesped_nombre || ''), keep: x.fotos.slice(), nuevas: [] }
+  OB.f = x ? { id: x.id, hid: x.hid, alojTxt: x.hid ? '' : x.aloj, fecha: x.fEnc, fRep: x.fRep || aseoHoyIso_(), arr: String(r.Fecha_estancia || ''), cat: x.pend ? '' : x.cat, catO: String(r.Categoria_otro || ''), lug: x.lug, lugO: String(r.Lugar_otro || ''), rep: x.rep, desc: x.desc, com: x.com, est: x.est, entA: x.entA, fEnt: x.fEnt, reserva: String(r.Reservacion_id || ''), huesped: String(r.Huesped_nombre || ''), keep: x.fotos.slice(), nuevas: [] }
     : { id: '', repCtx: P.repCtx || null, hid: P.hid || '', alojTxt: '', fecha: P.fecha || '', fRep: aseoHoyIso_(), arr: P.arr || '', cat: '', catO: '', lug: '', lugO: '', rep: yo, desc: '', com: '', est: 'Resguardado', entA: '', fEnt: '', reserva: P.reserva || '', huesped: P.huesped || '', keep: [], nuevas: [], desdeAseo: !!P.desdeAseo };
   obFormPintar_();
 };
