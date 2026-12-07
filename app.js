@@ -68810,7 +68810,7 @@ function axObjSec_(I, sec) {
       <textarea class="at-in" style="margin-top:8px" rows="2" placeholder="Describe el objeto y dónde se encontró…" onchange="axoNota_('${sr}',this)">${pcEsc(x ? x.desc : '')}</textarea></div>`; };
   const body = `<div class="axi-l">${L.map((x, i) => reg(x.id, i + 1, x)).join('')}${B.map((d, i) => reg(d.g, n + i + 1, null)).join('')}</div>
     <div class="axr-add"><button type="button" class="ad-link" style="all:unset;cursor:pointer;color:#4f46e5;font-weight:700;font-size:13px" onclick="axoNueva_('${sh}')">＋ Agregar objeto olvidado</button><span class="at-hint" style="margin:0">${n || B.length ? '' : 'Cada objeto lleva su comentario y una o varias fotos.'}</span></div>`;
-  return sec('objetos', '🧳', 'Objetos olvidados', n ? n + ' objeto' + (n === 1 ? '' : 's') : 'Ninguno', body, n > 0 || B.length > 0);
+  return sec('objetos', '🧳', 'Objetos olvidados', n ? '· ' + n : '', body, true, `<button type="button" class="ad-link" onclick="event.preventDefault();event.stopPropagation();this.closest('details').open=true;axoNueva_('${sh}')">＋ Agregar objeto olvidado</button>`);
 }
 window.axoNueva_ = function (hid) {
   axiSuelta_();
@@ -69938,7 +69938,7 @@ function adPintar_(nuevo) {
   adxCss_();
   const AX = ASEO._adx = ASEO._adx || {};
   const SOLO = (ASEO._dr && ASEO._dr.solo) || '';
-  const sec = (k, ico, tit, res, body, abierta) => `<details class="adx" data-sec="${k}" ${(SOLO ? SOLO === k : (AX[k] ?? abierta)) ? 'open' : ''} ontoggle="${SOLO ? '' : `(ASEO._adx=ASEO._adx||{})['${k}']=this.open`}"><summary><span class="i">${ico}</span><b>${tit}</b><span class="r">${res || ''}</span><span class="cv">⌄</span></summary><div class="adx-b">${body}</div></details>`;
+  const sec = (k, ico, tit, res, body, abierta, acc) => `<details class="adx ${acc ? 'adx-acc' : ''}" data-sec="${k}" ${(SOLO ? SOLO === k : (AX[k] ?? abierta)) ? 'open' : ''} ontoggle="${SOLO ? '' : `(ASEO._adx=ASEO._adx||{})['${k}']=this.open`}"><summary><span class="i">${ico}</span><b>${tit}</b>${acc ? `<span class="n">${res || ''}</span><span class="r">${acc}</span>` : `<span class="r">${res || ''}</span>`}<span class="cv">⌄</span></summary><div class="adx-b">${body}</div></details>`;
   const autoCO = I.g.sal.length > 0, srvCur = axSrv_(I.asigId, autoCO), DT = AT_DEPTO[I.depto] || AT_DEPTO.limpieza, srvTxt = ((AX_SRV.find(x => x[0] === srvCur) || AX_SRV[3])[1]).replace(/^\S+\s/, '');
   const inc = !!axEx_(I.asigId).incidencia, desalojo = !!(I.xs && I.esHoyC && !I.esCopia), nSol = (I.trd ? 1 : 0) + (I.temp ? 1 : 0), nFot = (axEx_(I.asigId).fotos || []).length;
   const plHtml = plBox_(plDe_(I.depto, srvCur), I.asigId, { id: I.asigId, hid: I.hid });
@@ -69956,7 +69956,7 @@ function adPintar_(nuevo) {
         <div class="ad-ppl">${I.pA.map(n => per(n, 'Aseo', 'Limpieza › ' + srvTxt)).join('')}${I.pI.map(n => per(n, 'Inspección', 'Limpieza › Inspección')).join('')}${!I.pA.length && !I.pI.length ? '<span class="at-hint" style="margin:0">Sin asignar</span>' : ''}</div>
         ${desalojo ? `<div class="ad-tgl" onclick="aseoNoSale_('${pcEsc(String(I.xs.b.Id))}','${hid}',${!I.noSale})"><div><b>${I.noSale ? 'El huésped NO ha desalojado' : '¿No ha desalojado?'}</b><small>${I.noSale ? 'Clic cuando ya haya salido' : 'Activa la alerta si el huésped sigue adentro'}</small></div><span class="ad-sw ${I.noSale ? 'red' : 'off'}"></span></div>` : ''}</div>
       ${(() => { const L = I.hid ? rtAbiertosDe_(I.hid) : []; return L.length ? `<div class="adx-al" data-sec="mant"><div class="lab" style="margin-top:0">Mantenimiento abierto en este alojamiento</div><div class="ad-ppl">${L.map(t => `<div class="ad-pp" style="cursor:pointer" onclick="rtAbrirA_('${pcEsc(t.rtId)}')">${prio4Html_(t.prioridad, true)}<span>🔧 ${pcEsc(t.titulo)}</span><em>${t.bloquea ? '<b style="color:#dc2626">🚫 Inhabitable</b>' : PRIO4[t.prioridad].t}</em></div>`).join('')}</div></div>` : ''; })()}
-      <div class="adx-pl" data-sec="plantilla" style="--ec:${adEstObj_(I.selE).c}"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}</div>${(() => { const nInc = axIncsDe_(I.asigId).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '⚠️', 'Incidencias', nInc ? nInc + ' incidencia' + (nInc === 1 ? '' : 's') + (nFot ? ' · ' + nFot + ' foto' + (nFot === 1 ? '' : 's') : '') : gen ? 'Con comentario' : 'Ninguna', axRepHtml_(I.asigId, I.hid), nInc > 0 || gen); })()}${srvCur === 'checkout' && I.depto === 'limpieza' && I.hid ? axObjSec_(I, sec) : ''}
+      <div class="adx-pl" data-sec="plantilla" style="--ec:${adEstObj_(I.selE).c}"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}</div>${(() => { const nInc = axIncsDe_(I.asigId).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '⚠️', 'Incidencias', nInc ? '· ' + nInc + (nFot ? ' · ' + nFot + ' foto' + (nFot === 1 ? '' : 's') : '') : gen ? '· con comentario' : '', axRepHtml_(I.asigId, I.hid), true, `<button type="button" class="ad-link" onclick="event.preventDefault();event.stopPropagation();this.closest('details').open=true;axiNueva_('${id}','${hid}')">＋ Agregar incidencia</button>`); })()}${srvCur === 'checkout' && I.depto === 'limpieza' && I.hid ? axObjSec_(I, sec) : ''}
       ${evs.length ? sec('linea', '🚪', 'Programación', [I.g.sal.length ? I.g.sal.length + ' sale' : '', I.g.ent.length ? I.g.ent.length + ' entra' : '', (I.g.cur || []).length ? (I.g.cur || []).length + ' hospedado' : ''].filter(Boolean).join(' · '), `${evs.length ? `<div class="ad-tl">${evs.join('')}</div>` : ''}`, true) : ''}
       ${histSecHtml_([I.asigId].concat(I.ids || []).map(x => 'A:' + x), true)}
     </div>`;
@@ -71314,6 +71314,11 @@ html body #ad-drawer .adx-db.adx-fmt details.adx>summary .r{font-size:12px!impor
 html body #ad-drawer .adx-db.adx-fmt details.adx>.adx-b{padding:0 0 2px!important}
 html body #ad-drawer .adx-db.adx-fmt .at-in,html body #ad-drawer .adx-db.adx-fmt textarea{background:#f8f9fb!important;border:1px solid #e3e6eb!important;border-radius:8px!important;padding:7px 10px!important;font-size:12.5px!important}
 html body #ad-drawer .adx-db.adx-fmt .ad-link{font-size:12px!important;font-weight:600!important;color:#4f46e5!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx-acc>summary .n{font-size:11px;font-weight:600;color:#9aa1ad;white-space:nowrap}
+html body #ad-drawer .adx-db.adx-fmt details.adx-acc>summary .r{max-width:none!important;overflow:visible!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx-acc .axr-add>.ad-link{display:none!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx-acc .axr-add{margin-top:0!important;padding-top:0!important;border-top:0!important}
+html body #ad-drawer .adx-db.adx-fmt details.adx-acc .axr-add .at-hint{font-size:11px!important;color:#6b7280!important}
 /* v2645 · ventana lateral con una sola sección */
 html body #ad-drawer .adx-db.adx-solo>*{display:none!important}
 html body #ad-drawer .adx-db.adx-solo[data-solo="otros"]>details[data-sec="otros"],html body #ad-drawer .adx-db.adx-solo[data-solo="objetos"]>details[data-sec="objetos"]{display:block!important;border-top:0!important;margin-top:0!important}
