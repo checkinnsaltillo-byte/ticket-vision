@@ -71299,7 +71299,8 @@ html body .ad-card.bw>.ad-ft>.ad-est.on{background:#fecaca!important;color:#b91c
 html body #module-aseo .ck2-bar{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:flex-end!important;gap:22px 8px!important}
 html body #module-aseo .ck2-bar>.ck2-top{flex:0 0 100%!important;flex-wrap:nowrap!important;gap:8px!important;align-items:center!important;margin:0!important;padding:0!important;border:0!important}
 html body #module-aseo .ck2-bar>.ck2-top .ck2-search{flex:1 1 150px!important;min-width:130px!important;width:auto!important;max-width:none!important}
-html body #module-aseo .ck2-bar>.ck2-top .ck2-search input{width:100%!important;box-sizing:border-box}
+html body #module-aseo .ck2-bar>.ck2-top .ck2-search{margin:0!important;height:36px!important;align-self:center!important} /* v2668: alineado con el botón Filtros */
+html body #module-aseo .ck2-bar>.ck2-top .ck2-search input{width:100%!important;height:36px!important;display:block!important;margin:0!important;box-sizing:border-box}
 html body #module-aseo .ck2-bar>.ck2-top .ck2-sp{display:none!important}
 html body #module-aseo .ck2-bar>.ck2-top .aseo-btn{flex:none!important;white-space:nowrap!important;padding-left:10px!important;padding-right:10px!important}
 html body #module-aseo .ck2-bar>.ck2-fil{flex:0 0 100%!important}
