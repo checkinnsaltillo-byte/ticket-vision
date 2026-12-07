@@ -71320,6 +71320,7 @@ html body #module-aseo .ck2-bar>.ck2-top .ck2-search{margin:0!important;height:3
 #module-aseo .ad-vwbox .ad-seg>button{display:flex!important;justify-content:flex-start!important;align-items:center;width:100%;text-align:left;height:auto!important;min-height:0!important;line-height:1.3;padding:8px 10px!important;border:0!important;border-radius:8px!important;background:none;color:#334155;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
 #module-aseo .ad-vwbox .ad-seg>button:hover{background:#f1f5f9}
 #module-aseo .ad-vwbox .ad-seg>button.on{background:#eef2ff!important;color:#4338ca!important;font-weight:600}
+html body #module-aseo #aseo-vw .ad-vwbox .ad-seg{border:0!important;border-radius:0!important;background:none!important;padding:0!important}html body #module-aseo #aseo-vw .ad-vwbox .ad-seg+.ad-seg,html body #module-aseo #aseo-vw .ad-vwbox>span+span .ad-seg{border-top:1px solid #eef2f7!important;margin-top:6px!important;padding-top:6px!important} /* v2671: sin recuadros dentro de la caja */
 html body #module-aseo .ck2-bar>.ck2-top .ck2-search input{width:100%!important;height:36px!important;display:block!important;margin:0!important;box-sizing:border-box}
 html body #module-aseo .ck2-bar>.ck2-top .ck2-sp{display:none!important}
 html body #module-aseo .ck2-bar>.ck2-top .aseo-btn{flex:none!important;white-space:nowrap!important;padding-left:10px!important;padding-right:10px!important}
