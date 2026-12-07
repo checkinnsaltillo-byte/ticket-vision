@@ -69014,7 +69014,7 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
     const k = kDe(I), sk = pcEsc(k), sh = pcEsc(String(I.hid || '')), dia = pcEsc(I.tarea ? (I.dia || hoy) : hoy), sid = pcEsc(id);
     const r = axIncRow_(id), conTarea = r ? icLigsVal_(r).length > 0 : false, x = r ? icRow_(r) : null, cerrada = x ? icCerrada_(x) : false;
     const levP = !conTarea && (window.__levPend || {})[String(id)] && Date.now() - window.__levPend[String(id)] < 150_000;
-    return `<div class="ad-puente" role="button" title="Ver los detalles de la incidencia" onclick="event.stopPropagation();axIncAbrir_('${sk}','${sh}','${dia}','${sid}')"><span class="ar">⇅</span><span class="tx ad-pz"><span class="ax-inc on split"><span class="i1">⚠️ Incidencia${adIncMot_(id)}</span></span>${conTarea ? '<small>🛠 Tarea correctiva creada</small>' : levP ? '<small>⏳ Creando tarea correctiva de mantenimiento…</small>' : cerrada ? `<small>${pcEsc((IC_EST.find(e => e.k === x.est) || {}).t || x.est)}</small>` : `<button type="button" class="ad-cta" onclick="event.stopPropagation();axIncCorrectiva_('${sk}','${sh}','${dia}','${sid}')">🛠 Crear tarea correctiva</button>`}</span></div>`;
+    return `<div class="ad-puente" role="button" title="Ver los detalles de la incidencia" onclick="event.stopPropagation();axIncAbrir_('${sk}','${sh}','${dia}','${sid}')"><span class="ar">⇅</span><span class="tx ad-pz"><span class="ax-inc on split"><span class="i1">⚠️ Incidencia${adIncMot_(id)}</span></span>${conTarea ? '<small>🛠 Tarea correctiva creada</small>' : levP ? '<small>⏳ Creando tarea correctiva de mantenimiento…</small>' : cerrada ? `<small>${pcEsc((IC_EST.find(e => e.k === x.est) || {}).t || x.est)}</small>` : `<button type="button" class="ad-cta" onclick="event.stopPropagation();axIncCorrectiva_('${sk}','${sh}','${dia}','${sid}')">🛠 Crear tarea</button>`}</span></div>`;
   };
   const pinta = I => {
     if (ASEO.simple) return pinta0(I); // vista «Simple»: la incidencia va como chip dentro de la card
@@ -70600,7 +70600,7 @@ const NP_REGLAS = [
   ['🧽', 'Tareas y cards', '', [
     '<b>Operaciones para personal no administrativo</b> (sin Puesto «Administración» ni rol Administrador): solo ve sus asignaciones; los KPIs y filtros cuentan solo lo suyo; arriba solo tiene «Actualizar»; no ve Incidencias ni Pendientes; en sus cards solo puede cambiar el <b>estado</b> (sin validar: «Terminado» queda por validar) y marcar <b>«¿No ha desalojado?»</b>; lo demás es de solo lectura (sin detalles).',
     '<b>Estados de la card:</b> Pendiente · En proceso · Terminado · Inspeccionado. «Terminado» va en dos pasos con el mismo botón: 1er clic = terminado (por validar), 2º clic = validado (✓ Term.), otro clic quita la validación. Los demás no requieren validación. «Inspeccionado» pide confirmación.',
-    '<b>Incidencia en una card:</b> aparece debajo de la card en un recuadro rojo; si sigue abierta y no tiene tarea correctiva, el enlace «🛠 Crear tarea correctiva» abre directo esa sección.',
+    '<b>Incidencia en una card:</b> aparece debajo de la card en un recuadro rojo; si sigue abierta y no tiene tarea correctiva, el enlace «🛠 Crear tarea» abre directo esa sección.',
     '<b>Archivar una card:</b> sale del tablero, de los KPIs y de las listas, resúmenes y avisos del bot. Se ven en ☰ › «Ver archivadas», donde se pueden desarchivar.',
     '<b>🧪 Prueba · Ver como:</b> junto al título del Operaciones, un administrador puede ver la pantalla como la vería cualquier persona del personal (sus permisos y asignaciones). El borde punteado ámbar indica que estás en prueba; lo que hagas se guarda a tu nombre.',
     '<b>Marcas en las listas:</b> ✱ = entra huésped hoy (prioridad) · ✱✱ = además la reserva pide entrada temprana.',
@@ -71879,10 +71879,10 @@ function icFormPintar_() {
   const mots = F.cls === 'huesped' ? [...new Set(Object.keys(IC_MOT_H).concat(F.mot))] : [...new Set(Object.keys(icCatalogo_()).filter(k => !/^H:/.test(k)).concat(F.mot, ['Otro']))]; // «Otro» siempre al final
   const cancelar = F.id ? `icFormCancelar_()` : IC.volver ? 'icVolver_()' : 'icCerrar_()';
   if (F.soloLev) {
-    dr.innerHTML = `<div class="ad-dh"><div class="r">${icVolverBtn_(true)}<b class="ad-ftit">🛠 ${F.tareaLig ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}</b><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>
+    dr.innerHTML = `<div class="ad-dh"><div class="r">${icVolverBtn_(true)}<b class="ad-ftit">🛠 ${F.tareaLig ? 'Crear otra tarea' : 'Crear tarea'}</b><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>
         <div class="ic-tag">⚠️ Incidencia</div><div class="ad-sub">${pcEsc([F.clas.join(', ') || F.mot.join(', '), F.hid ? (atAloj_(F.hid).corto || '').toUpperCase() : '', F.id].filter(Boolean).join(' · '))}</div></div>
       <div class="ad-db adx-db icf">${icLevTopHtml_()}${icLevSecs_()}</div>
-      <div class="ad-ft"><button type="button" class="ad-bt" onclick="${cancelar}">Cancelar</button><button type="button" class="ad-bt pri" id="ic-ok" onclick="icGuardar_()">Crear tarea correctiva</button></div>`;
+      <div class="ad-ft"><button type="button" class="ad-bt" onclick="${cancelar}">Cancelar</button><button type="button" class="ad-bt pri" id="ic-ok" onclick="icGuardar_()">Crear tarea</button></div>`;
     const b0 = dr.querySelector('.ad-db'); if (b0) b0.scrollTop = top;
     return;
   }
@@ -71913,7 +71913,7 @@ function icFormPintar_() {
       <label class="at-l">Reportó</label>
       <select class="at-in" onchange="IC.f.rep=this.value"><option value="">Sin especificar</option>${nombres.map(n => `<option ${n === F.rep ? 'selected' : ''}>${pcEsc(n)}</option>`).join('')}</select>
       ${F.tareaLig ? `<div class="ad-hint">Tarea correctiva ya creada: ${F.tareaLig.split(', ').map(l => pcEsc(icLigTxt_(l))).join(' · ')}</div>` : ''}
-      <div class="ic-ck ${F.lev ? 'on' : ''}" onclick="icLev_()"><span class="ck">${F.lev ? '✓' : ''}</span><div><b>${F.tareaLig ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}</b><small>Crea también la tarea en «Aseo y Mantenimiento» con los datos de esta incidencia</small></div></div>
+      <div class="ic-ck ${F.lev ? 'on' : ''}" onclick="icLev_()"><span class="ck">${F.lev ? '✓' : ''}</span><div><b>${F.tareaLig ? 'Crear otra tarea' : 'Crear tarea'}</b><small>Crea también la tarea en «Aseo y Mantenimiento» con los datos de esta incidencia</small></div></div>
       ${F.lev ? `<div class="ic-lev">${icLevHtml_()}</div>` : ''}
       <div class="at-row" style="justify-content:space-between;margin-top:10px"><span class="at-k" style="width:auto">Personas involucradas</span><button type="button" class="ad-link" onclick="icFormPers_(this)">＋ Añadir persona</button></div>
       <div class="at-chips" id="ic-pers">${icPersChips_()}</div>`}
@@ -71982,7 +71982,7 @@ window.icGuardar_ = async function () {
     if (F.L && F.L.titulo != null && !String(F.L.titulo).trim()) return alert('Escribe el título de la tarea correctiva.');
     const btn = document.getElementById('ic-ok'); if (btn) { btn.disabled = true; btn.textContent = '⏳ Creando…'; }
     try { await icLevantar_(F, F.id); IC.f = null; icRender_(); icAbrir_(F.id, F.ctx || undefined); try { aseoRender_(); } catch (_) {} }
-    catch (e) { alert('No se pudo crear la tarea correctiva: ' + (e.message || e)); if (btn) { btn.disabled = false; btn.textContent = 'Crear tarea correctiva'; } }
+    catch (e) { alert('No se pudo crear la tarea correctiva: ' + (e.message || e)); if (btn) { btn.disabled = false; btn.textContent = 'Crear tarea'; } }
     return;
   }
   if (!F.hid && !F.alojTxt) return alert('Elige el alojamiento.');
