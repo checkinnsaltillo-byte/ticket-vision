@@ -69495,6 +69495,9 @@ function adTblCss_() {
 try { ASEO.vista = localStorage.getItem('aseo-vista2') || 'propiedad'; } catch (_) { ASEO.vista = 'propiedad'; }
 try { const v = localStorage.getItem('aseo-simple2'); if (v != null) ASEO.simple = v === '1'; } catch (_) {} // sin elección: según el rol (adTablero_)
 window.adSimple_ = function (on) { ASEO.simple = !!on; try { localStorage.setItem('aseo-simple2', on ? '1' : '0'); } catch (_) {} aseoRenderSide_(); };
+// v2670: el cuadro de «Vista» se cierra al hacer clic fuera o con Esc
+document.addEventListener('click', e => { const w = document.getElementById('aseo-vw'); if (w && w.classList.contains('open') && !w.contains(e.target)) w.classList.remove('open'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const w = document.getElementById('aseo-vw'); if (w) w.classList.remove('open'); } });
 window.adVista_ = function (v) { ASEO._defPend = false; ASEO.vista = v; try { localStorage.setItem('aseo-vista2', v); } catch (_) {} aseoRenderSide_(); };
 window.adPrioFiltro_ = function (k) { const s = ASEO.fPrio = ASEO.fPrio || []; const i = s.indexOf(k); if (i >= 0) s.splice(i, 1); else s.push(k); aseoRender_(); };
 window.adTipoToggle_ = function (k) { const s = ASEO.fTipo = ASEO.fTipo || []; const i = s.indexOf(k); if (i >= 0) s.splice(i, 1); else s.push(k); aseoRender_(); };
@@ -71302,6 +71305,21 @@ html body #module-aseo .ck2-bar{display:flex!important;flex-direction:row!import
 html body #module-aseo .ck2-bar>.ck2-top{flex:0 0 100%!important;flex-wrap:nowrap!important;gap:8px!important;align-items:center!important;margin:0!important;padding:0!important;border:0!important}
 html body #module-aseo .ck2-bar>.ck2-top .ck2-search{flex:1 1 150px!important;min-width:130px!important;width:auto!important;max-width:none!important}
 html body #module-aseo .ck2-bar>.ck2-top .ck2-search{margin:0!important;height:36px!important;align-self:center!important} /* v2668: alineado con el botón Filtros */
+/* v2670 · opciones de vista dentro del botón «Vista» */
+#module-aseo .ad-vw{position:relative;display:inline-flex}
+#module-aseo .ad-vwb{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#1e293b;font-weight:600;font-size:13px;cursor:pointer}
+#module-aseo .ad-vw.open .ad-vwb{background:#eef2ff;border-color:#c7d2fe;color:#4338ca}
+#module-aseo .ad-vwc{font-size:10px;opacity:.7}
+#module-aseo .ad-vwbox{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:60;min-width:210px;padding:8px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.16)}
+#module-aseo .ad-vw.open .ad-vwbox{display:block}
+#module-aseo .ad-vwbox>span{display:block!important}
+#module-aseo .ad-vwbox>span:empty{display:none!important}
+#module-aseo .ad-vwbox .ad-seg{display:flex!important;flex-direction:column;align-items:stretch;gap:1px;border:0!important;background:none!important;padding:0!important;margin:0!important;border-radius:0!important;box-shadow:none!important;width:auto;height:auto!important;min-height:0!important;max-width:none!important;overflow:visible!important}
+#module-aseo .ad-vwbox .ad-seg+.ad-seg,#module-aseo .ad-vwbox>span+span .ad-seg{border-top:1px solid #eef2f7!important;margin-top:6px!important;padding-top:6px!important}
+#module-aseo .ad-vwbox .ad-seg>span{display:block!important;position:static!important;padding:4px 10px 3px!important;border:0!important;background:none!important;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8}
+#module-aseo .ad-vwbox .ad-seg>button{display:flex!important;justify-content:flex-start!important;align-items:center;width:100%;text-align:left;height:auto!important;min-height:0!important;line-height:1.3;padding:8px 10px!important;border:0!important;border-radius:8px!important;background:none;color:#334155;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+#module-aseo .ad-vwbox .ad-seg>button:hover{background:#f1f5f9}
+#module-aseo .ad-vwbox .ad-seg>button.on{background:#eef2ff!important;color:#4338ca!important;font-weight:600}
 html body #module-aseo .ck2-bar>.ck2-top .ck2-search input{width:100%!important;height:36px!important;display:block!important;margin:0!important;box-sizing:border-box}
 html body #module-aseo .ck2-bar>.ck2-top .ck2-sp{display:none!important}
 html body #module-aseo .ck2-bar>.ck2-top .aseo-btn{flex:none!important;white-space:nowrap!important;padding-left:10px!important;padding-right:10px!important}

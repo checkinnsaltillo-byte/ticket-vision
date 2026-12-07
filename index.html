@@ -89,7 +89,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>/* Operaciones «modo personal»: se aplica desde el inicio de sesión (sin parpadeo de botones) */
 body.cl-emp-u #module-aseo .ck-bar .aseo-btn:not(.cl-keep),body.cl-emp-u #module-aseo .ck2-bar .aseo-btn:not(.cl-keep),body.cl-emp-u #aseo-dnav,body.cl-emp-u #aseo-cal,body.cl-emp-u #aseo-split{display:none!important}
-body.cl-emp-u #module-aseo .aseo-grid{grid-template-columns:1fr!important}body.cl-emp-u #module-aseo #aseo-kpis,body.cl-emp-u #module-aseo .cl-nav-slot,body.cl-emp-u #module-aseo #aseo-ham-slot,body.cl-emp-u #module-aseo .ck2-search,body.cl-emp-u #module-aseo #aseo-fil-slot,body.cl-emp-u #module-aseo .ck2-r:has(#aseo-vista-slot){display:none!important}</style>
+body.cl-emp-u #module-aseo .aseo-grid{grid-template-columns:1fr!important}body.cl-emp-u #module-aseo #aseo-kpis,body.cl-emp-u #module-aseo .cl-nav-slot,body.cl-emp-u #module-aseo #aseo-ham-slot,body.cl-emp-u #module-aseo .ck2-search,body.cl-emp-u #module-aseo #aseo-fil-slot,body.cl-emp-u #module-aseo #aseo-vista-slot{display:none!important}</style>
 </head>
 <body>
 
@@ -1873,13 +1873,12 @@ body.cl-emp-u #module-aseo .aseo-grid{grid-template-columns:1fr!important}body.c
         <div class="ck2-r ck2-fil" id="aseo-fil-slot" hidden></div>
         <div class="ck2-r">
           <div class="ck2-strip">
-          <span id="aseo-vista-slot"></span>
+          <div class="ad-vw" id="aseo-vw"><button type="button" class="aseo-btn ad-vwb" onclick="this.parentNode.classList.toggle('open')" aria-haspopup="true" title="Opciones de vista"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/><circle cx="7" cy="5.5" r="1.8" fill="#fff"/><circle cx="13" cy="10" r="1.8" fill="#fff"/><circle cx="8.5" cy="14.5" r="1.8" fill="#fff"/></svg>Vista<span class="ad-vwc">▾</span></button><div class="ad-vwbox"><span id="aseo-vista-slot"></span><span id="aseo-calv-slot"></span></div></div>
           </div>
         </div>
         <div class="ck2-r">
           <div class="ck2-strip">
           <div class="ck-dnav" id="aseo-dnav" role="group" aria-label="Fecha"></div>
-          <span id="aseo-calv-slot"></span>
           <button type="button" class="aseo-btn ck2-tog" id="aseo-cal-btn" onclick="aseoToggleCal_()" title="Mostrar calendario" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2.5"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg><span>Calendario</span></button>
           </div>
         </div>
@@ -2997,7 +2996,7 @@ body.cl-emp-u #module-aseo .aseo-grid{grid-template-columns:1fr!important}body.c
   <!-- PDF.js para previsualizar PDFs como imágenes -->
   <!-- SheetJS para parsear xlsx en cliente (Carga de datos bancarios) -->
   <script src="gm-auth.js?v=2"></script>
-  <script src="app.js?v=2669"></script>
+  <script src="app.js?v=2670"></script>
   <!-- ═══════════════════ Bottom nav bar (5 shortcuts, sistema global) ═══════════════════ -->
   <style>
     @keyframes botcCritPulse { 0%{transform:scale(1);box-shadow:0 0 0 0 rgba(124,29,29,.75)} 70%{transform:scale(1.15);box-shadow:0 0 0 8px rgba(124,29,29,0)} 100%{transform:scale(1);box-shadow:0 0 0 0 rgba(124,29,29,0)} }
