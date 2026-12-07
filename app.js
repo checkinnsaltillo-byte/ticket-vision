@@ -9299,12 +9299,33 @@ function clNavHtml_(act) {
     prog: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.6 1.6"/></svg>',
   };
   const tab = (k, ic, l, mod, on) => { const o = on != null ? on : act === k; return `<button type="button" role="tab" aria-selected="${o}" class="cl-tab ${o ? 'on' : ''}" onclick="switchModule('${mod}')">${IC[ic]}<span>${l}</span></button>`; };
-  const tabs = (clPuede_('aseo') || clPuede_('breezeway') ? tab('checkinn', 'tareas', 'Tareas', 'aseo', enTareas) : '')
+  // v2672: «Tareas» tiene submenú por tipo → flechita y lista desplegable al oprimir
+  const subK = window.ASEO ? ((ASEO.sub === 'inspeccion' ? 'limpieza' : ASEO.sub) || 'todos') : 'todos';
+  const subT = (() => { const r = CL_SUBS.find(x => x[0] === subK); return r ? (r[2] || (AT_DEPTO[subK] || {}).t || '') : ''; })();
+  const tabSub = on => `<button type="button" role="tab" aria-selected="${on}" aria-haspopup="true" class="cl-tab cl-tab-sm ${on ? 'on' : ''}" onclick="clSubMenu_(this, ${on ? `'${subK}'` : "''"})">${IC.tareas}<span>Tareas${on && subT ? `<span style="font-weight:500;opacity:.75"> · ${subT}</span>` : ''}</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:11px;height:11px;margin-left:1px;flex:none"><path d="m5 7.5 5 5 5-5"/></svg></button>`;
+  const tabs = (clPuede_('aseo') || clPuede_('breezeway') ? (window.ASEO ? tabSub(enTareas) : tab('checkinn', 'tareas', 'Tareas', 'aseo', enTareas)) : '')
     + (clPuede_('incidencias') ? tab('incidencias', 'inc', 'Incidencias', 'incidencias') : '') + (clPuede_('objetos') ? tab('objetos', 'obj', 'Objetos olvidados', 'objetos') : '')
     + (clPuede_('tareas') ? tab('tareas', 'inv', 'Inventarios', 'tareas') : ''); // v2127: en modo personal se respeta lo marcado en «Editar empleado»
   const chips = enTareas && window.ASEO ? `<div class="cl-chips" role="group" aria-label="Filtrar por tipo de tarea"><span class="cl-chips-l">Tipo</span>${CL_SUBS.map(([k, ico, t]) => { const D = AT_DEPTO[k] || {}; const on = ((ASEO.sub === 'inspeccion' ? 'limpieza' : ASEO.sub) || 'todos') === k; return `<button type="button" class="cl-chip ${on ? 'on' : ''}" aria-pressed="${on}" style="--c:${D.c || '#0f1729'}" onclick="clSub_('${k}')"><i></i>${t || D.t}</button>`; }).join('')}</div>` : '';
-  return tabs.trim() ? `<div class="cl-nav2"><div class="cl-tabs" role="tablist" aria-label="Secciones de Operaciones">${tabs}</div></div>${chips}` : '';
+  return tabs.trim() ? `<div class="cl-nav2"><div class="cl-tabs" role="tablist" aria-label="Secciones de Operaciones">${tabs}</div></div>` : ''; // v2672: sin renglón de chips (van en el submenú de «Tareas»)
 }
+// v2672 · lista desplegable del submenú de «Tareas» (flotante bajo la pestaña)
+function clSubMenuCerrar_() { const m = document.getElementById('cl-submenu'); if (m) m.remove(); }
+window.clSubMenu_ = function (btn, act) {
+  if (document.getElementById('cl-submenu')) return clSubMenuCerrar_();
+  if (!document.getElementById('cl-submenu-css')) { const st = document.createElement('style'); st.id = 'cl-submenu-css'; st.textContent = '#cl-submenu{position:fixed;z-index:9000;min-width:220px;padding:8px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.16);font-family:Inter,system-ui,sans-serif}#cl-submenu button{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;color:#334155;font:500 13px/1.3 Inter,system-ui,sans-serif;text-align:left;cursor:pointer;white-space:nowrap}#cl-submenu button:hover{background:#f1f5f9}#cl-submenu button.on{background:#eef2ff;color:#4338ca;font-weight:600}#cl-submenu button i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}'; document.head.appendChild(st); }
+  const m = document.createElement('div'); m.id = 'cl-submenu'; m.setAttribute('role', 'menu');
+  m.innerHTML = CL_SUBS.map(([k, ico, t]) => { const D = AT_DEPTO[k] || {}; return `<button type="button" role="menuitem" class="${k === act ? 'on' : ''}" style="--c:${D.c || '#0f1729'}" onclick="clSubIr_('${k}')"><i></i>${t || D.t}</button>`; }).join('');
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+  setTimeout(() => { const f = e => { if (!m.contains(e.target)) { clSubMenuCerrar_(); document.removeEventListener('click', f, true); window.removeEventListener('scroll', g, true); } }; const g = () => { clSubMenuCerrar_(); document.removeEventListener('click', f, true); window.removeEventListener('scroll', g, true); }; document.addEventListener('click', f, true); window.addEventListener('scroll', g, true); }, 0);
+};
+window.clSubIr_ = function (k) {
+  clSubMenuCerrar_();
+  const mA = document.getElementById('module-aseo'), vis = mA && !mA.classList.contains('hidden');
+  if (!vis) { switchModule(k === 'mantenimiento' ? 'mantenimiento' : 'aseo'); if (k === 'mantenimiento') return; }
+  clSub_(k);
+};
 // Submenú de Tareas: «Todos» = todos los tipos; los demás, solo su tipo. Mantenimiento usa su sección (reportes técnicos).
 window.clSub_ = function (k) {
   if (k === 'inspeccion') k = 'limpieza';
@@ -71299,12 +71320,6 @@ html body .ad-card.bw .ad-r3b .ad-nsi svg{width:19px;height:19px}
 html body .ad-card.bw .r3 .ad-r3b .ad-gd{font-size:13.5px!important}
 html body .ad-card.bw>.ad-ft>.ad-est{background:#bbf7d0!important;color:#166534!important}
 html body .ad-card.bw>.ad-ft>.ad-est.on{background:#fecaca!important;color:#b91c1c!important}
-/* v2664 · barra de Operaciones en 2 renglones (escritorio): 1) filtros, buscador, toggles + Programar limpiezas, Nueva tarea · 2) vista, detalle, fecha, periodo, calendario */
-@media (min-width:860px){
-html body #module-aseo .ck2-bar{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:flex-end!important;gap:22px 8px!important}
-html body #module-aseo .ck2-bar>.ck2-top{flex:0 0 100%!important;flex-wrap:nowrap!important;gap:8px!important;align-items:center!important;margin:0!important;padding:0!important;border:0!important}
-html body #module-aseo .ck2-bar>.ck2-top .ck2-search{flex:1 1 150px!important;min-width:130px!important;width:auto!important;max-width:none!important}
-html body #module-aseo .ck2-bar>.ck2-top .ck2-search{margin:0!important;height:36px!important;align-self:center!important} /* v2668: alineado con el botón Filtros */
 /* v2670 · opciones de vista dentro del botón «Vista» */
 #module-aseo .ad-vw{position:relative;display:inline-flex}
 #module-aseo .ad-vwb{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#1e293b;font-weight:600;font-size:13px;cursor:pointer}
@@ -71321,6 +71336,12 @@ html body #module-aseo .ck2-bar>.ck2-top .ck2-search{margin:0!important;height:3
 #module-aseo .ad-vwbox .ad-seg>button:hover{background:#f1f5f9}
 #module-aseo .ad-vwbox .ad-seg>button.on{background:#eef2ff!important;color:#4338ca!important;font-weight:600}
 html body #module-aseo #aseo-vw .ad-vwbox .ad-seg{border:0!important;border-radius:0!important;background:none!important;padding:0!important}html body #module-aseo #aseo-vw .ad-vwbox .ad-seg+.ad-seg,html body #module-aseo #aseo-vw .ad-vwbox>span+span .ad-seg{border-top:1px solid #eef2f7!important;margin-top:6px!important;padding-top:6px!important} /* v2671: sin recuadros dentro de la caja */
+/* v2664 · barra de Operaciones en 2 renglones (escritorio): 1) filtros, buscador, toggles + Programar limpiezas, Nueva tarea · 2) vista, detalle, fecha, periodo, calendario */
+@media (min-width:860px){
+html body #module-aseo .ck2-bar{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:flex-end!important;gap:22px 8px!important}
+html body #module-aseo .ck2-bar>.ck2-top{flex:0 0 100%!important;flex-wrap:nowrap!important;gap:8px!important;align-items:center!important;margin:0!important;padding:0!important;border:0!important}
+html body #module-aseo .ck2-bar>.ck2-top .ck2-search{flex:1 1 150px!important;min-width:130px!important;width:auto!important;max-width:none!important}
+html body #module-aseo .ck2-bar>.ck2-top .ck2-search{margin:0!important;height:36px!important;align-self:center!important} /* v2668: alineado con el botón Filtros */
 html body #module-aseo .ck2-bar>.ck2-top .ck2-search input{width:100%!important;height:36px!important;display:block!important;margin:0!important;box-sizing:border-box}
 html body #module-aseo .ck2-bar>.ck2-top .ck2-sp{display:none!important}
 html body #module-aseo .ck2-bar>.ck2-top .aseo-btn{flex:none!important;white-space:nowrap!important;padding-left:10px!important;padding-right:10px!important}
@@ -71346,6 +71367,16 @@ html body #module-aseo .ck2-bar .ad-seg button.on{background:#eef2ff!important;c
 html body #module-aseo .ck2-bar #aseo-dnav{border:1px solid #e3e6eb!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important}
 html body #module-aseo .ck2-bar #aseo-dnav .lb{color:#4338ca!important;font-weight:600!important}
 html body #module-aseo .ck2-bar #aseo-cal-btn{border:1px solid #e3e6eb!important;background:transparent!important;box-shadow:none!important;color:#4338ca!important}
+}
+/* v2672 · renglón 1: Guías, Calendario, Programar limpiezas, Nueva tarea · renglón 2: Filtros, buscador, Vista, Fecha, calendario */
+@media (min-width:860px){
+html body #module-aseo .ck2-bar{align-items:center!important}
+html body #module-aseo .ck2-bar>.ck2-top>.ck2-strip{flex:1 1 auto!important;display:flex!important;align-items:center!important;gap:8px!important;width:100%!important}
+html body #module-aseo .ck2-bar>.ck2-top .ck2-strip>.ck2-sp{display:block!important;flex:1 1 auto!important}
+html body #module-aseo .ck2-bar>.ck2-r:not(.ck2-top):not(.ck2-fil)>.ck2-strip{display:flex!important;align-items:center!important;gap:8px!important;flex:none!important}
+html body #module-aseo .ck2-bar>.ck2-r:not(.ck2-top):not(.ck2-fil)>.ck2-strip:has(#aseo-vw){flex:1 1 320px!important;min-width:0!important}
+html body #module-aseo .ck2-bar .ck2-search{flex:1 1 150px!important;min-width:130px!important;width:auto!important;max-width:none!important;margin:0!important;height:36px!important;align-self:center!important}
+html body #module-aseo .ck2-bar .ck2-search input{width:100%!important;height:36px!important;display:block!important;margin:0!important;box-sizing:border-box}
 }
 html body #module-aseo #aseo-prog-btn{background:#0f766e!important;border-color:#0f766e!important;color:#fff!important;font-weight:600!important;box-shadow:0 1px 2px rgba(15,118,110,.25),0 6px 14px -8px rgba(15,118,110,.6)!important}
 html body #module-aseo #aseo-prog-btn:hover{background:#0d6b63!important}
