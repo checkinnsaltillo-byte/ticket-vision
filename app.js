@@ -71295,6 +71295,9 @@ html body .ad-card.bw .ad-r3b .ad-nsi svg{width:19px;height:19px}
 html body .ad-card.bw .r3 .ad-r3b .ad-gd{font-size:13.5px!important}
 html body .ad-card.bw>.ad-ft>.ad-est{background:#bbf7d0!important;color:#166534!important}
 html body .ad-card.bw>.ad-ft>.ad-est.on{background:#fecaca!important;color:#b91c1c!important}
+/* v2659 · tipografía del módulo Operaciones homologada con la ventana de detalles: Inter y negritas en 600 */
+html body #module-aseo,html body #module-aseo *:not(code):not(pre):not(kbd){font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important}
+html body #module-aseo .ad-card.bw .bw-r b,html body #module-aseo .ad-card .ad-asg,html body #module-aseo .ad-card .flag,html body #module-aseo .ad-tr b,html body #module-aseo .cl-title,html body #module-aseo .ad-uav{font-weight:600!important}
 /* v2654 · ventana de detalles con las mismas piezas del formulario «Crea una tarea» (at-l, ad-steps, at-sec, at-hint, at-in) */
 html body #ad-drawer .adx-db.adx-fmt{background:#fff!important;padding:6px 20px 18px!important}
 html body #ad-drawer:has(.adx-fmt) .ad-dh .code{font-size:16px!important;font-weight:600!important}
