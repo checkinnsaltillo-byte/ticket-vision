@@ -68732,7 +68732,7 @@ function axObjIco_(I) {
 function axEstadoMini_(I) {
   if (!I || !I.hid) return '';
   const nb = I.esHoyC && I.G ? I.G.nb : null;
-  return `<span class="ad-est ${nb ? 'on' : ''}" title="${nb ? 'Cerrado: la noche de este día está cerrada en Lodgify' + (nb.auto ? ' (regla «Cerrar noches»)' : nb.by ? ' por ' + pcEsc(nb.by) : '') : 'Publicado: la noche de este día no se ha cerrado desde aquí'}">${nb ? 'Cerrado' : 'Publicado'}</span>`;
+  return `<span class="ad-est ${nb ? 'on' : ''}" title="${nb ? 'Cerrado: la noche de este día está cerrada en Lodgify' + (nb.auto ? ' (regla «Cerrar noches»)' : nb.by ? ' por ' + pcEsc(nb.by) : '') : 'Publicado: la noche de este día no se ha cerrado desde aquí'}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/>${nb ? '<path d="m10 13.5 4 4"/><path d="m14 13.5-4 4"/>' : '<path d="m9 15.5 2 2 4-4"/>'}</svg></span>`;
 }
 // v2643 · icono de objeto olvidado en el pie de la card (solo limpieza de salida); resaltado si ya hay registros.
 function axObjMini_(I) {
@@ -71269,9 +71269,8 @@ html body .ad-card.bw .ad-r3b .ax-mini.rb-retcard::before{font-size:18px!importa
 html body .ad-card.bw .ad-r3b .ad-arch{font-size:17px!important;line-height:1!important}
 html body .ad-card.bw .ad-r3b .ad-nsi svg{width:19px;height:19px}
 html body .ad-card.bw .r3 .ad-r3b .ad-gd{font-size:13.5px!important}
-html body .ad-card.bw>.ad-ft>.ad-est{flex:2.3 1 0!important;font:700 10px Inter,system-ui,sans-serif!important;letter-spacing:0;cursor:default}
-html body .ad-card.bw>.ad-ft>.ad-est.on{background:#374151!important;color:#fff!important}
-html body .ad-card.bw>.ad-ft>.ad-gd{flex:1.4 1 0!important}
+html body .ad-card.bw>.ad-ft>.ad-est{background:#bbf7d0!important;color:#166534!important;cursor:default}
+html body .ad-card.bw>.ad-ft>.ad-est.on{background:#fecaca!important;color:#b91c1c!important}
 /* v2645 · ventana lateral con una sola sección */
 #ad-drawer .adx-db.adx-solo>*:not(.adx-pl),#ad-drawer .adx-db.adx-solo>.adx-pl>*{display:none!important}
 #ad-drawer .adx-db.adx-solo[data-solo="otros"]>.adx-pl>details[data-sec="otros"],#ad-drawer .adx-db.adx-solo[data-solo="objetos"]>.adx-pl>details[data-sec="objetos"]{display:block!important}
