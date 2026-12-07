@@ -68728,6 +68728,12 @@ function axObjIco_(I) {
   const n = axObjsDe_(I.hid, I._dia || aseoDia_(), axObjSalRes_(I)).length; if (!n) return '';
   return `<span class="ad-incchip" style="background:#7c3aed;margin-left:4px" title="${n > 1 ? n + ' objetos olvidados' : 'Objeto olvidado'}">🧳 ${n}</span>`;
 }
+// v2646 · «Estado» del alojamiento ese día en Lodgify (solo informativo): Cerrado si la noche se cerró desde aquí (botón o regla «Cerrar noches»); si no, Publicado.
+function axEstadoMini_(I) {
+  if (!I || !I.hid) return '';
+  const nb = I.esHoyC && I.G ? I.G.nb : null;
+  return `<span class="ad-est ${nb ? 'on' : ''}" title="${nb ? 'Cerrado: la noche de este día está cerrada en Lodgify' + (nb.auto ? ' (regla «Cerrar noches»)' : nb.by ? ' por ' + pcEsc(nb.by) : '') : 'Publicado: la noche de este día no se ha cerrado desde aquí'}">${nb ? 'Cerrado' : 'Publicado'}</span>`;
+}
 // v2643 · icono de objeto olvidado en el pie de la card (solo limpieza de salida); resaltado si ya hay registros.
 function axObjMini_(I) {
   if (!I || I.depto !== 'limpieza' || !I.hid || !(I.g && I.g.sal && I.g.sal.length)) return '';
@@ -69127,7 +69133,7 @@ function adCard_(I) {
     <div class="ad-eq">${equipo}</div>
     <div class="r3 ad-r3w">${(h => h ? `<div class="ad-chd">${h}</div>` : '')(axFila_(I.asigId, I.g.sal.length > 0, I.hid, aseoDia_()) + axObjFila_(I) + axNocheFila_(I))}</div>
     ${adEstRapido_(I.asigId, I.hid, I.selE, false, false)}${plB}
-    <span class="ad-r3b ad-ft"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}<button type="button" class="ax-mini ${axEx_(I.asigId).incidencia ? 'on' : ''}" title="Incidencias de esta tarea" onclick="event.stopPropagation();adAbrirSolo_('${pcEsc(I.k)}','otros')">＋⚠</button>${axObjMini_(I)}${nsIco}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span>
+    <span class="ad-r3b ad-ft"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${axEstadoMini_(I)}<button type="button" class="ax-mini ${axEx_(I.asigId).incidencia ? 'on' : ''}" title="Incidencias de esta tarea" onclick="event.stopPropagation();adAbrirSolo_('${pcEsc(I.k)}','otros')">＋⚠</button>${axObjMini_(I)}${nsIco}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span>
   </div>`;
 }
 // ── Tablero: indicadores + filtro de personal + 4 columnas por estado ──
@@ -71263,6 +71269,9 @@ html body .ad-card.bw .ad-r3b .ax-mini.rb-retcard::before{font-size:18px!importa
 html body .ad-card.bw .ad-r3b .ad-arch{font-size:17px!important;line-height:1!important}
 html body .ad-card.bw .ad-r3b .ad-nsi svg{width:19px;height:19px}
 html body .ad-card.bw .r3 .ad-r3b .ad-gd{font-size:13.5px!important}
+html body .ad-card.bw>.ad-ft>.ad-est{flex:2.3 1 0!important;font:700 10px Inter,system-ui,sans-serif!important;letter-spacing:0;cursor:default}
+html body .ad-card.bw>.ad-ft>.ad-est.on{background:#374151!important;color:#fff!important}
+html body .ad-card.bw>.ad-ft>.ad-gd{flex:1.4 1 0!important}
 /* v2645 · ventana lateral con una sola sección */
 #ad-drawer .adx-db.adx-solo>*:not(.adx-pl),#ad-drawer .adx-db.adx-solo>.adx-pl>*{display:none!important}
 #ad-drawer .adx-db.adx-solo[data-solo="otros"]>.adx-pl>details[data-sec="otros"],#ad-drawer .adx-db.adx-solo[data-solo="objetos"]>.adx-pl>details[data-sec="objetos"]{display:block!important}
