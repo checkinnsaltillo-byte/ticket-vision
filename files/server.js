@@ -17575,7 +17575,7 @@ app.post("/aseo/noche", async (req, res) => {
   try {
     const b = req.body || {}, pid = String(b.hid || "").replace(/\D/g, ""), f = String(b.fecha || ""), user = String(b.user || "").slice(0, 80), bloquear = b.bloquear !== false;
     const N = await _aseoNochesLoad();
-    if (!pid || !(_NOCHE_PILOTO.has(pid) || _nocheRegla(N, pid) || (N.bloq || {})[pid])) return res.status(400).json({ ok: false, error: "Alojamiento fuera de la prueba piloto" });
+    if (!pid) return res.status(400).json({ ok: false, error: "Falta el alojamiento" }); // v2648: el menú «Estado» de la card permite cerrar/abrir la noche de cualquier alojamiento
     if (f !== _mxHoy()) return res.status(400).json({ ok: false, error: "Solo se puede bloquear la noche del día en curso" });
     const r = await _nocheCambiar(pid, f, bloquear, user, false);
     res.status(r.st).json(r.body);

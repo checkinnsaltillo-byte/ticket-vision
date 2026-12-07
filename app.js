@@ -62513,6 +62513,22 @@ function aseoGuiaLinea_(id, hid) {
   return `<div class="mv-guia">${txt}${chk}</div>`;
 }
 // v2639 · «◉ Guía» de la card: menú para elegir Publicar / No publicar (solo administración).
+// v2648 · menú del icono de calendario (Estado de la noche en Lodgify): Publicado / Cerrado. Solo administradores y solo el día en curso.
+window.adEstadoMenu_ = function (anchor, hid, cerrado) {
+  aseoEnsureCss_();
+  document.querySelectorAll('.pz-pop').forEach(p => p.remove());
+  const pop = document.createElement('div'); pop.className = 'pz-pop'; pop.style.width = '210px';
+  const op = (c, t, sub) => { const on = c === !!cerrado; return `<div class="pz-opt ${on ? 'on' : ''}" data-c="${c ? 1 : 0}"><span class="pz-ck sm ${on ? 'on' : ''}">${on ? '✓' : ''}</span><span><b style="font-weight:700">${t}</b><small style="display:block;color:#64748b;font-size:11px">${sub}</small></span></div>`; };
+  pop.innerHTML = `<div style="font-size:11px;font-weight:900;color:#475569;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Noche de hoy en Lodgify</div>${op(false, 'Publicado', 'La noche se puede reservar')}${op(true, 'Cerrado', 'Nadie puede reservar la noche')}`;
+  document.body.appendChild(pop);
+  const rc = anchor.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(window.innerWidth - 218, rc.left)) + 'px';
+  pop.style.top = (rc.bottom + 6 + 130 > window.innerHeight ? Math.max(8, rc.top - 136) : rc.bottom + 6) + 'px';
+  const cerrar = () => { pop.remove(); document.removeEventListener('mousedown', fuera); };
+  const fuera = e => { if (!pop.contains(e.target)) cerrar(); };
+  pop.querySelectorAll('.pz-opt').forEach(el => { el.onclick = ev => { ev.stopPropagation(); const c = el.dataset.c === '1'; cerrar(); if (c !== !!cerrado) aseoNoche_(hid, c); }; });
+  setTimeout(() => document.addEventListener('mousedown', fuera), 0);
+};
 window.adGuiaMenu_ = function (anchor, key, noPub) {
   aseoEnsureCss_();
   document.querySelectorAll('.pz-pop').forEach(p => p.remove());
@@ -68732,7 +68748,7 @@ function axObjIco_(I) {
 function axEstadoMini_(I) {
   if (!I || !I.hid) return '';
   const nb = I.esHoyC && I.G ? I.G.nb : null;
-  return `<span class="ad-est ${nb ? 'on' : ''}" title="${nb ? 'Cerrado: la noche de este día está cerrada en Lodgify' + (nb.auto ? ' (regla «Cerrar noches»)' : nb.by ? ' por ' + pcEsc(nb.by) : '') : 'Publicado: la noche de este día no se ha cerrado desde aquí'}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/>${nb ? '<path d="m10 13.5 4 4"/><path d="m14 13.5-4 4"/>' : '<path d="m9 15.5 2 2 4-4"/>'}</svg></span>`;
+  return `<span class="ad-est ${nb ? 'on' : ''}" title="${nb ? 'Cerrado: la noche de este día está cerrada en Lodgify' + (nb.auto ? ' (regla «Cerrar noches»)' : nb.by ? ' por ' + pcEsc(nb.by) : '') : 'Publicado: la noche de este día no se ha cerrado desde aquí'}${I.esHoyC && !(typeof clModoPersonal_ === 'function' && clModoPersonal_()) ? ` · clic para cambiar" role="button" style="cursor:pointer" onclick="event.stopPropagation();adEstadoMenu_(this,'${pcEsc(String(I.hid))}',${!!nb})` : ''}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/>${nb ? '<path d="m10 13.5 4 4"/><path d="m14 13.5-4 4"/>' : '<path d="m9 15.5 2 2 4-4"/>'}</svg></span>`;
 }
 // v2643 · icono de objeto olvidado en el pie de la card (solo limpieza de salida); resaltado si ya hay registros.
 function axObjMini_(I) {
@@ -71269,7 +71285,7 @@ html body .ad-card.bw .ad-r3b .ax-mini.rb-retcard::before{font-size:18px!importa
 html body .ad-card.bw .ad-r3b .ad-arch{font-size:17px!important;line-height:1!important}
 html body .ad-card.bw .ad-r3b .ad-nsi svg{width:19px;height:19px}
 html body .ad-card.bw .r3 .ad-r3b .ad-gd{font-size:13.5px!important}
-html body .ad-card.bw>.ad-ft>.ad-est{background:#bbf7d0!important;color:#166534!important;cursor:default}
+html body .ad-card.bw>.ad-ft>.ad-est{background:#bbf7d0!important;color:#166534!important}
 html body .ad-card.bw>.ad-ft>.ad-est.on{background:#fecaca!important;color:#b91c1c!important}
 /* v2645 · ventana lateral con una sola sección */
 #ad-drawer .adx-db.adx-solo>*:not(.adx-pl),#ad-drawer .adx-db.adx-solo>.adx-pl>*{display:none!important}
