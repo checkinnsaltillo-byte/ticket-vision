@@ -68641,6 +68641,38 @@ function axComentHtml_(k, hid) { const c = axEx_(k), id = 'axc-' + String(k).rep
   return `<div class="lab">💬 Comentarios</div><textarea class="at-in" id="${id}" rows="3" style="width:100%;box-sizing:border-box" placeholder="Escribe un comentario…" onchange="axComentGuardar_('${pcEsc(k)}','${pcEsc(String(hid || ''))}',this)">${pcEsc(c.comentarios || '')}</textarea><div class="at-hint" id="${id}-m" style="margin:2px 0 0">${c.comAt ? `Último cambio: ${pcEsc(c.comBy || '')} · ${new Date(c.comAt).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</div>`; }
 // v2139: indicador 💬 en la card cuando la tarea tiene comentarios (el texto aparece al pasar el cursor)
 function axIncIco_(k) { const e = axEx_(k), n = Math.max(axIncIds_(k).length, axIncsDe_(k).filter(x => x.nota || x.fotos.length).length); if (!n) return axComChip_(k); if (e.incidencia && axIncIds_(k).length > 1 && !(typeof clModoPersonal_ === 'function' && clModoPersonal_())) return ''; atGalCss_(); return `<span class="ad-com" style="color:#dc2626" title="${n > 1 ? n + ' incidencias reportadas' : 'Incidencia reportada'}">⚠️${n > 1 ? ' ' + n : ''}</span>`; }
+// v2621 · Objetos olvidados dentro de la tarea de limpieza check-out: sección en la ventana lateral + chip en la card.
+// Un objeto pertenece a la card si es del mismo alojamiento y se encontró ese día, o si está ligado a la reserva que salió.
+function axObjCarga_() {
+  if (OB.cargado || OB.cargando || axObjCarga_.p || (OBJ_STATE.list || []).length) return;
+  axObjCarga_.p = obCargar_().then(() => { OB.cargado = true; try { ASEO.calSig = ''; aseoRender_(); if (ASEO._dr && !ASEO._dr.form && document.getElementById('ad-drawer')) adPintar_(); } catch (_) {} }).catch(() => {});
+}
+function axObjsDe_(hid, dia, res) {
+  if (!hid) return [];
+  axObjCarga_();
+  return (OBJ_STATE.list || []).filter(r => r && r.ID && !/^s[ií]/i.test(String(r.Archivada || '')) && String(rtHid_(r)) === String(hid)
+    && (String(r.Fecha_encontrado || '').slice(0, 10) === String(dia) || (res && String(r.Reservacion_id || '') === String(res))));
+}
+function axObjSalRes_(I) { const x = I && I.g ? (I.g.sal || [])[0] : null; return x && x.b && x.b.Id ? String(x.b.Id) : ''; }
+function axObjIco_(I) {
+  if (!I || I.depto !== 'limpieza' || !I.hid) return '';
+  const n = axObjsDe_(I.hid, I._dia || aseoDia_(), axObjSalRes_(I)).length; if (!n) return '';
+  atGalCss_(); return `<span class="ad-com" style="color:#b45309" title="${n > 1 ? n + ' objetos olvidados' : 'Objeto olvidado'}">🧳${n > 1 ? ' ' + n : ''}</span>`;
+}
+function axObjSec_(I, sec) {
+  icCss_();
+  const dia = (ASEO._dr && ASEO._dr.dia) || aseoDia_(), L = axObjsDe_(I.hid, dia, axObjSalRes_(I)).map(obRow_), n = L.length, sh = pcEsc(String(I.hid || ''));
+  const body = `${L.map(x => { const E = OB_EST.find(e => e.k === x.est) || OB_EST[0], C = obCatC_(x.cat);
+      return `<div class="ic-li" style="--tc:${C.c}" onclick="obAbrir_('${pcEsc(x.id)}')"><div class="t">${C.ico} ${pcEsc(obTitulo_(x))}</div>
+        <div class="s"><i style="background:${E.c}"></i>${E.t}${x.lugTxt ? ' · ' + pcEsc(x.lugTxt) : ''}${x.fotos.length ? ' · 📷 ' + x.fotos.length : ''}</div></div>`; }).join('')}
+    <button type="button" style="display:block;width:100%;box-sizing:border-box;margin-top:${n ? 4 : 0}px;padding:11px 12px;border-radius:10px;border:1.5px dashed #b45309;background:#fffbeb;color:#92400e;font-weight:700;font-size:13px;cursor:pointer;text-align:center;font-family:inherit" onclick="axObjNuevo_('${sh}')">🧳 Reportar objeto olvidado<small style="display:block;font-weight:500;font-size:11.5px;margin-top:2px;opacity:.85">Con foto y comentario · hereda alojamiento, fecha y reserva de salida</small></button>`;
+  return sec('objetos', '🧳', 'Objetos olvidados', n ? n + ' objeto' + (n === 1 ? '' : 's') : 'Ninguno', body, n > 0);
+}
+window.axObjNuevo_ = function (hid) {
+  let b = null; const dia = (ASEO._dr && ASEO._dr.dia) || aseoDia_();
+  try { const I = adDrawerInfo_(), x = I && I.g ? (I.g.sal || [])[0] : null; b = x && x.b; } catch (_) {}
+  obForm_(null, { hid: String(hid || ''), fecha: dia, arr: b ? _pagosDateIso(b.DateArrival) : '', reserva: b && b.Id ? String(b.Id) : '', huesped: b ? String(b.GuestName || '') : '', desdeAseo: true });
+};
 function axComChip_(k) { const c = [axEx_(k).comentarios].concat((axEx_(k).fotos || []).map(f => f.nota)).filter(Boolean).join(' · '); if (c) atGalCss_(); return c ? `<span class="ad-com" title="${pcEsc(String(c).slice(0, 300))}">💬</span>` : ''; }
 window.axComentGuardar_ = function (k, hid, el) {
   const v = String(el.value || '').trim(), user = (typeof currentUser !== 'undefined' && currentUser) || '', m = document.getElementById(el.id + '-m'); if (m) m.textContent = '⏳ Guardando…';
@@ -68911,7 +68943,7 @@ function adCard_(I) {
     return `<div class="ad-card tipo est-tint ad-simp bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" onclick="adAbrir_('${pcEsc(I.k)}'${I._dia ? `,'${I._dia}'` : ''})"
     draggable="true" ondragstart="adDragStart_(event,'${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',false)" ondragend="adDragEnd_(event)">
     ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '')}
-    <div class="bw-top"><div class="r1"><span class="code">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</span>${adCamasHtml_(I.hid)}${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${prio4Html_(I.prio, true, `adPrioCiclo_('${pcEsc(I.asigId)}','${I.prio}')`)}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, true)}</div>
+    <div class="bw-top"><div class="r1"><span class="code">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</span>${adCamasHtml_(I.hid)}${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${prio4Html_(I.prio, true, `adPrioCiclo_('${pcEsc(I.asigId)}','${I.prio}')`)}${axIncIco_(I.asigId)}${axObjIco_(I)}${bwAvisoFlag_(I, true)}</div>
     ${I.aviso && I.aviso.cb ? `<div class="mv-alert" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
     <div class="r2">${catP}${axEx_(I.asigId).chat ? '<span class="chat" title="Card generada desde el chat de WhatsApp (no había limpieza prevista)">💬 Desde el chat</span>' : ''}</div>
     <div class="mv bw-mvw">${bwMov_(I, mov)}</div>
@@ -68925,7 +68957,7 @@ function adCard_(I) {
   return `<div class="ad-card tipo est-tint bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" onclick="adAbrir_('${pcEsc(I.k)}'${I._dia ? `,'${I._dia}'` : ''})"
     draggable="true" ondragstart="adDragStart_(event,'${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',false)" ondragend="adDragEnd_(event)">
     ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '')}
-    <div class="bw-top"><div class="r1"><span class="code">${pcEsc(I.corto || '—')}</span>${adCamasHtml_(I.hid)}${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${prio4Html_(I.prio, true, `adPrioCiclo_('${pcEsc(I.asigId)}','${I.prio}')`)}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, false)}</div>
+    <div class="bw-top"><div class="r1"><span class="code">${pcEsc(I.corto || '—')}</span>${adCamasHtml_(I.hid)}${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${prio4Html_(I.prio, true, `adPrioCiclo_('${pcEsc(I.asigId)}','${I.prio}')`)}${axIncIco_(I.asigId)}${axObjIco_(I)}${bwAvisoFlag_(I, false)}</div>
     ${I.aviso && I.aviso.cb ? `<div class="mv-alert" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
     ${I.mant ? `<div class="flag ${I.mant.c}" title="Mantenimiento abierto en este alojamiento"><i></i>${I.mant.ico} ${pcEsc(I.mant.t)}</div>` : ''}
     ${meta.length ? `<div class="r2">${meta.join('<span class="sep"></span>')}</div>` : ''}
@@ -69727,7 +69759,7 @@ function adPintar_(nuevo) {
         <div class="ad-addrow"><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'aseo')">＋ Asignar aseo</button><button type="button" class="ad-link" onclick="aseoAsignar_('${id}',this,'inspeccion')">＋ Asignar inspección</button></div></div>
         ${desalojo ? `<div class="ad-tgl" onclick="aseoNoSale_('${pcEsc(String(I.xs.b.Id))}','${hid}',${!I.noSale})"><div><b>${I.noSale ? 'El huésped NO ha desalojado' : '¿No ha desalojado?'}</b><small>${I.noSale ? 'Clic cuando ya haya salido' : 'Activa la alerta si el huésped sigue adentro'}</small></div><span class="ad-sw ${I.noSale ? 'red' : 'off'}"></span></div>` : ''}</div>
       ${(() => { const L = I.hid ? rtAbiertosDe_(I.hid) : []; return L.length ? `<div class="adx-al" data-sec="mant"><div class="lab" style="margin-top:0">Mantenimiento abierto en este alojamiento</div><div class="ad-ppl">${L.map(t => `<div class="ad-pp" style="cursor:pointer" onclick="rtAbrirA_('${pcEsc(t.rtId)}')">${prio4Html_(t.prioridad, true)}<span>🔧 ${pcEsc(t.titulo)}</span><em>${t.bloquea ? '<b style="color:#dc2626">🚫 Inhabitable</b>' : PRIO4[t.prioridad].t}</em></div>`).join('')}</div></div>` : ''; })()}
-      <div class="adx-pl" data-sec="plantilla" style="--ec:${adEstObj_(I.selE).c}"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}${(() => { const nInc = axIncsDe_(I.asigId).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '⚠️', 'Incidencias', nInc ? nInc + ' incidencia' + (nInc === 1 ? '' : 's') + (nFot ? ' · ' + nFot + ' foto' + (nFot === 1 ? '' : 's') : '') : gen ? 'Con comentario' : 'Ninguna', axRepHtml_(I.asigId, I.hid), nInc > 0 || gen); })()}</div>
+      <div class="adx-pl" data-sec="plantilla" style="--ec:${adEstObj_(I.selE).c}"><div class="adx-est"><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${adEstBtns_(I.asigId, I.hid, I.selE, false, false, true)}</div><div class="adx-adm">${guiaBox}</div></div>${plHtml || ''}${(() => { const nInc = axIncsDe_(I.asigId).length, gen = !!axEx_(I.asigId).comentarios; return sec('otros', '⚠️', 'Incidencias', nInc ? nInc + ' incidencia' + (nInc === 1 ? '' : 's') + (nFot ? ' · ' + nFot + ' foto' + (nFot === 1 ? '' : 's') : '') : gen ? 'Con comentario' : 'Ninguna', axRepHtml_(I.asigId, I.hid), nInc > 0 || gen); })()}${srvCur === 'checkout' && I.depto === 'limpieza' && I.hid ? axObjSec_(I, sec) : ''}</div>
       ${evs.length ? sec('linea', '🚪', 'Programación', [I.g.sal.length ? I.g.sal.length + ' sale' : '', I.g.ent.length ? I.g.ent.length + ' entra' : '', (I.g.cur || []).length ? (I.g.cur || []).length + ' hospedado' : ''].filter(Boolean).join(' · '), `${evs.length ? `<div class="ad-tl">${evs.join('')}</div>` : ''}`, true) : ''}
       ${histSecHtml_([I.asigId].concat(I.ids || []).map(x => 'A:' + x), true)}
     </div>`;
@@ -72295,7 +72327,7 @@ window.obForm_ = function (id, pre) {
   const yo = (typeof currentUser !== 'undefined' && currentUser) || '';
   OB.dr = { id: id ? String(id) : '' };
   OB.f = x ? { id: x.id, hid: x.hid, alojTxt: x.hid ? '' : x.aloj, fecha: x.fEnc, fRep: x.fRep || aseoHoyIso_(), arr: String(r.Fecha_estancia || ''), cat: x.cat, catO: String(r.Categoria_otro || ''), lug: x.lug, lugO: String(r.Lugar_otro || ''), rep: x.rep, desc: x.desc, com: x.com, est: x.est, entA: x.entA, fEnt: x.fEnt, reserva: String(r.Reservacion_id || ''), huesped: String(r.Huesped_nombre || ''), keep: x.fotos.slice(), nuevas: [] }
-    : { id: '', repCtx: P.repCtx || null, hid: P.hid || '', alojTxt: '', fecha: P.fecha || '', fRep: aseoHoyIso_(), arr: P.arr || '', cat: '', catO: '', lug: '', lugO: '', rep: yo, desc: '', com: '', est: 'Resguardado', entA: '', fEnt: '', reserva: P.reserva || '', huesped: P.huesped || '', keep: [], nuevas: [] };
+    : { id: '', repCtx: P.repCtx || null, hid: P.hid || '', alojTxt: '', fecha: P.fecha || '', fRep: aseoHoyIso_(), arr: P.arr || '', cat: '', catO: '', lug: '', lugO: '', rep: yo, desc: '', com: '', est: 'Resguardado', entA: '', fEnt: '', reserva: P.reserva || '', huesped: P.huesped || '', keep: [], nuevas: [], desdeAseo: !!P.desdeAseo };
   obFormPintar_();
 };
 // Reservas confirmadas del alojamiento que estaban hospedadas (o salían) en la fecha en que se encontró.
@@ -72355,7 +72387,7 @@ function obFormPintar_() {
 window.obFormRepRes_ = function (id) { const F = OB.f, C = F.repCtx; C.sel = id; const B = repCtxSel_(C); F.reserva = B.id; F.huesped = B.guest; F.arr = B.arr; if (B.hid) F.hid = B.hid; obFormPintar_(); };
 window.obFormLug_ = function (v) { OB.f.lug = OB.f.lug === v ? '' : v; obFormPintar_(); };
 window.obFormRes_ = function (v) { const F = OB.f; F.reserva = v; const b = v ? pcMovBookings_().find(x => String(x.Id) === String(v)) : null; F.huesped = b ? (b.GuestName || '') : (v ? F.huesped : ''); F.arr = b ? _pagosDateIso(b.DateArrival) : (v ? F.arr : ''); };
-window.obFormCancelar_ = function () { const id = OB.f && OB.f.id; OB.f = null; if (id) obAbrir_(id); else obCerrar_(); };
+window.obFormCancelar_ = function () { if (window.DRNAV && DRNAV.st.length && OB.f && !OB.f.id) { OB.f = null; return DRNAV.atras(); } const id = OB.f && OB.f.id; OB.f = null; if (id) obAbrir_(id); else obCerrar_(); };
 window.obFormFotos_ = function (inp) {
   const files = [...(inp.files || [])]; inp.value = ''; if (!files.length) return;
   const c0 = document.getElementById('ob-fotos'), tmp = document.createElement('span'); tmp.textContent = '⏳ Procesando foto…'; tmp.style.cssText = 'font-size:11px;color:#64748b;align-self:center'; if (c0) c0.appendChild(tmp);
@@ -72391,6 +72423,7 @@ window.obGuardar_ = async function () {
       OBJ_STATE.list.unshift(out.row || { ID: id, Timestamp: new Date().toISOString(), Fecha_encontrado: datos.fecha_encontrado, Propiedad: propiedad, '# Departamento': depto, Alojamiento: datos.alojamiento, Reportante: datos.reportante, Categoria: datos.categoria, Categoria_otro: datos.categoria_otro, Descripcion: datos.descripcion, Lugar_resguardo: datos.lugar_resguardo, Lugar_otro: datos.lugar_otro, Comentarios: datos.comentarios, Estatus: datos.estatus, Fecha_entregado: datos.fecha_entregado, Entregado_a: datos.entregado_a, Reservacion_id: datos.reserva, Huesped_nombre: datos.huesped, Fecha_reporte: datos.fecha_reporte, Fecha_estancia: datos.fecha_estancia, Fotos_URLs: '' });
     }
     OB.f = null; obRender_();
+    if (F.desdeAseo) { try { ASEO.calSig = ''; aseoRender_(); } catch (_) {} if (window.DRNAV && DRNAV.st.length) return DRNAV.atras(); }
     if (id) obAbrir_(id); else obCerrar_();
     try { if (typeof lgReinjectRelatedSections === 'function') lgReinjectRelatedSections('obj'); } catch (_) {}
   } catch (e) { alert('No se pudo guardar el objeto: ' + (e.message || e)); if (btn) { btn.disabled = false; btn.textContent = F.id ? 'Guardar cambios' : 'Registrar objeto'; } }
