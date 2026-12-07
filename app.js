@@ -68728,6 +68728,12 @@ function axObjIco_(I) {
   const n = axObjsDe_(I.hid, I._dia || aseoDia_(), axObjSalRes_(I)).length; if (!n) return '';
   return `<span class="ad-incchip" style="background:#7c3aed;margin-left:4px" title="${n > 1 ? n + ' objetos olvidados' : 'Objeto olvidado'}">🧳 ${n}</span>`;
 }
+// v2643 · icono de objeto olvidado en el pie de la card (solo limpieza de salida); resaltado si ya hay registros.
+function axObjMini_(I) {
+  if (!I || I.depto !== 'limpieza' || !I.hid || !(I.g && I.g.sal && I.g.sal.length)) return '';
+  const n = axObjsDe_(I.hid, I._dia || aseoDia_(), axObjSalRes_(I)).length;
+  return `<button type="button" class="ax-mini ax-obj ${n ? 'on' : ''}" title="${n ? n + ' objeto' + (n === 1 ? '' : 's') + ' olvidado' + (n === 1 ? '' : 's') + ' · clic para verlos' : 'Registrar objeto olvidado'}" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">🧳</button>`;
+}
 function axObjFila_(I) {
   if (!I || I.depto !== 'limpieza' || !I.hid) return '';
   const n = axObjsDe_(I.hid, I._dia || aseoDia_(), axObjSalRes_(I)).length; if (!n) return '';
@@ -69121,7 +69127,7 @@ function adCard_(I) {
     <div class="ad-eq">${equipo}</div>
     <div class="r3 ad-r3w">${(h => h ? `<div class="ad-chd">${h}</div>` : '')(axFila_(I.asigId, I.g.sal.length > 0, I.hid, aseoDia_()) + axObjFila_(I) + axNocheFila_(I))}</div>
     ${adEstRapido_(I.asigId, I.hid, I.selE, false, false)}${plB}
-    <span class="ad-r3b ad-ft"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}${nsIco}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span>
+    <span class="ad-r3b ad-ft"><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axEx_(I.asigId).incidencia ? axIncMini_(I.asigId, I.hid, aseoDia_()).replace('class="ax-mini"', 'class="ax-mini on"') : axIncMini_(I.asigId, I.hid, aseoDia_())}${axObjMini_(I)}${nsIco}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span>
   </div>`;
 }
 // ── Tablero: indicadores + filtro de personal + 4 columnas por estado ──
@@ -71261,7 +71267,10 @@ html body .ad-card.bw>.ad-ft>.sp,html body .ad-card.bw>.ad-ft>.ad-det{display:no
 html body .ad-card.bw>.ad-ft>*{flex:1 1 0!important;min-width:0;height:32px;display:flex!important;align-items:center!important;justify-content:center!important;background:#e5e7eb!important;color:#1f2937!important;border:0!important;border-radius:0!important;margin:0!important;padding:0!important;box-sizing:border-box;opacity:1!important}
 html body .ad-card.bw>.ad-ft>*:hover{background:#d1d5db!important}
 html body .ad-card.bw>.ad-ft .ad-nsi.on{background:#fcd34d!important;color:#78350f!important}
-html body .ad-card.bw>.ad-ft .ad-gd.on{color:#15803d!important}
+html body .ad-card.bw>.ad-ft>.ax-mini.on:not(.ax-obj){background:#fecaca!important;color:#991b1b!important}
+html body .ad-card.bw>.ad-ft>.ax-obj.on{background:#ddd6fe!important;color:#5b21b6!important}
+html body .ad-card.bw>.ad-ft>.ad-gd.on{background:#bbf7d0!important}
+html body .ad-card.bw>.ad-ft .ad-gd.on{color:#166534!important}
 html body .ad-card.bw .r3>.ad-chd{flex:0 0 100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px}html body .ad-card.bw .r3>.ad-chd .r4{margin:0;padding:0;display:block}html body .ad-card.bw .r3>.ad-chd .r4 .sp{display:none}
 html body .ad-card.bw .mv-ns::before{content:none!important}
 html body .ad-card.bw .r3>.ad-avs{flex:0 1 auto;min-width:0}
