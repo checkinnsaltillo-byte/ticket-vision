@@ -68683,7 +68683,7 @@ function axRepHtml_(k, hid) { const G = axIncsDe_(k), sk = pcEsc(String(k)), sh 
       return `<div class="axi"><div class="axi-h"><b>⚠️ Incidencia ${n + 1}</b>${r ? `<span class="axi-e">${pcEsc(icEstT_(icEstK_(r.Estatus)))}</span>` : ''}<span style="flex:1"></span><button type="button" class="axr-x" title="Quitar esta incidencia con sus fotos" onclick="axiQuitar_('${sk}','${sh}','${sg}')">✕</button></div>
         <textarea class="at-in" rows="2" placeholder="Describe la incidencia…" onchange="axiNota_('${sk}','${sh}','${sg}',this)">${pcEsc(x.nota || '')}</textarea>
         <div class="at-gal">${x.fotos.map((f, i) => `<div class="at-ph"><img src="${BACKEND}${f.url}" alt="" onclick="fotoVer_((axIncsDe_('${sk}').find(y=>y.g==='${sg}')||{fotos:[]}).fotos.map(y=>BACKEND+y.url),${i})"><b title="Quitar esta foto" onclick="axiFotoQuitar_('${sk}','${sh}','${sg}',${i})">✕</b></div>`).join('')}<label class="axi-add" title="Agregar fotos a esta incidencia">＋ Fotos<input type="file" accept="image/*" multiple hidden onchange="axiFotoSubir_(this,'${sk}','${sh}','${sg}')"></label></div>
-        <div class="adx-adm"><button type="button" class="ic-levbtn" style="margin-top:8px" onclick="axiCorr_('${sk}','${sh}','${sg}')">🛠 ${nT ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}<small>${nT ? `Ya hay ${nT} tarea${nT > 1 ? 's' : ''} correctiva${nT > 1 ? 's' : ''}; crea otra en «Aseo y Mantenimiento»` : 'Crea la tarea en «Aseo y Mantenimiento» con los datos de esta incidencia'}</small></button></div></div>`; }).join('')}</div>
+        <div class="adx-adm"><button type="button" class="ic-levbtn" style="margin-top:8px" onclick="axiCorr_('${sk}','${sh}','${sg}')">🛠 ${nT ? 'Crear otra tarea' : 'Crear tarea'}<small>${nT ? `Ya hay ${nT} tarea${nT > 1 ? 's' : ''} correctiva${nT > 1 ? 's' : ''}; crea otra en «Aseo y Mantenimiento»` : 'Crea la tarea en «Aseo y Mantenimiento» con los datos de esta incidencia'}</small></button></div></div>`; }).join('')}</div>
     <div class="axr-add"><button type="button" class="ad-link" style="all:unset;cursor:pointer;color:#4f46e5;font-weight:700;font-size:13px" onclick="axiNueva_('${sk}','${sh}')">＋ Agregar incidencia</button><span class="at-hint" id="axr-m-${String(k).replace(/\W/g, '')}" style="margin:0">${G.length ? '' : 'Cada incidencia lleva su comentario y una o varias fotos.'}</span></div>
     ${c.comentarios ? `<div class="axr-gen">${axComentHtml_(k, hid).replace('💬 Comentarios', 'Comentario general (anterior)')}</div>` : ''}`; }
 function axiSuelta_() { const ae = document.activeElement; try { if (ae && ae.closest && ae.closest('#ad-drawer') && /^(TEXTAREA|INPUT)$/.test(ae.tagName)) { if (ae.tagName === 'TEXTAREA') ae.dispatchEvent(new Event('change')); /* guarda lo escrito aunque aún no salga del campo */ ae.blur(); } } catch (_) {} }
@@ -68809,7 +68809,7 @@ function adIncMot_(id) { const r = axIncRow_(id); const m = r ? icRow_(r).mot : 
 window.axIncCorrectiva_ = async function (k, hid, dia, id) {
   if (!(INC_STATE.list || []).length) await incLoadIncidencias();
   icCss_(); IC.dr = { id: String(id), ctx: { k: String(k), hid: String(hid || ''), dia: String(dia || '') } };
-  icForm_(String(id)); if (IC.f && !IC.f.lev) icLev_();
+  icForm_(String(id), null, { soloLev: true });
 };
 window.axIncAbrir_ = async function (k, hid, dia, id) {
   const o = icVolverDe_(); if (o) IC.volver = o;
@@ -71732,7 +71732,7 @@ function icPintar_(nuevo) {
       <div class="lab">Personas involucradas</div><div class="ad-ppl">${x.pers.map(n => `<div class="ad-pp">${adAv_(n)}<span>${pcEsc(n)}</span></div>`).join('') || '<div class="ad-un">Sin personas</div>'}</div>
       ${x.fotos.length ? `<div class="lab">Evidencia fotográfica · ${x.fotos.length}</div><div class="ic-fotos" data-u="${pcEsc(JSON.stringify(x.fotos.map(u => icFoto_(u, 1600))))}">${x.fotos.map((u, i) => `<a href="#" onclick="event.preventDefault();fotoVer_(JSON.parse(this.parentNode.dataset.u),${i})" style="cursor:zoom-in"><img src="${pcEsc(icFoto_(u, 300))}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
       ${!x.arch && (window.__levPend || {})[x.id] && Date.now() - window.__levPend[x.id] < 150_000 && !icLigsVal_(r).length ? '<div class="ad-hint">⏳ Creando la tarea correctiva de mantenimiento… aparecerá en unos segundos.</div>' : ''}
-      ${!x.arch && !((window.__levPend || {})[x.id] && Date.now() - window.__levPend[x.id] < 150_000 && !icLigsVal_(r).length) ? (n => `<button type="button" class="ic-levbtn" onclick="icForm_('${id}',null,{soloLev:true})">🛠 ${n ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}<small>${n ? `Ya hay ${n} tarea${n > 1 ? 's' : ''} correctiva${n > 1 ? 's' : ''}; crea otra en «Aseo y Mantenimiento»` : 'Crea la tarea en «Aseo y Mantenimiento» con los datos de esta incidencia'}</small></button>`)(icLigsVal_(r).length) : ''}
+      ${!x.arch && !((window.__levPend || {})[x.id] && Date.now() - window.__levPend[x.id] < 150_000 && !icLigsVal_(r).length) ? (n => `<button type="button" class="ic-levbtn" onclick="icForm_('${id}',null,{soloLev:true})">🛠 ${n ? 'Crear otra tarea' : 'Crear tarea'}<small>${n ? `Ya hay ${n} tarea${n > 1 ? 's' : ''} correctiva${n > 1 ? 's' : ''}; crea otra en «Aseo y Mantenimiento»` : 'Crea la tarea en «Aseo y Mantenimiento» con los datos de esta incidencia'}</small></button>`)(icLigsVal_(r).length) : ''}
       ${histSecHtml_(['I:' + x.id])}
     </div>
     <div class="ad-ft"><button type="button" class="ad-bt" onclick="icForm_('${id}')">Editar</button><button type="button" class="ad-bt" onclick="icImprimir_('${id}')" title="Imprimir">🖨️</button>${x.arch ? `<button type="button" class="ad-bt" onclick="icDesarchivar_('${id}')">Desarchivar</button>` : `<button type="button" class="ad-bt" onclick="icArchivar_('${id}')">🗄 Archivar</button>`}
@@ -71798,13 +71798,13 @@ function icFormCuerpo_(F, alojs, nombres, mots) {
       <label class="at-l">Seguimiento requerido</label><textarea class="at-in" rows="2" oninput="IC.f.seg=this.value">${pcEsc(F.seg)}</textarea>`;
   const fotos = `<div class="ic-fotos" id="ic-fotos">${icFotosForm_()}</div><div class="ad-addrow"><label class="ad-link">＋ Añadir fotos<input type="file" accept="image/*" multiple hidden onchange="icFormFotos_(this)"></label></div>`;
   const tarea = `<div style="padding:0 0 16px">${F.tareaLig ? `<div class="ad-hint">Tarea correctiva ya creada: ${F.tareaLig.split(', ').map(l => pcEsc(icLigTxt_(l))).join(' · ')}</div>` : ''}
-      <button type="button" class="ic-levbtn" style="margin-top:14px${F.lev ? ';border-style:solid;background:#eef2ff' : ''}" onclick="icLev_()">${F.lev ? '✓ ' : '🛠 '}${F.tareaLig ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}<small>${F.lev ? 'Se creará al guardar · toca para quitarla' : 'Crea también la tarea en «Aseo y Mantenimiento» con los datos de esta incidencia'}</small></button>
-      ${F.lev ? `${icLevTopHtml_()}${icLevHtml_(true)}` : ''}</div>`;
+      <button type="button" class="ic-levbtn" style="margin-top:14px${F.lev ? ';border-style:solid;background:#eef2ff' : ''}" onclick="icLev_()">${F.lev ? '✓ ' : '🛠 '}${F.tareaLig ? 'Crear otra tarea' : 'Crear tarea'}<small>${F.lev ? 'Se creará al guardar · toca para quitarla' : 'Crea también la tarea en «Aseo y Mantenimiento» con los datos de esta incidencia'}</small></button>
+      </div>${F.lev ? `${icLevTopHtml_()}${icLevSecs_()}` : ''}`;
   return `<div class="ad-db adx-db icf">${top}
       ${sec('clasif', '🏷️', 'Clasificación', [F.mot.join(', ') || 'Sin motivo', E.t].join(' · '), clasif, true)}
       ${sec('reporte', '📝', 'Reporte', F.desc ? 'Con descripción' : 'Sin descripción', reporte, true)}
       ${sec('fotos', '📷', 'Evidencia fotográfica', nF ? nF + ' foto' + (nF === 1 ? '' : 's') : 'Ninguna', fotos, nF > 0)}
-      ${tarea}
+      ${F.id ? '' : tarea}
     </div>`;
 }
 function icPersChips_() { return IC.f.pers.map(n => `<div class="ad-pp" data-n="${pcEsc(n)}">${adAv_(n)}<span>${pcEsc(n)}</span><em style="cursor:pointer;font-style:normal" title="Quitar" onclick="IC.f.pers=IC.f.pers.filter(x=>x!==this.parentNode.dataset.n);document.getElementById('ic-pers').innerHTML=icPersChips_()">✕</em></div>`).join('') || '<div class="ad-un">Sin personas</div>'; }
@@ -71881,7 +71881,7 @@ function icFormPintar_() {
   if (F.soloLev) {
     dr.innerHTML = `<div class="ad-dh"><div class="r">${icVolverBtn_(true)}<b class="ad-ftit">🛠 ${F.tareaLig ? 'Crear otra tarea correctiva' : 'Crear tarea correctiva'}</b><button type="button" class="ad-close" onclick="icCerrar_()">✕</button></div>
         <div class="ic-tag">⚠️ Incidencia</div><div class="ad-sub">${pcEsc([F.clas.join(', ') || F.mot.join(', '), F.hid ? (atAloj_(F.hid).corto || '').toUpperCase() : '', F.id].filter(Boolean).join(' · '))}</div></div>
-      <div class="ad-db adx-db at-f">${icLevTopHtml_()}<div class="adx-lv">${icLevHtml_(true)}</div></div>
+      <div class="ad-db adx-db icf">${icLevTopHtml_()}${icLevSecs_()}</div>
       <div class="ad-ft"><button type="button" class="ad-bt" onclick="${cancelar}">Cancelar</button><button type="button" class="ad-bt pri" id="ic-ok" onclick="icGuardar_()">Crear tarea correctiva</button></div>`;
     const b0 = dr.querySelector('.ad-db'); if (b0) b0.scrollTop = top;
     return;
@@ -72480,7 +72480,7 @@ window.icLev_ = function () {
 };
 window.icLevDep_ = function (k) { IC.f.L.depto = k; IC.f.L.manual = true; icFormPintar_(); };
 window.icLevSrv_ = function (v) { IC.f.L.srv = v; icFormPintar_(); };
-function icLevAsigChips_() { return IC.f.L.asig.map(n => `<span class="at-chip" data-n="${pcEsc(n)}">${adAv_(n)}${pcEsc(n)}<b onclick="IC.f.L.asig=IC.f.L.asig.filter(x=>x!==this.parentNode.dataset.n);document.getElementById('ic-lev-asig').innerHTML=icLevAsigChips_()">✕</b></span>`).join('') || '<span class="at-hint">Sin asignar</span>'; }
+function icLevAsigChips_() { const e = document.getElementById('ic-lev-asig-n'); if (e) e.textContent = icLevAsigRes_(); return IC.f.L.asig.map(n => `<div class="ad-pp" data-n="${pcEsc(n)}">${adAv_(n)}<span>${pcEsc(n)}</span><em style="cursor:pointer;font-style:normal" title="Quitar" onclick="IC.f.L.asig=IC.f.L.asig.filter(x=>x!==this.parentNode.dataset.n);document.getElementById('ic-lev-asig').innerHTML=icLevAsigChips_()">✕</em></div>`).join('') || '<div class="ad-un">Sin asignar</div>'; }
 window.icLevAsig_ = function (anchor) {
   const save = ASEO._tf; ASEO._tf = { asignados: IC.f.L.asig };
   atAsignar_(anchor);
@@ -72522,13 +72522,25 @@ function icLevHtml_(plano) {
       ${L.repite ? `<div class="at-row"><span class="at-k">Se repite</span><select class="at-in" onchange="IC.f.L.repite.tipo=this.value;icFormPintar_()">${rOpts.map(([k, l]) => `<option value="${k}" ${L.repite.tipo === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <input type="date" class="at-in" title="Fecha de finalización (opcional)" value="${pcEsc(L.repite.fin || '')}" onchange="IC.f.L.repite.fin=this.value"></div>
         ${L.repite.tipo === 'cada' ? `<div class="at-row"><span class="at-k">Cada</span><input type="number" min="1" max="365" class="at-in" style="max-width:80px" value="${L.repite.n || 1}" oninput="IC.f.L.repite.n=Math.max(1,+this.value||1)"><span class="at-k">días</span></div>` : ''}` : ''}
-      <label class="at-l">Etiquetas de tareas</label>
+      ${plano ? '' : `<label class="at-l">Etiquetas de tareas</label>
       <div class="at-chips">${L.etiq.map((x, i) => `<span class="at-chip">#${pcEsc(x)}<b onclick="IC.f.L.etiq.splice(${i},1);icFormPintar_()">✕</b></span>`).join('')}
-        <input class="at-in at-tagin" placeholder="Añadir etiqueta y Enter" onkeydown="if(event.key==='Enter'){event.preventDefault();const v=this.value.trim();if(v&&!IC.f.L.etiq.includes(v)){IC.f.L.etiq.push(v);icFormPintar_();}}"></div>`}
-    <div class="at-row" style="justify-content:space-between;margin-top:10px"><span class="at-k" style="width:auto">👤 Asignados</span><button type="button" class="ad-link" onclick="icLevAsig_(this)">＋ Añadir asignado</button></div>
+        <input class="at-in at-tagin" placeholder="Añadir etiqueta y Enter" onkeydown="if(event.key==='Enter'){event.preventDefault();const v=this.value.trim();if(v&&!IC.f.L.etiq.includes(v)){IC.f.L.etiq.push(v);icFormPintar_();}}"></div>`}`}
+    ${plano ? '' : `<div class="at-row" style="justify-content:space-between;margin-top:10px"><span class="at-k" style="width:auto">👤 Asignados</span><button type="button" class="ad-link" onclick="icLevAsig_(this)">＋ Añadir asignado</button></div>
     <div class="at-chips" id="ic-lev-asig">${icLevAsigChips_()}</div>
-    <div class="at-hint">Se toman de la incidencia: alojamiento, reserva, prioridad y fecha. El título y la descripción vienen propuestos y puedes cambiarlos. Las fotos se adjuntan a la tarea.</div>`;
+    <div class="at-hint">Se toman de la incidencia: alojamiento, reserva, prioridad y fecha. El título y la descripción vienen propuestos y puedes cambiarlos. Las fotos se adjuntan a la tarea.</div>`}`;
 }
+// v2615 · Tarea correctiva con secciones plegables (Tarea · Asignar), como la ventana de la tarea de limpieza.
+function icLevSecs_() {
+  adxCss_();
+  const F = IC.f, L = F.L, AX = IC._adx = IC._adx || {};
+  const sec = (k, ico, tit, res, body, abierta) => `<details class="adx" data-sec="${k}" ${(AX[k] ?? abierta) ? 'open' : ''} ontoggle="(IC._adx=IC._adx||{})['${k}']=this.open"><summary><span class="i">${ico}</span><b>${tit}</b><span class="r"${k === 'lvasig' ? ' id="ic-lev-asig-n"' : ''}>${res || ''}</span><span class="cv">⌄</span></summary><div class="adx-b at-f">${body}</div></details>`;
+  const cuerpo = icLevHtml_(true);
+  const asig = `<div class="ad-ppl" id="ic-lev-asig">${icLevAsigChips_()}</div><div class="ad-addrow"><button type="button" class="ad-link" onclick="icLevAsig_(this)">＋ Añadir asignado</button></div>`;
+  return `${sec('lvtarea', '📝', 'Tarea', pcEsc(L.titulo != null ? L.titulo : icLevTitDef_(F)), cuerpo, true)}
+    ${sec('lvasig', '👤', 'Asignar', icLevAsigRes_(), asig, true)}
+    <div class="ad-hint" style="margin-top:12px;margin-bottom:16px">Se toman de la incidencia: alojamiento, reserva, prioridad y fecha. El título y la descripción vienen propuestos y puedes cambiarlos. Las fotos se adjuntan a la tarea.</div>`;
+}
+function icLevAsigRes_() { const n = ((IC.f && IC.f.L && IC.f.L.asig) || []).length; return n ? n + ' persona' + (n === 1 ? '' : 's') : 'Sin asignar'; }
 function icLigTxt_(lig) {
   const id = String(lig || '').slice(1);
   if (lig[0] === 'T') { const t = (ASEO.tareas || {})[id]; return `${(AT_DEPTO[t && t.depto] || AT_DEPTO.limpieza).ico} ${t ? t.titulo : 'Tarea de Aseo'}`; }
