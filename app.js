@@ -68828,8 +68828,8 @@ function axIncLista_(ctx) {
     <div class="ad-db">${ids.length ? ids.map(id => {
       const r = axIncRow_(id); if (!r) return `<div class="ic-li"><div class="t">${pcEsc(id)}</div><div class="s">⏳ Cargando…</div></div>`;
       const x = icRow_(r), E = IC_EST.find(e => e.k === x.est), M = icMotC_(x.mot[0]);
-      return `<div class="ic-li" style="--tc:${M.c}" onclick="axIncAbrir_(${js},'${pcEsc(id)}')"><div class="t">${M.ico} ${pcEsc(x.titulo)}</div>
-        <div class="s"><i style="background:${E.c}"></i>${E.t} · ${prio4Html_(x.prio)} · ${x.fecha ? aseoDiaTxt_(x.fecha) : ''} · ${icLigsVal_(r).length ? '🔗 ' + icLigsVal_(r).map(l => pcEsc(icLigTxt_(l))).join(' · ') : 'sin tarea'}</div></div>`;
+      return `<div class="ic-li" style="--tc:${M.c}" onclick="axIncAbrir_(${js},'${pcEsc(id)}')"><div class="t">${M.ico} ${pcEsc(x.mot.length || x.clas.length ? [x.mot.join(', '), x.clas.join(', ')].filter(Boolean).join(' › ') : x.titulo)}</div>
+        ${!x.mot.length && x.desc ? `<div class="s" style="margin-bottom:3px">${pcEsc(String(x.desc).split('\n')[0].slice(0, 90))}</div>` : ''}<div class="s"><i style="background:${E.c}"></i>${E.t} · ${prio4Html_(x.prio)} · ${x.fecha ? aseoDiaTxt_(x.fecha) : ''} · ${icLigsVal_(r).length ? '🔗 ' + icLigsVal_(r).map(l => pcEsc(icLigTxt_(l))).join(' · ') : 'sin tarea'}</div></div>`;
     }).join('') : '<div class="ad-hint">Esta card está marcada con una incidencia, pero no tiene un reporte registrado.</div>'}</div>
     <div class="ad-ft">${ids.length ? '' : `<button type="button" class="ad-bt" onclick="axIncQuitarMarca_(${js})">Quitar marca</button>`}<button type="button" class="ad-bt pri" onclick="axReportar_(${js})">＋ Reportar otra incidencia</button></div>`;
 }
