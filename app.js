@@ -9464,6 +9464,7 @@ function ck2EnsureCss_() {
 /* título y modo personal */
 #module-aseo .cl-title{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:700 22px/1.2 var(--k-font);letter-spacing:-.02em;color:var(--k-ink)}
 #module-aseo.cl-emp .ck2-bar .aseo-btn:not(.cl-keep),#module-aseo.cl-emp .ck2-bar #aseo-vista-slot .ad-seg2{display:none!important}
+html body #module-aseo.cl-emp .ck2-bar .ck2-strip{padding-top:0!important;padding-bottom:0!important}
 
 /* ── Móvil ────────────────────────────────────────────── */
 @media (max-width:760px){
@@ -69726,9 +69727,12 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   const segV = `${MP ? ckVistasHtml_(vista, 'adVista_', ['estado', 'propiedad']) : ckVistasHtml_(vista, 'adVista_', null, [['semana', 'Semana']])}<div class="ad-seg ad-seg2"><span>Detalle</span><button type="button" class="${ASEO.simple ? 'on' : ''}" onclick="adSimple_(true)">Simple</button><button type="button" class="${ASEO.simple ? '' : 'on'}" onclick="adSimple_(false)">Detalles</button></div>`;
   ASEO._pubKeys = infos.filter(I => I.esHoyC && I.G).map(I => ({ key: I.pubKey, on: !I.noPub }));
   const vivos = infos.filter(I => !I.fantasma);
-  const n = k => vivos.filter(I => I.selE === k).length;
+  // v2686: para el personal los KPIs cuentan también sus tareas (no solo las cards de reserva)
+  const kv = MP ? vivos.concat(tInfos.filter(I => I.selE !== 'cancelado')) : vivos;
+  const eK = I => !MP ? I.selE : (I.tarea && I.t && I.t.rt ? (rtAbierto_(I.t) ? (I.selE === 'en_proceso' ? 'en_proceso' : 'pendiente') : 'terminado') : I.selE === 'inspeccionado' ? 'terminado' : I.selE);
+  const n = k => kv.filter(I => eK(I) === k).length;
   const listos = vivos.filter(I => I.pubE === 'inspeccionado' || I.pubE === 'terminado').length;
-  const pct = vivos.length ? Math.round(listos / vivos.length * 100) : 0;
+  const pct = MP ? (kv.length ? Math.round(n('terminado') / kv.length * 100) : 0) : vivos.length ? Math.round(listos / vivos.length * 100) : 0;
   const alertas = infos.filter(I => I.aviso && I.aviso.c === 'red').length, sinDes = infos.filter(I => I.noSale).length;
   const reqInsp = infos.filter(I => I.aviso && I.aviso.c === 'orange').length;
   const inhab = (MP ? tInfos.filter(I => I.t && I.t.rt).map(I => I.t) : rtTareas_()).filter(t => rtAbierto_(t) && t.bloquea).length;
@@ -69767,7 +69771,7 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   })();
   const kpis = `<div class="ad-kpis">
     <div class="ad-krow">${kpi(esHoy ? 'Entran hoy' : 'Entran', ent, temp ? `${temp} temprano` : '', '', 'ent', vivos.filter(I => I.g.ent.length))}
-    ${kpi('Pendientes', n('pendiente'), '', 'k-pend', 'pend', vivos.filter(I => I.selE === 'pendiente'))}${kpi('En proceso', n('en_proceso'), '', 'k-proc', 'proc', vivos.filter(I => I.selE === 'en_proceso'))}${kpi('Terminados', n('terminado'), porV ? `${porV} por validar` : '', 'k-term', 'term', vivos.filter(I => I.selE === 'terminado'))}
+    ${kpi('Pendientes', n('pendiente'), '', 'k-pend', 'pend', kv.filter(I => eK(I) === 'pendiente'))}${kpi('En proceso', n('en_proceso'), '', 'k-proc', 'proc', kv.filter(I => eK(I) === 'en_proceso'))}${kpi('Terminados', n('terminado'), porV ? `${porV} por validar` : '', 'k-term', 'term', kv.filter(I => eK(I) === 'terminado'))}
     ${kpi('Alertas', aL.length, [aInc.length ? `${aInc.length} incidencia${aInc.length === 1 ? '' : 's'}` : '', aCorr.length ? `${aCorr.length} correctiva${aCorr.length === 1 ? '' : 's'}` : '', aNs.length ? `${aNs.length} sin desalojar` : ''].filter(Boolean).join(' · '), 'k-al', 'alert', aL)}<div class="ad-kpi ad-kav" title="Avance ${esHoy ? 'del día' : aseoDiaTxt_(hoy)}: ${pct}%" style="cursor:default"><small>Avance</small><span style="flex:1 1 auto;min-width:30px;height:6px;border-radius:99px;background:#e5e7eb;overflow:hidden;margin:0 8px"><i style="display:block;height:100%;width:${pct}%;background:#047857;border-radius:99px"></i></span><div class="n">${pct}%</div></div></div>
   </div>`;
   // Barra de avance por columna (mismos colores que el KPI de arriba).
