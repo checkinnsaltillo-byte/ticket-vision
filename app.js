@@ -9303,8 +9303,10 @@ function clNavHtml_(act) {
   const subK = window.ASEO ? ((ASEO.sub === 'inspeccion' ? 'limpieza' : ASEO.sub) || 'todos') : 'todos';
   const subT = (() => { const r = CL_SUBS.find(x => x[0] === subK); return r ? (r[2] || (AT_DEPTO[subK] || {}).t || '') : ''; })();
   const tabSub = on => `<button type="button" role="tab" aria-selected="${on}" aria-haspopup="true" class="cl-tab cl-tab-sm ${on ? 'on' : ''}" onclick="clSubMenu_(this, ${on ? `'${subK}'` : "''"})">${IC.tareas}<span>Tareas${on && subT ? `<span style="font-weight:500;opacity:.75"> · ${subT}</span>` : ''}</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:11px;height:11px;margin-left:1px;flex:none"><path d="m5 7.5 5 5 5-5"/></svg></button>`;
-  const tabs = (clPuede_('aseo') || clPuede_('breezeway') ? (window.ASEO ? tabSub(enTareas) : tab('checkinn', 'tareas', 'Tareas', 'aseo', enTareas)) : '')
-    + (clPuede_('incidencias') ? tab('incidencias', 'inc', 'Incidencias', 'incidencias') : '') + (clPuede_('objetos') ? tab('objetos', 'obj', 'Objetos olvidados', 'objetos') : '')
+  // v2685: el personal ve cada sección solo si tiene cards (la sección abierta de Incidencias/Objetos se conserva)
+  const hay = k => { if (!MPn) return true; try { if (k === 'tareas') return !(window.ASEO && ASEO._nVer === 0); if (k === 'inc') return act === 'incidencias' || icTodas_().some(x => icPasa_(x)); if (k === 'obj') return act === 'objetos' || obTodos_().some(x => obPasa_(x)); } catch (_) {} return true; };
+  const tabs = ((clPuede_('aseo') || clPuede_('breezeway')) && hay('tareas') ? (window.ASEO ? tabSub(enTareas) : tab('checkinn', 'tareas', 'Tareas', 'aseo', enTareas)) : '')
+    + (clPuede_('incidencias') && hay('inc') ? tab('incidencias', 'inc', 'Incidencias', 'incidencias') : '') + (clPuede_('objetos') && hay('obj') ? tab('objetos', 'obj', 'Objetos olvidados', 'objetos') : '')
     + (clPuede_('tareas') ? tab('tareas', 'inv', 'Inventarios', 'tareas') : ''); // v2127: en modo personal se respeta lo marcado en «Editar empleado»
   const chips = enTareas && window.ASEO ? `<div class="cl-chips" role="group" aria-label="Filtrar por tipo de tarea"><span class="cl-chips-l">Tipo</span>${CL_SUBS.map(([k, ico, t]) => { const D = AT_DEPTO[k] || {}; const on = ((ASEO.sub === 'inspeccion' ? 'limpieza' : ASEO.sub) || 'todos') === k; return `<button type="button" class="cl-chip ${on ? 'on' : ''}" aria-pressed="${on}" style="--c:${D.c || '#0f1729'}" onclick="clSub_('${k}')"><i></i>${t || D.t}</button>`; }).join('')}</div>` : '';
   return tabs.trim() ? `<div class="cl-nav2"><div class="cl-tabs" role="tablist" aria-label="Secciones de Operaciones">${tabs}</div></div>` : ''; // v2672: sin renglón de chips (van en el submenú de «Tareas»)
@@ -9382,7 +9384,7 @@ function ck2EnsureCss_() {
 /* ── 3) Barra de herramientas ─────────────────────────── */
 #module-aseo .ck2-bar{display:flex;flex-direction:column;gap:12px;margin:0 0 14px;padding:14px 14px 12px;background:#fff;border:1px solid var(--k-line);border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.04);font-family:var(--k-font)}
 #module-aseo .ck2-r{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 12px;min-width:0}
-#module-aseo.cl-emp #aseo-kpis,#module-aseo.cl-emp .cl-nav-slot,#module-aseo.cl-emp .cl-nav2,#module-aseo.cl-emp .cl-chips,#module-aseo.cl-emp #aseo-ham-slot,#module-aseo.cl-emp .ck2-search,#module-aseo.cl-emp #aseo-fil-slot,#module-aseo.cl-emp #aseo-top .ad-gfil,#module-aseo.cl-emp .ck2-r:has(#aseo-vista-slot){display:none!important}
+#module-aseo.cl-emp .ck2-top,#module-aseo.cl-emp .cl-chips,#module-aseo.cl-emp #aseo-ham-slot,#module-aseo.cl-emp .ck2-search,#module-aseo.cl-emp #aseo-fil-slot,#module-aseo.cl-emp #aseo-top .ad-gfil,#module-aseo.cl-emp .ck2-r:has(#aseo-vista-slot){display:none!important}
 #module-aseo .ck2-fil[hidden]{display:none}#module-aseo .ck2-fil .ad-gfil{margin-top:0;width:100%}#module-aseo .ck2-fil{padding-top:12px!important}
 #module-aseo .ck2-r+.ck2-r{padding-top:22px;border-top:1px solid #f1f5f9;margin-top:0}
 #module-aseo .ck2-sp{flex:1 1 0;min-width:0}
@@ -9461,7 +9463,7 @@ function ck2EnsureCss_() {
 
 /* título y modo personal */
 #module-aseo .cl-title{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:700 22px/1.2 var(--k-font);letter-spacing:-.02em;color:var(--k-ink)}
-#module-aseo.cl-emp .ck2-bar .aseo-btn:not(.cl-keep),#module-aseo.cl-emp .ck2-bar #aseo-dnav,#module-aseo.cl-emp .ck2-bar #aseo-vista-slot .ad-seg2{display:none!important}
+#module-aseo.cl-emp .ck2-bar .aseo-btn:not(.cl-keep),#module-aseo.cl-emp .ck2-bar #aseo-vista-slot .ad-seg2{display:none!important}
 
 /* ── Móvil ────────────────────────────────────────────── */
 @media (max-width:760px){
@@ -67835,7 +67837,7 @@ window.ASEO = window.ASEO || { live: null, cambios: {}, asig: {}, ts: 0, sel: nu
 function clEmpCss_() {
   if (document.getElementById('cl-emp-css')) return;
   const st = document.createElement('style'); st.id = 'cl-emp-css';
-  st.textContent = `#module-aseo.cl-emp .ck-bar .aseo-btn:not(.cl-keep),#module-aseo.cl-emp #aseo-dnav,#module-aseo.cl-emp #aseo-cal,#module-aseo.cl-emp #aseo-split{display:none!important}
+  st.textContent = `#module-aseo.cl-emp .ck-bar .aseo-btn:not(.cl-keep),#module-aseo.cl-emp #aseo-cal,#module-aseo.cl-emp #aseo-split{display:none!important}
     #module-aseo.cl-emp .aseo-grid{grid-template-columns:1fr!important}
     .ad-ns-row{display:flex;justify-content:center;margin:6px 0 4px}
     .ad-val{all:unset;cursor:pointer;font-weight:700;color:#b45309;text-decoration:underline;text-underline-offset:2px}
@@ -69853,6 +69855,7 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
     }).join('');
   const vacio = gs.length || tInfos.length ? 'Ninguna card coincide con los filtros' : `Ningún alojamiento con aseo ${esHoy ? 'hoy' : 'el ' + aseoDiaTxt_(hoy)}`;
   ASEO._kpisHtml = kpis; // se pintan arriba del calendario y de las cards (#aseo-top)
+  if (ASEO._nVer !== ver.length) { ASEO._nVer = ver.length; if (MP) setTimeout(() => { try { clNavPaint_(); } catch (_) {} }, 0); } // v2685: menú del personal según cards
   // Filtros generales (cards + calendario) detrás del botón ☰ — contraídos por defecto.
   const nFil = (MP ? 0 : (ASEO.fPers || []).length) + fP.length + fT.length + fPr.length + (ASEO.verArch ? 1 : 0);
   const archHtml = nArch && !MP ? `<div class="mv-pf ad-prf"><small>🗄 Archivadas:</small><button type="button" class="mv-pf-c ad-pr ${ASEO.verArch ? 'on' : ''}" onclick="ASEO.verArch=!ASEO.verArch;aseoRender_()">Ver archivadas<b>${nArch}</b></button></div>` : '';
