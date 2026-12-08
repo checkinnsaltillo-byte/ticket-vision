@@ -17587,9 +17587,15 @@ function _tarRangoOk(b) {
 // ocup/tarifas-respaldo/ y después se relee todo para confirmar que ninguna otra noche cambió.
 const _TAR_HORIZ = 540;
 const _tarEnt = e => ({ min_stay: Number(e.min_stay) || 0, max_stay: Number(e.max_stay) || 0, price_per_day: Number(e.price_per_day) || 0, price_per_additional_guest: Number(e.price_per_additional_guest) || 0, additional_guests_starts_from: Number(e.additional_guests_starts_from) || 0 });
+// Tramos ordenados y fusionados cuando son contiguos y cuestan lo mismo (Lodgify los fusiona al guardar: 1-1 y 2-6 al mismo precio quedan como 1-6).
+function _tarNorm(prices) {
+  const out = []; prices.map(_tarEnt).sort((a, z) => a.min_stay - z.min_stay).forEach(e => { const u = out[out.length - 1];
+    if (u && u.max_stay + 1 === e.min_stay && u.price_per_day === e.price_per_day && u.price_per_additional_guest === e.price_per_additional_guest && u.additional_guests_starts_from === e.additional_guests_starts_from) u.max_stay = e.max_stay; else out.push(e); });
+  return out;
+}
 async function _tarLeerTodo(pid, ini, fin, H) {
   const m = new Map(); let rt = "";
-  for (let a = ini; a <= fin; a = _nocheMas(a, 180)) { const z = _nocheMas(a, 179) < fin ? _nocheMas(a, 179) : fin; const T = await _tarLeer(pid, a, z, H); rt = T.rt; _tarDias(a, z).forEach(d => { const it = T.de(d); if (it && it.prices.length) m.set(d, it.prices.map(_tarEnt)); }); }
+  for (let a = ini; a <= fin; a = _nocheMas(a, 180)) { const z = _nocheMas(a, 179) < fin ? _nocheMas(a, 179) : fin; const T = await _tarLeer(pid, a, z, H); rt = T.rt; _tarDias(a, z).forEach(d => { const it = T.de(d); if (it && it.prices.length) m.set(d, _tarNorm(it.prices)); }); }
   return { rt, m };
 }
 app.post("/ocup/tarifa", async (req, res) => {
@@ -17612,7 +17618,7 @@ app.post("/ocup/tarifa", async (req, res) => {
       const ents = antes.m.get(d), p0 = ents[0].price_per_day, nuevo = rest ? Number((ed0[d] || {}).base) : precio;
       if (!(nuevo >= 1)) { if (rest) continue; return res.status(400).json({ ok: false, error: "Precio inválido" }); }
       plan.push({ d, p0: Math.round(p0), nuevo });
-      nuevoM.set(d, ents.map((e, i) => Object.assign({}, e, { price_per_day: i === 0 ? nuevo : Math.max(1, Math.round(e.price_per_day * nuevo / p0)) })));
+      nuevoM.set(d, _tarNorm(ents.map((e, i) => Object.assign({}, e, { price_per_day: i === 0 ? nuevo : Math.max(1, Math.round(e.price_per_day * nuevo / p0)) }))));
     }
     if (!plan.length) return res.json({ ok: true, sinCambio: true, msg: "Esas noches no tienen un precio base guardado." });
     const sig = ents => JSON.stringify(ents);
@@ -17627,8 +17633,11 @@ app.post("/ocup/tarifa", async (req, res) => {
     await _rhdPut(`ocup/tarifas-respaldo/${pid}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`, JSON.stringify({ pid, by: user, at: new Date().toISOString(), cambio: { desde: R.ini, hasta: R.fin, precio: rest ? "base" : precio }, antes: Object.fromEntries(antes.m) }), "application/json");
     const w = await fetch("https://api.lodgify.com/v1/rates/savewithoutavailability", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, H), body: JSON.stringify({ property_id: Number(pid), room_type_id: Number(antes.rt), rates }) });
     const wt = await w.text(); if (!w.ok) return res.status(502).json({ ok: false, error: `Lodgify no aceptó el cambio (HTTP ${w.status}): ${wt.slice(0, 200)}` });
-    const desp = await _tarLeerTodo(pid, h0, h1, H), noches = [], malas = [], otras = [], obj = new Set(R.dias);
-    plan.forEach(x => { const e = desp.m.get(x.d), q = e ? Math.round(e[0].price_per_day) : 0; noches.push({ d: x.d, p: q }); if (q !== Math.round(x.nuevo)) malas.push(x.d); });
+    // Lodgify tarda unos segundos en reflejar el cambio: se relee hasta 5 veces antes de darlo por no aplicado.
+    let desp = null, noches = [], malas = []; const otras = [], obj = new Set(R.dias);
+    for (let v = 0; v < 5; v++) { await new Promise(r => setTimeout(r, v ? 3000 : 1500)); desp = await _tarLeerTodo(pid, h0, h1, H); noches = []; malas = [];
+      plan.forEach(x => { const e = desp.m.get(x.d), q = e ? Math.round(e[0].price_per_day) : 0; noches.push({ d: x.d, p: q }); if (q !== Math.round(x.nuevo)) malas.push(x.d); });
+      if (!malas.length) break; }
     dias.forEach(d => { if (!obj.has(d) && sig(antes.m.get(d)) !== sig(desp.m.get(d) || [])) otras.push(d); });
     await _aseoMutate(_TAR_OBJ, "tarEdit", D => { D.edit = D.edit || {}; const m = D.edit[pid] = D.edit[pid] || {}; D.rest = D.rest || {}; const rs = D.rest[pid] = D.rest[pid] || {};
       plan.forEach(x => { if (malas.includes(x.d)) return; if (rest) { delete m[x.d]; rs[x.d] = 1; } else { delete rs[x.d]; m[x.d] = { p: Math.round(x.nuevo), base: m[x.d] && m[x.d].base ? m[x.d].base : x.p0, by: user, at: new Date().toISOString() }; } });
