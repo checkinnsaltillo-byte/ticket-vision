@@ -27213,6 +27213,12 @@ const OCUP_TAR = { t: null, edit: {}, rest: {}, desde: '', ts: 0, loading: false
 function ocupTarIso_(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function ocupTarDate_(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
 function ocupTarFmt_(n) { return '$' + Number(n || 0).toLocaleString('es-MX'); }
+// Precio base de una noche: el que tenía antes de editarla aquí o, si no hay registro, el precio más frecuente de ese día de la semana en el alojamiento.
+function ocupTarBase_(hid, T, k, iso) {
+  const E = (OCUP_TAR.edit[hid] || {})[iso]; if (E && E.base) return E.base;
+  if (!T._m) { const d0 = ocupTarDate_(OCUP_TAR.desde).getDay(), cu = Array.from({ length: 7 }, () => new Map()); T.p.forEach((p, i) => { if (p > 0) { const c = cu[(d0 + i) % 7]; c.set(p, (c.get(p) || 0) + 1); } }); T._m = cu.map(c => { let b = 0, n = 0; c.forEach((v, p) => { if (v > n) { n = v; b = p; } }); return b; }); }
+  return T._m[(ocupTarDate_(OCUP_TAR.desde).getDay() + k) % 7] || 0;
+}
 function ocupTarAdm_() { return !(typeof clModoPersonal_ === 'function' && clModoPersonal_()); }
 function ocupTarCss_() {
   if (document.getElementById('oc-tar-css')) return;
@@ -27276,7 +27282,7 @@ function ocupTarPaint_() {
       const cell = ch[1 + off + k]; if (!cell || !cell.classList.contains('ocup-day-cell')) continue;
       const occ = cell.classList.contains('is-occupied') || cell.classList.contains('is-arrival');
       const iso = ocupTarIso_(new Date(dT.getFullYear(), dT.getMonth(), dT.getDate() + k));
-      const cerr = C.has(k) && !occ, ed = !!E[iso] || (X.has(k) && !Rs[iso]);
+      const base = ocupTarBase_(hid, T, k, iso), cerr = C.has(k) && !occ, ed = !!T.p[k] && !!base && T.p[k] !== base;
       cell.classList.toggle('oc-cerr', cerr); cell.classList.toggle('oc-ed', !occ);
       const htm = occ || !T.p[k] ? '' : `<span class="oc-pr ${ed ? 'ed' : ''}">${ocupTarFmt_(T.p[k])}</span>`;
       if (cell.innerHTML !== htm) cell.innerHTML = htm;
@@ -27296,7 +27302,7 @@ function ocupTarClick_(e) {
 }
 function ocupTarPos_(m, cell) { const r = cell.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; const y = r.bottom + 6; m.style.top = (y + m.offsetHeight > innerHeight - 8 ? Math.max(8, r.top - m.offsetHeight - 6) : y) + 'px'; }
 function ocupTarMenu_(cell, hid, iso, k) {
-  const T = OCUP_TAR.t[hid], cerr = (T.c || []).includes(k), E = (OCUP_TAR.edit[hid] || {})[iso];
+  const T = OCUP_TAR.t[hid], cerr = (T.c || []).includes(k), base = ocupTarBase_(hid, T, k, iso);
   const aloj = (ocupGetAlojamientos().find(a => a.houseId === hid) || {}), nom = aloj.corto || aloj.nombre || hid;
   const fch = ocupTarDate_(iso).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
   const m = document.createElement('div'); m.id = 'oc-tar-menu'; m.setAttribute('role', 'menu');
@@ -27307,9 +27313,9 @@ function ocupTarMenu_(cell, hid, iso, k) {
   m.innerHTML = `<div class="oc-tt">${esc(nom)} · ${esc(fch)}${T.p[k] ? ' · ' + ocupTarFmt_(T.p[k]) : ''}</div>`
     + `<button type="button" class="oc-mi" data-a="${cerr ? 'abrir' : 'cerrar'}">${cerr ? icA : icC}${cerr ? 'Reabrir periodo cerrado' : 'Crear un periodo cerrado'}</button>`
     + `<button type="button" class="oc-mi" data-a="precio">${icP}Editar precio por noche</button>`
-    + (E && E.base ? `<button type="button" class="oc-mi" data-a="base">${icR}Regresar al precio base (${ocupTarFmt_(E.base)})</button>` : '');
+    + (T.p[k] && base && T.p[k] !== base ? `<button type="button" class="oc-mi" data-a="base">${icR}Regresar al precio base (${ocupTarFmt_(base)})</button>` : '');
   document.body.appendChild(m); cell.classList.add('oc-sel'); ocupTarPos_(m, cell);
-  m.addEventListener('click', ev => { const b = ev.target.closest('.oc-mi'); if (b) ocupTarForm_(m, cell, hid, iso, k, b.dataset.a, nom); });
+  m.addEventListener('click', ev => { const b = ev.target.closest('.oc-mi'); if (!b) return; if (b.dataset.a === 'base') return ocupTarEnviar_(hid, nom, { hid, desde: iso, hasta: iso, precio: base, esBase: true }, true); ocupTarForm_(m, cell, hid, iso, k, b.dataset.a, nom); });
   setTimeout(() => { const f = ev => { if (!m.contains(ev.target)) ocupTarCerrar_(); }, g = ev => { if (ev.key === 'Escape') ocupTarCerrar_(); };
     document.addEventListener('mousedown', f, true); document.addEventListener('keydown', g, true);
     OCUP_TAR._off = () => { document.removeEventListener('mousedown', f, true); document.removeEventListener('keydown', g, true); }; }, 0);
@@ -27331,20 +27337,29 @@ function ocupTarForm_(m, cell, hid, iso, k, acc, nom) {
     if (!desde || hasta < desde) return alert('Revisa las fechas: «Hasta» no puede ser anterior a «Desde».');
     if (acc === 'precio' && !(precio >= 1)) return alert('Escribe un precio válido.');
     const noches = Math.round((ocupTarDate_(hasta) - ocupTarDate_(desde)) / 86400000) + 1, rango = noches === 1 ? `la noche del ${desde}` : `${noches} noches (${desde} a ${hasta})`;
-    if (!confirm(acc === 'precio' ? `¿Cambiar en Lodgify el precio de ${rango} de ${nom} a ${ocupTarFmt_(precio)} por noche?` : acc === 'cerrar' ? `¿Cerrar en Lodgify ${rango} de ${nom}?` : acc === 'abrir' ? `¿Reabrir en Lodgify ${rango} de ${nom}?` : `¿Regresar al precio base ${rango} de ${nom}?`)) return;
-    const ok = q('.oc-ok'); ok.disabled = true; ok.textContent = 'Guardando…';
-    try {
-      const user = (typeof currentUser !== 'undefined' && currentUser) || '', tarifa = acc === 'precio' || acc === 'base';
-      const body = tarifa ? { hid, desde, hasta, precio, restaurar: acc === 'base', user } : { hid, desde, hasta, cerrar: acc === 'cerrar', user };
-      const r = await fetch(`${BACKEND}/ocup/${tarifa ? 'tarifa' : 'cierre'}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
-      if (!r.ok) throw new Error(r.error || 'Error');
-      const dT = ocupTarDate_(OCUP_TAR.desde), kDe = d => Math.round((ocupTarDate_(d) - dT) / 86400000);
-      if (tarifa) { (r.noches || []).forEach(n => { const i = kDe(n.d); if (i >= 0 && i < T.p.length) { T.p[i] = n.p; if (!(T.x || (T.x = [])).includes(i)) T.x.push(i); } }); if (r.edit) OCUP_TAR.edit[hid] = r.edit; if (r.rest) OCUP_TAR.rest[hid] = r.rest; }
-      else { const S = new Set(T.c || []); (r.noches || []).forEach(d => { const i = kDe(d); if (r.cerrar) S.add(i); else S.delete(i); }); T.c = [...S]; }
-      ocupTarCerrar_(); ocupTarPaint_();
-      if (r.sinCambio) alert(r.msg || 'Sin cambios.'); else if (r.aviso) alert(r.aviso);
-    } catch (e) { ok.disabled = false; ok.textContent = 'Reintentar'; alert('No se pudo guardar en Lodgify: ' + (e.message || e)); }
+    if (noches > 1 && !confirm(acc === 'precio' ? `¿Cambiar en Lodgify el precio de ${rango} de ${nom} a ${ocupTarFmt_(precio)} por noche?` : acc === 'cerrar' ? `¿Cerrar en Lodgify ${rango} de ${nom}?` : `¿Reabrir en Lodgify ${rango} de ${nom}?`)) return;
+    const tarifa = acc === 'precio';
+    ocupTarEnviar_(hid, nom, tarifa ? { hid, desde, hasta, precio } : { hid, desde, hasta, cerrar: acc === 'cerrar' }, tarifa);
   };
+}
+// v2680 · Guardado inmediato: pinta el cambio al momento y lo envía a Lodgify por detrás; si Lodgify lo rechaza, regresa la celda y avisa.
+async function ocupTarEnviar_(hid, nom, body, tarifa) {
+  const T = OCUP_TAR.t[hid]; if (!T) return;
+  const dT = ocupTarDate_(OCUP_TAR.desde), kDe = d => Math.round((ocupTarDate_(d) - dT) / 86400000), k0 = Math.max(0, kDe(body.desde)), k1 = Math.min(T.p.length - 1, kDe(body.hasta));
+  const prev = { p: T.p.slice(), c: (T.c || []).slice(), e: Object.assign({}, OCUP_TAR.edit[hid] || {}) };
+  if (tarifa) { const E = OCUP_TAR.edit[hid] = Object.assign({}, prev.e);
+    for (let k = k0; k <= k1; k++) { const iso = ocupTarIso_(new Date(dT.getFullYear(), dT.getMonth(), dT.getDate() + k)); if (body.esBase) delete E[iso]; else E[iso] = { p: body.precio, base: (E[iso] && E[iso].base) || ocupTarBase_(hid, T, k, iso) || T.p[k] }; T.p[k] = body.precio; } }
+  else { const S = new Set(T.c || []); for (let k = k0; k <= k1; k++) { if (body.cerrar) S.add(k); else S.delete(k); } T.c = [...S]; }
+  ocupTarCerrar_(); ocupTarPaint_();
+  const atras = () => { T.p = prev.p; T.c = prev.c; OCUP_TAR.edit[hid] = prev.e; ocupTarPaint_(); };
+  try {
+    body.user = (typeof currentUser !== 'undefined' && currentUser) || '';
+    const r = await fetch(`${BACKEND}/ocup/${tarifa ? 'tarifa' : 'cierre'}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+    if (!r.ok) throw new Error(r.error || 'Error');
+    if (r.sinCambio) { atras(); return alert(r.msg || 'Sin cambios.'); }
+    if (!tarifa) { const S = new Set(prev.c); (r.noches || []).forEach(d => { const i = kDe(d); if (r.cerrar) S.add(i); else S.delete(i); }); T.c = [...S]; ocupTarPaint_(); }
+    if (r.aviso) alert(r.aviso);
+  } catch (e) { atras(); alert(`No se pudo guardar en Lodgify (${nom}): ` + (e.message || e)); }
 }
 // Centra horizontalmente la columna del día en curso dentro del contenedor con scroll.
 function ocupCentrarHoy_(cont, smooth) {
