@@ -27199,6 +27199,7 @@ function ocupRender(opts) {
   cont.innerHTML = html;
   if (opts.cont) { if (opts.center) requestAnimationFrame(() => ocupCentrarHoy_(cont)); return; }
 
+  ocupTarInit_(cont); // v2679: tarifas por noche (Lodgify)
   // Scroll fluido: detecta el mes más visible y actualiza el select
   requestAnimationFrame(() => {
     const target = document.querySelector(`[data-ocup-month="${y0}-${String(m0+1).padStart(2,'0')}"]`);
@@ -27207,6 +27208,144 @@ function ocupRender(opts) {
   });
 }
 
+// ─── v2679 · Tarifas por noche en el Calendario (Lodgify): precio en cada celda libre, noches cerradas y menú para editar ───
+const OCUP_TAR = { t: null, edit: {}, rest: {}, desde: '', ts: 0, loading: false };
+function ocupTarIso_(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function ocupTarDate_(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+function ocupTarFmt_(n) { return '$' + Number(n || 0).toLocaleString('es-MX'); }
+function ocupTarAdm_() { return !(typeof clModoPersonal_ === 'function' && clModoPersonal_()); }
+function ocupTarCss_() {
+  if (document.getElementById('oc-tar-css')) return;
+  const st = document.createElement('style'); st.id = 'oc-tar-css';
+  st.textContent = `#ocup-cal-container .ocup-day-cell .oc-pr{position:absolute;right:3px;bottom:3px;font:600 10.5px/1.2 Inter,system-ui,sans-serif;color:#111827;white-space:nowrap;pointer-events:none;padding:1px 3px;border-radius:5px}
+#ocup-cal-container .ocup-day-cell .oc-pr.ed{color:#1d4ed8;background:#dbeafe}
+#ocup-cal-container .ocup-day-cell.oc-cerr{background:repeating-linear-gradient(135deg,#e5e7eb 0 5px,#f3f4f6 5px 10px)!important}
+#ocup-cal-container .ocup-day-cell.oc-cerr::before{content:'Cerrado';position:absolute;left:3px;top:3px;font:600 9px/1 Inter,system-ui,sans-serif;color:#6b7280;pointer-events:none}
+#ocup-cal-container.oc-tar-on .ocup-day-cell.oc-ed{cursor:pointer}
+#ocup-cal-container .ocup-day-cell.oc-sel{background:#1f2937!important}
+#ocup-cal-container .ocup-day-cell.oc-sel .oc-pr{color:#fff;background:none}
+#oc-tar-menu{position:fixed;z-index:9000;min-width:230px;padding:8px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);font-family:Inter,system-ui,sans-serif;color:#1f2937}
+#oc-tar-menu .oc-mi{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:#1f2937;font:500 13px/1.3 Inter,system-ui,sans-serif;text-align:left;cursor:pointer;white-space:nowrap}
+#oc-tar-menu .oc-mi:hover{background:#f1f5f9}
+#oc-tar-menu .oc-mi svg{width:16px;height:16px;flex:none}
+#oc-tar-menu .oc-tt{padding:4px 10px 8px;font:600 12px/1.3 Inter,system-ui,sans-serif;color:#64748b}
+#oc-tar-menu .oc-f{padding:4px 6px 2px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#oc-tar-menu .oc-f label{display:block;font:600 10.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#94a3b8}
+#oc-tar-menu .oc-f input{display:block;width:100%;height:34px;margin-top:4px;padding:0 8px;border:1px solid #e2e8f0;border-radius:8px;font:500 13px Inter,system-ui,sans-serif;color:#1f2937;box-sizing:border-box}
+#oc-tar-menu .oc-f .oc-w{grid-column:1/-1}
+#oc-tar-menu .oc-n{padding:6px 6px 0;font:400 11.5px/1.35 Inter,system-ui,sans-serif;color:#64748b;max-width:270px;white-space:normal}
+#oc-tar-menu .oc-b{display:flex;justify-content:flex-end;gap:8px;padding:10px 6px 2px}
+#oc-tar-menu .oc-b button{height:34px;padding:0 14px;border-radius:9px;border:1px solid #e2e8f0;background:#fff;color:#334155;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
+#oc-tar-menu .oc-b button.pri{background:#4338ca;border-color:#4338ca;color:#fff}
+#oc-tar-menu .oc-b button:disabled{opacity:.6;cursor:default}`;
+  document.head.appendChild(st);
+}
+function ocupTarInit_(cont) {
+  ocupTarCss_();
+  if (!cont.dataset.tarBind) { cont.dataset.tarBind = '1'; cont.addEventListener('click', ocupTarClick_); }
+  ocupTarPaint_();
+  if (!OCUP_TAR.loading && (!OCUP_TAR.t || Date.now() - OCUP_TAR.ts > 10 * 60000 || OCUP_TAR.desde !== ocupTarIso_(new Date()))) ocupTarLoad_();
+}
+async function ocupTarLoad_(fresh) {
+  const hids = [...new Set(ocupGetAlojamientos().map(a => a.houseId).filter(Boolean))]; if (!hids.length || OCUP_TAR.loading) return;
+  OCUP_TAR.loading = true;
+  try {
+    const hoy = new Date(), desde = ocupTarIso_(hoy), hasta = ocupTarIso_(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 180));
+    if (OCUP_TAR.desde !== desde) { OCUP_TAR.t = null; OCUP_TAR.desde = desde; }
+    for (let i = 0; i < hids.length; i += 12) { // por grupos: las tarifas se van pintando conforme llegan
+      const r = await fetch(`${BACKEND}/ocup/tarifas?desde=${desde}&hasta=${hasta}&hids=${hids.slice(i, i + 12).join(',')}${fresh ? '&fresh=1' : ''}`).then(r => r.json());
+      if (!r.ok) throw new Error(r.error || 'Error');
+      OCUP_TAR.t = Object.assign(OCUP_TAR.t || {}, r.t || {}); OCUP_TAR.edit = r.edit || {}; OCUP_TAR.rest = r.rest || {};
+      if (r.nFallas) console.warn('[tarifas] sin dato:', r.fallas);
+      ocupTarPaint_();
+    }
+    OCUP_TAR.ts = Date.now();
+  } catch (e) { console.warn('[tarifas] no se pudieron leer:', e.message || e); }
+  finally { OCUP_TAR.loading = false; }
+}
+// Pinta precio / cerrado en las celdas ya dibujadas (sin volver a dibujar el calendario, para no mover el scroll).
+function ocupTarPaint_() {
+  const cont = document.getElementById('ocup-cal-container'), cal = cont && cont.querySelector('.ocup-cal[data-start]'); if (!cal || !OCUP_TAR.t) return;
+  const d0 = ocupTarDate_(cal.dataset.start), dT = ocupTarDate_(OCUP_TAR.desde); if (!d0 || !dT) return;
+  const off = Math.round((dT - d0) / 86400000), adm = ocupTarAdm_();
+  cont.classList.toggle('oc-tar-on', adm);
+  cal.querySelectorAll('.ocup-cal-row').forEach(row => {
+    const hid = row.dataset.alojId, T = OCUP_TAR.t[hid]; if (!T) return;
+    const ch = row.children, X = new Set(T.x || []), C = new Set(T.c || []), E = OCUP_TAR.edit[hid] || {}, Rs = OCUP_TAR.rest[hid] || {};
+    for (let k = 0; k < T.p.length; k++) {
+      const cell = ch[1 + off + k]; if (!cell || !cell.classList.contains('ocup-day-cell')) continue;
+      const occ = cell.classList.contains('is-occupied') || cell.classList.contains('is-arrival');
+      const iso = ocupTarIso_(new Date(dT.getFullYear(), dT.getMonth(), dT.getDate() + k));
+      const cerr = C.has(k) && !occ, ed = !!E[iso] || (X.has(k) && !Rs[iso]);
+      cell.classList.toggle('oc-cerr', cerr); cell.classList.toggle('oc-ed', !occ);
+      const htm = occ || !T.p[k] ? '' : `<span class="oc-pr ${ed ? 'ed' : ''}">${ocupTarFmt_(T.p[k])}</span>`;
+      if (cell.innerHTML !== htm) cell.innerHTML = htm;
+    }
+  });
+}
+function ocupTarCerrar_() { const m = document.getElementById('oc-tar-menu'); if (m) m.remove(); document.querySelectorAll('#ocup-cal-container .oc-sel').forEach(c => c.classList.remove('oc-sel')); if (OCUP_TAR._off) { OCUP_TAR._off(); OCUP_TAR._off = null; } }
+function ocupTarClick_(e) {
+  const cell = e.target.closest('.ocup-day-cell'); if (!cell || !OCUP_TAR.t || !ocupTarAdm_()) return;
+  const row = cell.parentNode, cal = row.parentNode, hid = row.dataset.alojId, T = OCUP_TAR.t[hid]; if (!T || !cal.dataset.start) return;
+  const d0 = ocupTarDate_(cal.dataset.start), dT = ocupTarDate_(OCUP_TAR.desde), idx = Array.prototype.indexOf.call(row.children, cell) - 1;
+  const k = idx - Math.round((dT - d0) / 86400000); if (k < 0 || k >= T.p.length) return;
+  if (cell.classList.contains('is-occupied') || cell.classList.contains('is-arrival')) return;
+  e.stopPropagation(); ocupTarCerrar_();
+  const iso = ocupTarIso_(new Date(dT.getFullYear(), dT.getMonth(), dT.getDate() + k));
+  ocupTarMenu_(cell, hid, iso, k);
+}
+function ocupTarPos_(m, cell) { const r = cell.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; const y = r.bottom + 6; m.style.top = (y + m.offsetHeight > innerHeight - 8 ? Math.max(8, r.top - m.offsetHeight - 6) : y) + 'px'; }
+function ocupTarMenu_(cell, hid, iso, k) {
+  const T = OCUP_TAR.t[hid], cerr = (T.c || []).includes(k), E = (OCUP_TAR.edit[hid] || {})[iso];
+  const aloj = (ocupGetAlojamientos().find(a => a.houseId === hid) || {}), nom = aloj.corto || aloj.nombre || hid;
+  const fch = ocupTarDate_(iso).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
+  const m = document.createElement('div'); m.id = 'oc-tar-menu'; m.setAttribute('role', 'menu');
+  const icC = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2.5"/><path d="M3 8.5h14M7 3v3M13 3v3M8 11.2l4 3.6M12 11.2l-4 3.6"/></svg>';
+  const icA = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2.5"/><path d="M3 8.5h14M7 3v3M13 3v3M7.4 13l1.8 1.8 3.6-3.8"/></svg>';
+  const icP = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v15M13.6 6.2c-.6-1-1.9-1.6-3.6-1.6-2.1 0-3.6 1-3.6 2.6 0 3.6 7.4 1.6 7.4 5.4 0 1.700-1.600 2.800-3.800 2.800-1.900 0-3.300-.700-3.900-1.900"/></svg>';
+  const icR = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a6 6 0 1 0 1.8-4.300M4 4.500v3.400h3.400"/></svg>';
+  m.innerHTML = `<div class="oc-tt">${esc(nom)} · ${esc(fch)}${T.p[k] ? ' · ' + ocupTarFmt_(T.p[k]) : ''}</div>`
+    + `<button type="button" class="oc-mi" data-a="${cerr ? 'abrir' : 'cerrar'}">${cerr ? icA : icC}${cerr ? 'Reabrir periodo cerrado' : 'Crear un periodo cerrado'}</button>`
+    + `<button type="button" class="oc-mi" data-a="precio">${icP}Editar precio por noche</button>`
+    + (E && E.base ? `<button type="button" class="oc-mi" data-a="base">${icR}Regresar al precio base (${ocupTarFmt_(E.base)})</button>` : '');
+  document.body.appendChild(m); cell.classList.add('oc-sel'); ocupTarPos_(m, cell);
+  m.addEventListener('click', ev => { const b = ev.target.closest('.oc-mi'); if (b) ocupTarForm_(m, cell, hid, iso, k, b.dataset.a, nom); });
+  setTimeout(() => { const f = ev => { if (!m.contains(ev.target)) ocupTarCerrar_(); }, g = ev => { if (ev.key === 'Escape') ocupTarCerrar_(); };
+    document.addEventListener('mousedown', f, true); document.addEventListener('keydown', g, true);
+    OCUP_TAR._off = () => { document.removeEventListener('mousedown', f, true); document.removeEventListener('keydown', g, true); }; }, 0);
+}
+function ocupTarForm_(m, cell, hid, iso, k, acc, nom) {
+  const T = OCUP_TAR.t[hid], hoy = ocupTarIso_(new Date());
+  const tit = acc === 'precio' ? 'Editar precio por noche' : acc === 'cerrar' ? 'Crear un periodo cerrado' : acc === 'abrir' ? 'Reabrir periodo cerrado' : 'Regresar al precio base';
+  const nota = acc === 'precio' ? 'El precio nuevo se escribe en Lodgify para cada noche del periodo y se verá en azul. La estancia mínima no cambia.'
+    : acc === 'cerrar' ? 'Nadie podrá reservar esas noches hasta reabrirlas. Las noches con reserva no se tocan.'
+    : acc === 'abrir' ? 'Se reabren solo las noches cerradas sin reserva.' : 'Regresa al precio que tenía cada noche antes de editarla aquí.';
+  m.innerHTML = `<div class="oc-tt">${esc(nom)} · ${tit}</div><div class="oc-f"><div><label>Desde</label><input type="date" class="oc-d1" min="${hoy}" value="${iso}"></div><div><label>Hasta (última noche)</label><input type="date" class="oc-d2" min="${hoy}" value="${iso}"></div>`
+    + (acc === 'precio' ? `<div class="oc-w"><label>Precio por noche</label><input type="number" class="oc-p" min="1" step="1" inputmode="numeric" value="${T.p[k] || ''}"></div>` : '')
+    + `</div><div class="oc-n">${nota}</div><div class="oc-b"><button type="button" class="oc-x">Cancelar</button><button type="button" class="pri oc-ok">${acc === 'precio' ? 'Guardar precio' : acc === 'cerrar' ? 'Cerrar periodo' : acc === 'abrir' ? 'Reabrir' : 'Regresar a base'}</button></div>`;
+  ocupTarPos_(m, cell);
+  const q = s => m.querySelector(s); const p = q('.oc-p'); if (p) { p.focus(); p.select(); }
+  q('.oc-x').onclick = ocupTarCerrar_;
+  q('.oc-ok').onclick = async () => {
+    const desde = q('.oc-d1').value, hasta = q('.oc-d2').value || desde, precio = p ? Math.round(Number(p.value)) : 0;
+    if (!desde || hasta < desde) return alert('Revisa las fechas: «Hasta» no puede ser anterior a «Desde».');
+    if (acc === 'precio' && !(precio >= 1)) return alert('Escribe un precio válido.');
+    const noches = Math.round((ocupTarDate_(hasta) - ocupTarDate_(desde)) / 86400000) + 1, rango = noches === 1 ? `la noche del ${desde}` : `${noches} noches (${desde} a ${hasta})`;
+    if (!confirm(acc === 'precio' ? `¿Cambiar en Lodgify el precio de ${rango} de ${nom} a ${ocupTarFmt_(precio)} por noche?` : acc === 'cerrar' ? `¿Cerrar en Lodgify ${rango} de ${nom}?` : acc === 'abrir' ? `¿Reabrir en Lodgify ${rango} de ${nom}?` : `¿Regresar al precio base ${rango} de ${nom}?`)) return;
+    const ok = q('.oc-ok'); ok.disabled = true; ok.textContent = 'Guardando…';
+    try {
+      const user = (typeof currentUser !== 'undefined' && currentUser) || '', tarifa = acc === 'precio' || acc === 'base';
+      const body = tarifa ? { hid, desde, hasta, precio, restaurar: acc === 'base', user } : { hid, desde, hasta, cerrar: acc === 'cerrar', user };
+      const r = await fetch(`${BACKEND}/ocup/${tarifa ? 'tarifa' : 'cierre'}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+      if (!r.ok) throw new Error(r.error || 'Error');
+      const dT = ocupTarDate_(OCUP_TAR.desde), kDe = d => Math.round((ocupTarDate_(d) - dT) / 86400000);
+      if (tarifa) { (r.noches || []).forEach(n => { const i = kDe(n.d); if (i >= 0 && i < T.p.length) { T.p[i] = n.p; if (!(T.x || (T.x = [])).includes(i)) T.x.push(i); } }); if (r.edit) OCUP_TAR.edit[hid] = r.edit; if (r.rest) OCUP_TAR.rest[hid] = r.rest; }
+      else { const S = new Set(T.c || []); (r.noches || []).forEach(d => { const i = kDe(d); if (r.cerrar) S.add(i); else S.delete(i); }); T.c = [...S]; }
+      ocupTarCerrar_(); ocupTarPaint_();
+      if (r.sinCambio) alert(r.msg || 'Sin cambios.'); else if (r.aviso) alert(r.aviso);
+    } catch (e) { ok.disabled = false; ok.textContent = 'Reintentar'; alert('No se pudo guardar en Lodgify: ' + (e.message || e)); }
+  };
+}
 // Centra horizontalmente la columna del día en curso dentro del contenedor con scroll.
 function ocupCentrarHoy_(cont, smooth) {
   const cell = cont.querySelector('.ocup-head-cell.is-today'); if (!cell) return;

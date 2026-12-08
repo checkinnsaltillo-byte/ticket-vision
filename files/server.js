@@ -17529,6 +17529,119 @@ app.get("/aseo/noche", async (req, res) => {
     res.json({ ok: true, roomTypeId: rt, disponible: L.disp(f), manana: L.disp(_nocheMas(f, 1)), periodos: L.periodos, crudo: req.query.crudo ? L.crudo : undefined });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
+// ─── v2679 · Tarifas por noche en el Calendario (Lodgify) ───
+// Lectura: GET /v2/rates/calendar (noches inclusive) + /v2/availability (noches cerradas = sin unidades y sin reserva).
+// Escritura: POST /v1/rates/savewithoutavailability (end_date exclusivo) y POST /v1/availability/{pid}/{rt}/set.
+// ocup/tarifas-edit.json = { edit:{hid:{fecha:{p,base,by,at}}}, cierre:{hid:{fecha:{by,at}}} }
+const _TAR_OBJ = "ocup/tarifas-edit.json";
+const _tar = { cache: new Map(), edits: null, editsTs: 0 };
+async function _tarEdits() { if (!_tar.edits || Date.now() - _tar.editsTs > 30_000) { _tar.edits = await _rhdGetJson(_TAR_OBJ).catch(() => _tar.edits || {}); _tar.editsTs = Date.now(); } return _tar.edits || {}; }
+function _tarH() { const k = process.env.LODGIFY_API_KEY; if (!k) throw new Error("LODGIFY_API_KEY faltante"); return { "X-ApiKey": k, accept: "application/json" }; }
+function _tarDias(ini, fin) { const out = []; for (let d = ini; d <= fin && out.length < 400; d = _nocheMas(d, 1)) out.push(d); return out; }
+async function _tarLeer(pid, ini, fin, H) {
+  const rt = await _nocheRoom(pid, H);
+  const r = await fetch(`https://api.lodgify.com/v2/rates/calendar?houseId=${encodeURIComponent(pid)}&roomTypeId=${encodeURIComponent(rt)}&startDate=${ini}&endDate=${fin}`, { headers: H });
+  const txt = await r.text(); if (!r.ok) throw new Error(`Lodgify tarifas HTTP ${r.status}: ${txt.slice(0, 140)}`);
+  let j = null; try { j = JSON.parse(txt); } catch (_) { throw new Error("Lodgify devolvió tarifas ilegibles"); }
+  const m = new Map(); (j.calendar_items || []).forEach(x => { const d = String(x.date || "").slice(0, 10); if (d) m.set(d, { def: !!x.is_default, prices: Array.isArray(x.prices) ? x.prices : [] }); });
+  return { rt, crudo: j, moneda: (j.rate_settings || {}).currency_code || "", de: d => m.get(d) || null };
+}
+// Estado de una noche según la disponibilidad: { a (unidades), res (hay reserva) } o null si Lodgify no la reporta.
+function _tarNoche(L, f) { const p = L.periodos.find(x => x.s <= f && f <= x.e); return p ? { a: p.a, res: !!(p.bk && (Array.isArray(p.bk) ? p.bk.length : Object.keys(p.bk).length)) } : null; }
+async function _tarCasa(pid, ini, fin, H, fresco) {
+  const c = _tar.cache.get(pid); if (!fresco && c && c.ini === ini && c.fin === fin && Date.now() - c.ts < 10 * 60_000) return c.val;
+  const T = await _tarLeer(pid, ini, fin, H); let L = null; try { L = await _nocheLeer(pid, T.rt, H, ini, fin); } catch (_) {}
+  const p = [], x = [], cc = [], dias = _tarDias(ini, fin);
+  // «Editado» en Lodgify = noche con un solo precio cuando el alojamiento maneja varios tramos por duración de estancia (así quedan los precios cambiados a mano por noche).
+  const tramos = dias.some(d => { const it = T.de(d); return it && it.prices.length > 1; });
+  dias.forEach((d, i) => { const it = T.de(d), pr = it && it.prices[0] ? Number(it.prices[0].price_per_day) || 0 : 0; p.push(Math.round(pr)); if (it && !it.def && tramos && it.prices.length === 1) x.push(i); if (L) { const n = _tarNoche(L, d); if (n && n.a === 0 && !n.res) cc.push(i); } });
+  const val = { p, x, c: cc }; _tar.cache.set(pid, { ini, fin, ts: Date.now(), val }); return val;
+}
+// Solo lectura: tarifas de los alojamientos pedidos (hids=a,b,c) entre desde y hasta (máx. 200 noches).
+app.get("/ocup/tarifas", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try {
+    const hids = [...new Set(String(req.query.hids || "").split(",").map(s => s.replace(/\D/g, "")).filter(Boolean))].slice(0, 150);
+    const ini = String(req.query.desde || ""), fin = String(req.query.hasta || "");
+    if (!hids.length) return res.status(400).json({ ok: false, error: "Faltan alojamientos" });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ini) || !/^\d{4}-\d{2}-\d{2}$/.test(fin) || fin < ini || _tarDias(ini, fin).length > 200) return res.status(400).json({ ok: false, error: "Rango de fechas inválido" });
+    const H = _tarH();
+    if (req.query.crudo && hids.length === 1) { const T = await _tarLeer(hids[0], ini, fin, H); return res.json({ ok: true, crudo: T.crudo }); }
+    const t = {}, fallas = []; let k = 0;
+    const uno = async () => { while (k < hids.length) { const pid = hids[k++]; try { t[pid] = await _tarCasa(pid, ini, fin, H, !!req.query.fresh); } catch (e) { fallas.push(pid + ": " + e.message); } } };
+    await Promise.all(Array.from({ length: 6 }, uno));
+    const E = await _tarEdits();
+    res.json({ ok: true, desde: ini, hasta: fin, t, edit: E.edit || {}, rest: E.rest || {}, fallas: fallas.slice(0, 20), nFallas: fallas.length });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+function _tarRangoOk(b) {
+  const ini = String(b.desde || ""), fin = String(b.hasta || b.desde || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ini) || !/^\d{4}-\d{2}-\d{2}$/.test(fin) || fin < ini) return { error: "Rango de fechas inválido" };
+  if (ini < _mxHoy()) return { error: "Solo se pueden cambiar noches de hoy en adelante" };
+  const dias = _tarDias(ini, fin); if (dias.length > 62) return { error: "Máximo 62 noches por cambio" };
+  return { ini, fin, dias };
+}
+// Cambia el precio por noche (desde..hasta inclusive). Conserva estancia mínima/máxima y cargos por huésped extra de cada noche.
+// restaurar:true regresa cada noche al precio base guardado. Lee antes, escribe y verifica leyendo otra vez (también las noches vecinas).
+app.post("/ocup/tarifa", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try {
+    const b = req.body || {}, pid = String(b.hid || "").replace(/\D/g, ""), user = String(b.user || "").slice(0, 80), rest = b.restaurar === true;
+    if (!pid) return res.status(400).json({ ok: false, error: "Falta el alojamiento" });
+    const R = _tarRangoOk(b); if (R.error) return res.status(400).json({ ok: false, error: R.error });
+    const precio = Math.round(Number(b.precio));
+    if (!rest && !(precio >= 1 && precio <= 1_000_000)) return res.status(400).json({ ok: false, error: "Precio inválido" });
+    const H = _tarH(), E0 = await _tarEdits(), ed0 = (E0.edit || {})[pid] || {};
+    const v0 = _nocheMas(R.ini, -3), v1 = _nocheMas(R.fin, 3);
+    const antes = await _tarLeer(pid, v0, v1, H), rates = [], plan = [];
+    for (const d of R.dias) {
+      const it = antes.de(d); if (!it || !it.prices.length || !(Number(it.prices[0].price_per_day) > 0)) return res.status(409).json({ ok: false, error: `No se pudo leer la tarifa actual del ${d}; no se cambió nada.` });
+      const p0 = Number(it.prices[0].price_per_day), nuevo = rest ? Number((ed0[d] || {}).base) : precio;
+      if (!(nuevo >= 1)) { if (rest) continue; return res.status(400).json({ ok: false, error: "Precio inválido" }); }
+      plan.push({ d, p0: Math.round(p0), nuevo });
+      it.prices.forEach((e, i) => rates.push({ is_default: false, start_date: d, end_date: _nocheMas(d, 1), price_per_day: i === 0 ? nuevo : Math.max(1, Math.round(Number(e.price_per_day) * nuevo / p0)),
+        min_stay: Number(e.min_stay) || 0, max_stay: Number(e.max_stay) || 0, price_per_additional_guest: Number(e.price_per_additional_guest) || 0, additional_guests_starts_from: Number(e.additional_guests_starts_from) || 0 }));
+    }
+    if (!plan.length) return res.json({ ok: true, sinCambio: true, msg: "Esas noches no tienen un precio base guardado." });
+    const w = await fetch("https://api.lodgify.com/v1/rates/savewithoutavailability", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, H), body: JSON.stringify({ property_id: Number(pid), room_type_id: Number(antes.rt), rates }) });
+    const wt = await w.text(); if (!w.ok) return res.status(502).json({ ok: false, error: `Lodgify no aceptó el cambio (HTTP ${w.status}): ${wt.slice(0, 200)}` });
+    const desp = await _tarLeer(pid, v0, v1, H), noches = [], malas = [], otras = [];
+    const precioDe = (T, d) => { const it = T.de(d); return it && it.prices[0] ? Math.round(Number(it.prices[0].price_per_day)) : 0; };
+    plan.forEach(x => { const q = precioDe(desp, x.d); noches.push({ d: x.d, p: q }); if (q !== Math.round(x.nuevo)) malas.push(x.d); });
+    _tarDias(v0, v1).forEach(d => { if (d < R.ini || d > R.fin) { if (precioDe(antes, d) !== precioDe(desp, d)) otras.push(`${d}: ${precioDe(antes, d)} → ${precioDe(desp, d)}`); } });
+    await _aseoMutate(_TAR_OBJ, "tarEdit", D => { D.edit = D.edit || {}; const m = D.edit[pid] = D.edit[pid] || {};
+      D.rest = D.rest || {}; const rs = D.rest[pid] = D.rest[pid] || {};
+      plan.forEach(x => { if (malas.includes(x.d)) return; if (rest) { delete m[x.d]; rs[x.d] = 1; } else { delete rs[x.d]; m[x.d] = { p: Math.round(x.nuevo), base: m[x.d] && m[x.d].base ? m[x.d].base : x.p0, by: user, at: new Date().toISOString() }; } });
+      const hoy = _mxHoy(); Object.keys(m).forEach(d => { if (d < hoy) delete m[d]; }); Object.keys(rs).forEach(d => { if (d < hoy) delete rs[d]; }); });
+    _tar.edits = null; _tar.cache.delete(pid);
+    console.info(`[tarifa] ${pid} ${R.ini}..${R.fin} → ${rest ? "base" : precio} por ${user || "?"} · ok=${noches.length - malas.length} malas=${malas.length} otras=${otras.length}`);
+    const E1 = await _tarEdits();
+    res.json({ ok: true, noches, edit: (E1.edit || {})[pid] || {}, rest: (E1.rest || {})[pid] || {}, aviso: malas.length ? `Lodgify aceptó el cambio pero estas noches no muestran el precio nuevo: ${malas.join(", ")}` : otras.length ? `Atención: también cambió el precio de noches vecinas (${otras.join("; ")})` : "" });
+  } catch (e) { console.warn("[tarifa] error:", e.message); res.status(500).json({ ok: false, error: e.message }); }
+});
+// Cierra o reabre un periodo (desde..hasta inclusive). Nunca toca noches con reserva: cierra solo las libres y reabre solo las cerradas sin reserva.
+app.post("/ocup/cierre", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try {
+    const b = req.body || {}, pid = String(b.hid || "").replace(/\D/g, ""), user = String(b.user || "").slice(0, 80), cerrar = b.cerrar !== false;
+    if (!pid) return res.status(400).json({ ok: false, error: "Falta el alojamiento" });
+    const R = _tarRangoOk(b); if (R.error) return res.status(400).json({ ok: false, error: R.error });
+    const H = _tarH(), rt = await _nocheRoom(pid, H);
+    const antes = await _nocheLeer(pid, rt, H, R.ini, R.fin), objetivo = [], saltadas = [];
+    R.dias.forEach(d => { const n = _tarNoche(antes, d); if (!n) return saltadas.push(d); if (n.res) return saltadas.push(d); if (cerrar ? n.a > 0 : n.a === 0) objetivo.push(d); });
+    if (!objetivo.length) return res.json({ ok: true, sinCambio: true, msg: cerrar ? "No hay noches libres que cerrar en ese periodo (ya están cerradas o tienen reserva)." : "No hay noches cerradas sin reserva en ese periodo.", noches: [] });
+    const tramos = []; objetivo.forEach(d => { const u = tramos[tramos.length - 1]; if (u && _nocheMas(u[1], 1) === d) u[1] = d; else tramos.push([d, d]); });
+    for (const [a, z] of tramos) await _nochePoner(pid, rt, H, a, z, cerrar ? 0 : 1);
+    const desp = await _nocheLeer(pid, rt, H, R.ini, R.fin), hechas = [], malas = [];
+    objetivo.forEach(d => { const n = _tarNoche(desp, d); if (n && (cerrar ? n.a === 0 : n.a > 0)) hechas.push(d); else malas.push(d); });
+    await _aseoMutate(_TAR_OBJ, "tarEdit", D => { D.cierre = D.cierre || {}; const m = D.cierre[pid] = D.cierre[pid] || {};
+      hechas.forEach(d => { if (cerrar) m[d] = { by: user, at: new Date().toISOString() }; else delete m[d]; });
+      const hoy = _mxHoy(); Object.keys(m).forEach(d => { if (d < hoy) delete m[d]; }); });
+    _tar.edits = null; _tar.cache.delete(pid);
+    console.info(`[cierre] ${pid} ${R.ini}..${R.fin} ${cerrar ? "cerrar" : "abrir"} por ${user || "?"} · hechas=${hechas.length} malas=${malas.length} saltadas=${saltadas.length}`);
+    res.json({ ok: true, cerrar, noches: hechas, aviso: malas.length ? `Lodgify aceptó el cambio pero estas noches no quedaron ${cerrar ? "cerradas" : "abiertas"}: ${malas.join(", ")}` : saltadas.length ? `Se dejaron sin tocar ${saltadas.length} noche(s) con reserva.` : "" });
+  } catch (e) { console.warn("[cierre] error:", e.message); res.status(500).json({ ok: false, error: e.message }); }
+});
 // Noches cerradas por limpieza pendiente · aseo/noches.json = { cfg:{hid:{on,by,at}}, bloq:{hid:{fecha,at,by,fin,antes,auto}}, libre:{hid:fecha} }
 const _ASEO_NOCHES_OBJ = "aseo/noches.json";
 async function _aseoNochesLoad() { if (!_aseo.noches || Date.now() - (_aseo.nochesTs || 0) > 15_000) { _aseo.noches = await _rhdGetJson(_ASEO_NOCHES_OBJ).catch(() => _aseo.noches || {}); _aseo.nochesTs = Date.now(); } return _aseo.noches || {}; }
