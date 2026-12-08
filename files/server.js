@@ -823,6 +823,7 @@ async function _twilioSendMessage(params) {
   if (params.body)          body.set("Body", params.body);
   if (params.contentSid)    body.set("ContentSid", params.contentSid);
   if (params.contentVars)   body.set("ContentVariables", JSON.stringify(params.contentVars));
+  if (params.mediaUrl)      body.set("MediaUrl", params.mediaUrl);
   const auth = Buffer.from(user + ":" + pass).toString("base64");
   const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
     method: "POST",
@@ -5765,6 +5766,49 @@ app.post("/wa/send-forward", async (req, res) => {
     await _twilioSendMessage({ to, body, skipMirror: false });
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+
+// ─── Reportes de asistencia (RH): el panel arma el PDF y aquí se guarda y se manda por WhatsApp ───
+// El archivo queda en gs://…-panel/rh/reportes/<clave>.pdf y se sirve 7 días por una liga con clave al azar
+// (Twilio necesita una dirección pública para adjuntarlo). simular:true guarda y regresa la liga sin enviar.
+const _RHRPT_MS = 7 * 24 * 3600e3;
+app.post("/rh/reporte/enviar", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try {
+    const b = req.body || {};
+    const tels = [...new Set((Array.isArray(b.tels) ? b.tels : []).map(t => String(t || "").replace(/\D/g, "").slice(-10)).filter(t => t.length === 10))].slice(0, 15);
+    const buf = Buffer.from(String(b.pdf || ""), "base64");
+    if (buf.length < 200 || buf.slice(0, 5).toString("latin1") !== "%PDF-") return res.status(400).json({ ok: false, error: "El archivo no es un PDF" });
+    if (buf.length > 12 * 1024 * 1024) return res.status(400).json({ ok: false, error: "El PDF pesa demasiado" });
+    if (!tels.length && !b.simular) return res.status(400).json({ ok: false, error: "Sin destinatarios" });
+    const clave = Date.now().toString(36) + "-" + crypto.randomBytes(18).toString("hex");
+    const nombre = (String(b.archivo || "Reporte-asistencia.pdf").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.-]/g, "-").replace(/\.pdf$/i, "").slice(0, 90) || "Reporte") + ".pdf";
+    await _rhdPut(`rh/reportes/${clave}.pdf`, buf, "application/pdf");
+    const url = `https://api.check-inn.mx/rh/reporte/f/${clave}/${nombre}`;
+    if (b.simular) return res.json({ ok: true, simulado: true, url, envios: [] });
+    const texto = String(b.texto || "Reporte de asistencia y puntualidad").slice(0, 600), envios = [];
+    for (const tel of tels) {
+      try {
+        const ult = await _pmUltimoHuesped(tel).catch(() => 0);
+        await _twilioSendMessage({ to: "whatsapp:+52" + tel, body: texto, mediaUrl: url, skipMirror: false });
+        envios.push({ tel, ok: true, ventana: !!ult && Date.now() - ult < 23.5 * 3600e3 });
+      } catch (e) { envios.push({ tel, ok: false, error: String(e.message || e).slice(0, 160) }); }
+    }
+    console.log(`[rh-reporte] ${nombre} → ${envios.map(x => x.tel.slice(-4) + (x.ok ? "✓" : "✗")).join(" ")} · por ${String(b.usuario || "").slice(0, 40)}`);
+    res.json({ ok: true, url, envios });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+app.get("/rh/reporte/f/:clave/:nombre", async (req, res) => {
+  try {
+    const clave = String(req.params.clave || "");
+    if (!/^[a-z0-9]{6,12}-[a-f0-9]{36}$/.test(clave)) return res.status(404).send("No encontrado");
+    if (Date.now() - parseInt(clave.split("-")[0], 36) > _RHRPT_MS) return res.status(410).send("La liga del reporte ya venció");
+    const tok = await _vGcsToken();
+    const r = await fetch(`https://storage.googleapis.com/storage/v1/b/${_PZ_BUCKET}/o/${encodeURIComponent(`rh/reportes/${clave}.pdf`)}?alt=media`, { headers: { Authorization: `Bearer ${tok}` } });
+    if (!r.ok) return res.status(404).send("No encontrado");
+    res.set("Content-Type", "application/pdf"); res.set("Cache-Control", "private, max-age=3600"); res.set("X-Robots-Tag", "noindex");
+    res.send(Buffer.from(await r.arrayBuffer()));
+  } catch (e) { res.status(500).send("Error"); }
 });
 
 // ─── Analizar comprobante de pago (Claude Vision + texto) ────────────────────

@@ -38096,6 +38096,245 @@ function _asistCalMarkDirty_() {
   } catch(_){}
 }
 
+// ═══ v2692 · Reportes de asistencia y puntualidad (panel lateral + PDF + envío por el bot) ═══
+const ARPT = { sel: new Set(), modo: 'mes', mes: '', sems: new Set(), dest: new Set(), otro: '', verDest: false, busy: false };
+const arptIso_ = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const arptChk_ = on => `<span class="arpt-chk" style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;border:1.5px solid ${on ? '#0369a1' : '#cbd5e1'};background:${on ? '#0369a1' : '#fff'};color:#fff;font-size:12px;font-weight:900;flex-shrink:0;line-height:1">${on ? '✓' : ''}</span>`;
+function arptMeses_() { const t = new Date(), o = []; for (let i = 0; i < 12; i++) { const d = new Date(t.getFullYear(), t.getMonth() - i, 1); o.push({ v: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, t: `${NOM_MONTHS_FULL[d.getMonth()]} ${d.getFullYear()}` }); } return o; }
+function arptSemanas_() { return (typeof nomWeekOptions === 'function' ? nomWeekOptions() : []).slice(0, 26); }
+function arptTels_() { // personal con celular capturado (para reenviar por el bot)
+  return (INC_STATE?.personalRows || []).map(r => ({ n: _rhPersonalFullName_(r), t: String(r.Whatsapp || r.Telefono || r.Celular || '').replace(/\D/g, '').slice(-10), e: String(r.Estado || '').trim() }))
+    .filter(x => x.n && x.t.length === 10 && (!x.e || /^activo$/i.test(x.e))).sort((a, b) => a.n.localeCompare(b.n, 'es'));
+}
+window.asistReportes_ = function () {
+  let back = document.getElementById('arpt-back'), pan = document.getElementById('arpt-panel');
+  if (!pan) {
+    back = document.createElement('div'); back.id = 'arpt-back'; back.className = 'inc-capture-backdrop hidden'; back.onclick = () => asistReportesCerrar_();
+    pan = document.createElement('div'); pan.id = 'arpt-panel'; pan.className = 'inc-capture-panel hidden';
+    document.body.appendChild(back); document.body.appendChild(pan);
+  }
+  if (!ARPT.mes) ARPT.mes = arptMeses_()[0].v;
+  if (!ARPT.sems.size) { const w = arptSemanas_()[0]; if (w) ARPT.sems.add(w.value); }
+  arptPintar_();
+  back.classList.remove('hidden'); pan.classList.remove('hidden');
+  setTimeout(() => { back.classList.add('visible'); pan.classList.add('open'); }, 10);
+};
+window.asistReportesCerrar_ = function () {
+  const pan = document.getElementById('arpt-panel'), back = document.getElementById('arpt-back');
+  if (pan) { pan.classList.remove('open'); pan.classList.add('hidden'); }
+  if (back) { back.classList.remove('visible'); back.classList.add('hidden'); }
+};
+function arptPintar_() {
+  const pan = document.getElementById('arpt-panel'); if (!pan) return;
+  const pers = asistPersonalOperativo().slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const lab = 'display:block;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.04em;margin:0 0 8px';
+  const fila = 'display:flex;align-items:center;gap:9px;padding:7px 4px;cursor:pointer;font-size:13px;color:#0f172a;border-bottom:1px solid #f1f5f9;user-select:none';
+  const seg = (k, t) => `<button type="button" onclick="arptModo_('${k}')" aria-pressed="${ARPT.modo === k}" style="all:unset;cursor:pointer;padding:7px 14px;font-size:12.5px;font-weight:800;${ARPT.modo === k ? 'background:#0f172a;color:#fff' : 'color:#334155'}">${t}</button>`;
+  const tels = arptTels_();
+  pan.innerHTML = `
+    <div class="inc-capture-header">
+      <h2 style="margin:0;font-size:16px;color:#0f172a">Reportes de asistencia</h2>
+      <button type="button" onclick="asistReportesCerrar_()" class="inc-capture-close" title="Cerrar">✕</button>
+    </div>
+    <div style="padding:16px;overflow-y:auto;flex:1">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px">
+        <span style="${lab};margin:0">Personas</span>
+        <button type="button" onclick="arptTodos_()" style="all:unset;cursor:pointer;font-size:12px;font-weight:800;color:#0369a1">Marcar / quitar todas</button>
+      </div>
+      <div id="arpt-pers" style="margin-bottom:18px">
+        ${pers.map(p => `<div data-arpt-p="${esc(p.nombre)}" onclick="arptTog_(this,'sel')" style="${fila}">${arptChk_(ARPT.sel.has(p.nombre))}<span style="flex:1">${esc(p.nombre)}</span><span style="font-size:11px;color:#94a3b8">${esc(p.puesto || '')}</span></div>`).join('') || '<div style="font-size:12px;color:#94a3b8">Sin personal cargado.</div>'}
+      </div>
+      <span style="${lab}">Periodo</span>
+      <div role="group" style="display:inline-flex;border:1.5px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff;margin-bottom:10px">${seg('mes', 'Por mes')}${seg('sem', 'Por semanas')}</div>
+      ${ARPT.modo === 'mes'
+        ? `<select onchange="ARPT.mes=this.value" style="display:block;width:100%;padding:9px 11px;border:1.5px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;color:#0f172a;font-weight:700;margin-bottom:18px">${arptMeses_().map(o => `<option value="${o.v}"${o.v === ARPT.mes ? ' selected' : ''}>${o.t}</option>`).join('')}</select>`
+        : `<div style="max-height:230px;overflow-y:auto;margin-bottom:18px">${arptSemanas_().map(o => `<div data-arpt-p="${esc(o.value)}" onclick="arptTog_(this,'sems')" style="${fila}">${arptChk_(ARPT.sems.has(o.value))}<span>${esc(o.label)}</span></div>`).join('')}</div>`}
+      <div style="font-size:12px;color:#64748b;line-height:1.45;margin-bottom:16px">El reporte incluye el resumen de asistencias, faltas y puntualidad de cada persona, con el detalle por día. La puntualidad se mide contra la hora de entrada de su ficha (retraso desde ${asistCumplCfg_().m} min).</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" onclick="arptDescargar_()" style="all:unset;cursor:pointer;padding:10px 16px;background:linear-gradient(135deg,#0ea5e9,#0369a1);color:#fff;font-size:13px;font-weight:900;border-radius:9px">Descargar PDF</button>
+        <button type="button" onclick="arptVerDest_()" style="all:unset;cursor:pointer;padding:10px 16px;background:#fff;border:1.5px solid #16a34a;color:#15803d;font-size:13px;font-weight:900;border-radius:9px">Reenviar por el bot</button>
+      </div>
+      <div id="arpt-dest" style="margin-top:16px;${ARPT.verDest ? '' : 'display:none'}">
+        <span style="${lab}">Enviar por WhatsApp a</span>
+        ${tels.map(x => `<div data-arpt-p="${x.t}" onclick="arptTog_(this,'dest')" style="${fila}">${arptChk_(ARPT.dest.has(x.t))}<span style="flex:1">${esc(x.n)}</span><span style="font-size:11px;color:#94a3b8">${x.t.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}</span></div>`).join('') || '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Nadie del personal tiene celular capturado.</div>'}
+        <label style="display:block;font-size:12px;color:#475569;font-weight:700;margin:12px 0 5px">Otro número (10 dígitos)</label>
+        <input type="tel" inputmode="numeric" maxlength="14" value="${esc(ARPT.otro)}" oninput="ARPT.otro=this.value" placeholder="844 000 0000" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13px;color:#0f172a">
+        <div style="font-size:11.5px;color:#92400e;line-height:1.4;margin:8px 0 12px">WhatsApp solo entrega archivos a quien le escribió al bot en las últimas 24 horas.</div>
+        <button type="button" onclick="arptEnviar_()" style="all:unset;cursor:pointer;padding:10px 16px;background:#16a34a;color:#fff;font-size:13px;font-weight:900;border-radius:9px">Enviar reporte</button>
+      </div>
+      <div id="arpt-msg" style="margin-top:14px;font-size:12.5px;font-weight:700;line-height:1.45"></div>
+    </div>`;
+}
+// Marcar una casilla solo cambia esa casilla (no se vuelve a pintar la lista).
+window.arptTog_ = function (el, k) {
+  const v = el.getAttribute('data-arpt-p'), S = ARPT[k]; if (!S) return;
+  if (S.has(v)) S.delete(v); else S.add(v);
+  const c = el.querySelector('.arpt-chk'); if (c) c.outerHTML = arptChk_(S.has(v));
+};
+window.arptTodos_ = function () {
+  const pers = asistPersonalOperativo().map(p => p.nombre), todas = pers.every(n => ARPT.sel.has(n));
+  ARPT.sel = new Set(todas ? [] : pers);
+  document.querySelectorAll('#arpt-pers [data-arpt-p]').forEach(el => { const c = el.querySelector('.arpt-chk'); if (c) c.outerHTML = arptChk_(ARPT.sel.has(el.getAttribute('data-arpt-p'))); });
+};
+window.arptModo_ = function (k) { ARPT.modo = k === 'sem' ? 'sem' : 'mes'; arptPintar_(); };
+window.arptVerDest_ = function () { ARPT.verDest = true; const d = document.getElementById('arpt-dest'); if (d) { d.style.display = ''; d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } };
+function arptMsg_(t, c) { const m = document.getElementById('arpt-msg'); if (m) { m.style.color = c || '#475569'; m.textContent = t || ''; } }
+// Periodo elegido → lista de días y etiqueta.
+function arptPeriodo_() {
+  const dias = [];
+  if (ARPT.modo === 'mes') {
+    const [y, m] = ARPT.mes.split('-').map(Number), fin = new Date(y, m, 0).getDate();
+    for (let i = 1; i <= fin; i++) dias.push(new Date(y, m - 1, i));
+    return { dias, etiqueta: `${NOM_MONTHS_FULL[m - 1]} ${y}`, arch: `${NOM_MONTHS_FULL[m - 1].toLowerCase()}-${y}` };
+  }
+  const ws = [...ARPT.sems].map(v => String(v).replace(/^S:/, '').split('_')[0]).filter(Boolean).sort();
+  ws.forEach(iso => { const [y, m, d] = iso.split('-').map(Number); for (let i = 0; i < 7; i++) dias.push(new Date(y, m - 1, d + i)); });
+  if (!dias.length) return { dias, etiqueta: '', arch: '' };
+  const f = d => `${d.getDate()} ${NOM_MONTHS_FULL[d.getMonth()].slice(0, 3).toLowerCase()} ${d.getFullYear()}`;
+  const a = dias[0], b = dias[dias.length - 1];
+  return { dias, etiqueta: `${ws.length === 1 ? 'Semana' : ws.length + ' semanas'}: ${f(a)} al ${f(b)}`, arch: `${arptIso_(a)}_a_${arptIso_(b)}` };
+}
+// Resumen de asistencia y puntualidad por persona en el periodo.
+function arptCalcular_() {
+  const P = arptPeriodo_(), cfg = asistCumplCfg_(), gen = asistParseTimeToMinutes(cfg.h);
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const pers = asistPersonalOperativo().filter(p => ARPT.sel.has(p.nombre)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const alias = _asistBuildAliasMap_(asistPersonalOperativo());
+  const canon = raw => { const t = String(raw || '').trim(); return alias.get(_normNombre_(t)) || t; };
+  const idx = new Map();
+  for (const r of (ASIST_STATE.rows || [])) { const n = canon(r.Empleado_Nombre), f = String(r.Fecha || '').slice(0, 10); if (!n || !f) continue; const k = n + '|' + f; if (!idx.has(k)) idx.set(k, []); idx.get(k).push(r); }
+  const ficha = new Map();
+  (INC_STATE?.personalRows || []).forEach(pr => { const n = _rhPersonalFullName_(pr); if (n) ficha.set(n, pr); });
+  const DOW = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], hm = x => `${Math.floor(x / 60)}h${String(x % 60).padStart(2, '0')}`;
+  const out = pers.map(p => {
+    const pr = ficha.get(p.nombre) || {}, heTxt = String(pr.Hora_entrada || '').trim().slice(0, 5), heMin = heTxt ? asistParseTimeToMinutes(heTxt) : null;
+    const ref = heMin != null ? heMin : gen, refTxt = heMin != null ? heTxt : cfg.h + ' (general)';
+    const lab = asistPanelParseDiasTrabajo_(pr.Dias_trabajo || '');
+    const R = { nombre: p.nombre, puesto: p.puesto || '', refTxt, lab: 0, asist: 0, faltas: 0, vac: 0, fer: 0, inc: 0, sinReg: 0, aTiempo: 0, retr: 0, minRet: 0, minTrab: 0, sumEnt: 0, dias: [] };
+    P.dias.forEach(d => {
+      const recs = idx.get(p.nombre + '|' + arptIso_(d)) || [], esLab = !!(lab && lab.has && lab.has(d.getDay())), pasado = d <= hoy;
+      if (esLab && pasado) R.lab++;
+      if (!recs.length) { if (esLab && pasado) { R.sinReg++; R.dias.push({ d, dow: DOW[d.getDay()], c: 'Sin registro', e: '', s: '', h: '', p: '', k: 'sr' }); } return; }
+      const con = asistDeriveConceptos_(recs), di = asistDeriveDayInfo(recs, d, hoy), eM = asistParseTimeToMinutes(di.entrada);
+      const fila = { d, dow: DOW[d.getDay()], c: [...con].map(x => x === 'Asistencia' ? 'Regular' : x).join(', ') || '—', e: di.entrada || '', s: di.salida || '', h: di.horasStr || '', p: '', k: '' };
+      if (di.estado === 'falta' || con.has('Falta')) { R.faltas++; fila.c = 'Falta'; fila.e = fila.s = fila.h = ''; fila.p = 'Falta'; fila.k = 'f'; }
+      else if (eM != null) {
+        R.asist++; R.sumEnt += eM;
+        const sM = asistParseTimeToMinutes(di.salida); if (sM != null && sM > eM) R.minTrab += sM - eM;
+        if (ref != null) { const ret = eM - ref; if (ret >= cfg.m) { R.retr++; R.minRet += ret; fila.p = `Retraso +${ret} min`; fila.k = 'r'; } else { R.aTiempo++; fila.p = ret > 0 ? `A tiempo (+${ret} min)` : 'A tiempo'; fila.k = 'a'; } }
+      }
+      else if (con.has('Incapacidad')) { R.inc++; fila.k = 'o'; }
+      else if (di.estado === 'vacaciones') { R.vac++; fila.k = 'o'; }
+      else if (di.estado === 'asueto' || di.estado === 'dia_feriado') { R.fer++; fila.k = 'o'; }
+      R.dias.push(fila);
+    });
+    R.pct = R.asist ? Math.round(R.aTiempo * 100 / R.asist) : null;
+    R.entProm = R.asist ? (m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)(Math.round(R.sumEnt / R.asist)) : '—';
+    R.horas = R.minTrab ? hm(R.minTrab) : '—';
+    return R;
+  });
+  return { P, cfg, pers: out };
+}
+async function arptLibPdf_() {
+  if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF;
+  const amd = window.define; if (amd && amd.amd) window.define = undefined;
+  try { try { await snLoadScript_('/vendor/senaletica/jspdf.umd.min.js'); } catch (_) { await snLoadScript_('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'); } }
+  finally { if (amd && amd.amd) window.define = amd; }
+  if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('No se pudo cargar el generador de PDF.');
+  return window.jspdf.jsPDF;
+}
+// Arma el PDF (carta vertical). Devuelve { pdf, nombre }.
+async function arptPdf_(D) {
+  const jsPDF = await arptLibPdf_(), pdf = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'p', compress: true });
+  const W = 612, H = 792, M = 40, CW = W - 2 * M; let y = 0, pag = 0;
+  const hoyTxt = (d => `${d.getDate()} de ${NOM_MONTHS_FULL[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`)(new Date());
+  const txt = (t, x, yy, o = {}) => { pdf.setFont('helvetica', o.b ? 'bold' : 'normal'); pdf.setFontSize(o.s || 9); const c = o.c || [15, 23, 42]; pdf.setTextColor(c[0], c[1], c[2]); pdf.text(String(t), x, yy, { align: o.a || 'left' }); };
+  const pie = () => { txt(`Check Inn · Reporte de asistencia y puntualidad · ${D.P.etiqueta}`, M, H - 24, { s: 7.5, c: [100, 116, 139] }); txt(`Página ${pag}`, W - M, H - 24, { s: 7.5, c: [100, 116, 139], a: 'right' }); };
+  const nueva = () => { if (pag) { pie(); pdf.addPage(); } pag++; y = M; };
+  const cabe = () => {
+    pdf.setFillColor(15, 23, 42); pdf.rect(0, 0, W, 74, 'F');
+    txt('Reporte de asistencia y puntualidad', M, 32, { s: 16, b: 1, c: [255, 255, 255] });
+    txt(`Periodo: ${D.P.etiqueta}`, M, 50, { s: 10, c: [226, 232, 240] });
+    txt(`Generado el ${hoyTxt} · Retraso a partir de ${D.cfg.m} min después de la hora de entrada`, M, 64, { s: 8, c: [148, 163, 184] });
+    txt('Check Inn', W - M, 32, { s: 12, b: 1, c: [255, 255, 255], a: 'right' });
+    y = 98;
+  };
+  const tabla = (cols, filas, color) => { // cols: [{t, w, a}] · filas: arreglos de texto
+    const h = 16, cab = () => { pdf.setFillColor(241, 245, 249); pdf.rect(M, y, CW, h, 'F'); let x = M; cols.forEach(c => { txt(c.t, c.a === 'right' ? x + c.w - 5 : x + 5, y + 11, { s: 7.5, b: 1, c: [71, 85, 105], a: c.a }); x += c.w; }); y += h; };
+    cab();
+    filas.forEach((f, i) => {
+      if (y + h > H - 44) { nueva(); cab(); }
+      const col = color ? color(f, i) : null; let x = M;
+      cols.forEach((c, j) => {
+        if (col && col.j === j && col.bg) { pdf.setFillColor(col.bg[0], col.bg[1], col.bg[2]); pdf.rect(x, y, c.w, h, 'F'); }
+        let t = String(f[j] == null ? '' : f[j]); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5);
+        while (t.length > 3 && pdf.getTextWidth(t) > c.w - 10) t = t.slice(0, -2).trimEnd() + '…';
+        txt(t, c.a === 'right' ? x + c.w - 5 : x + 5, y + 11, { s: 8.5, a: c.a, b: j === 0 && f._b }); x += c.w;
+      });
+      pdf.setDrawColor(226, 232, 240); pdf.setLineWidth(.5); pdf.line(M, y + h, M + CW, y + h); y += h;
+    });
+  };
+  nueva(); cabe();
+  if (D.pers.length > 1) {
+    txt('Resumen general', M, y, { s: 12, b: 1 }); y += 12;
+    tabla([{ t: 'Persona', w: 168 }, { t: 'Días lab.', w: 44, a: 'right' }, { t: 'Asist.', w: 40, a: 'right' }, { t: 'Faltas', w: 40, a: 'right' }, { t: 'Vac./fer.', w: 44, a: 'right' }, { t: 'Sin reg.', w: 42, a: 'right' }, { t: 'A tiempo', w: 46, a: 'right' }, { t: 'Retrasos', w: 46, a: 'right' }, { t: 'Puntualidad', w: 62, a: 'right' }],
+      D.pers.map(R => [R.nombre, R.lab, R.asist, R.faltas, R.vac + R.fer + R.inc, R.sinReg, R.aTiempo, R.retr, R.pct == null ? '—' : R.pct + '%']));
+    y += 22;
+  }
+  const BG = { a: [220, 252, 231], r: [254, 249, 195], f: [254, 226, 226], sr: [241, 245, 249] };
+  D.pers.forEach((R, n) => {
+    if (y + 150 > H - 44) nueva(); else if (n || D.pers.length > 1) { pdf.setDrawColor(203, 213, 225); pdf.setLineWidth(1); pdf.line(M, y, M + CW, y); y += 20; }
+    txt(R.nombre, M, y, { s: 13, b: 1 }); y += 13;
+    txt(`${R.puesto ? R.puesto + ' · ' : ''}Hora de entrada: ${R.refTxt}`, M, y, { s: 9, c: [71, 85, 105] }); y += 16;
+    const K = [['Días laborales', R.lab], ['Asistencias', R.asist], ['Faltas', R.faltas], ['Vac./feriado/incap.', R.vac + R.fer + R.inc], ['Sin registro', R.sinReg], ['A tiempo', R.aTiempo], ['Retrasos', R.retr], ['Min. de retraso', R.minRet], ['Puntualidad', R.pct == null ? '—' : R.pct + '%'], ['Entrada promedio', R.entProm], ['Horas trabajadas', R.horas]];
+    const kw = CW / 6; K.forEach((k, i) => { const x = M + (i % 6) * kw, yy = y + Math.floor(i / 6) * 32; txt(k[0], x, yy + 8, { s: 7, c: [100, 116, 139] }); txt(k[1], x, yy + 22, { s: 12, b: 1 }); });
+    y += 32 * Math.ceil(K.length / 6) + 8;
+    if (!R.dias.length) { txt('Sin registros ni días laborales en el periodo.', M, y + 8, { s: 9, c: [100, 116, 139] }); y += 26; return; }
+    tabla([{ t: 'Fecha', w: 70 }, { t: 'Día', w: 36 }, { t: 'Concepto', w: 150 }, { t: 'Entrada', w: 56 }, { t: 'Salida', w: 56 }, { t: 'Horas', w: 50 }, { t: 'Puntualidad', w: 114 }],
+      R.dias.map(f => { const a = [`${String(f.d.getDate()).padStart(2, '0')}/${String(f.d.getMonth() + 1).padStart(2, '0')}/${f.d.getFullYear()}`, f.dow, f.c, f.e, f.s, f.h, f.p]; a._k = f.k; return a; }),
+      f => BG[f._k] ? { j: f._k === 'sr' ? 2 : 6, bg: BG[f._k] } : null);
+    y += 22;
+  });
+  pie();
+  const quien = D.pers.length === 1 ? D.pers[0].nombre.replace(/[^\wáéíóúñÁÉÍÓÚÑ ]/g, '').trim().replace(/\s+/g, '-') : `${D.pers.length}-personas`;
+  return { pdf, nombre: `Reporte-asistencia-${quien}-${D.P.arch}.pdf` };
+}
+function arptValidar_() {
+  if (!ARPT.sel.size) { arptMsg_('Elige al menos una persona.', '#b91c1c'); return null; }
+  if (ARPT.modo === 'sem' && !ARPT.sems.size) { arptMsg_('Elige al menos una semana.', '#b91c1c'); return null; }
+  const D = arptCalcular_();
+  if (!D.pers.length) { arptMsg_('Las personas elegidas ya no están en la lista.', '#b91c1c'); return null; }
+  return D;
+}
+window.arptDescargar_ = async function () {
+  if (ARPT.busy) return; const D = arptValidar_(); if (!D) return;
+  ARPT.busy = true; arptMsg_('Generando el PDF…');
+  try { const { pdf, nombre } = await arptPdf_(D); pdf.save(nombre); arptMsg_('Listo: se descargó ' + nombre, '#15803d'); }
+  catch (e) { arptMsg_('No se pudo generar el PDF: ' + (e.message || e), '#b91c1c'); }
+  finally { ARPT.busy = false; }
+};
+window.arptEnviar_ = async function () {
+  if (ARPT.busy) return; const D = arptValidar_(); if (!D) return;
+  const tels = new Set(ARPT.dest), o = String(ARPT.otro || '').replace(/\D/g, '');
+  if (o) { if (o.length < 10) { arptMsg_('El otro número debe tener 10 dígitos.', '#b91c1c'); return; } tels.add(o.slice(-10)); }
+  if (!tels.size) { arptMsg_('Elige a quién enviarlo.', '#b91c1c'); return; }
+  const nom = t => (arptTels_().find(x => x.t === t) || {}).n || t;
+  if (!confirm(`Se enviará el reporte por WhatsApp a: ${[...tels].map(nom).join(', ')}. ¿Continuar?`)) return;
+  ARPT.busy = true; arptMsg_('Generando y enviando…');
+  try {
+    const { pdf, nombre } = await arptPdf_(D), b64 = pdf.output('datauristring').split(',').pop();
+    const texto = `Reporte de asistencia y puntualidad\n${D.P.etiqueta}\n${D.pers.length === 1 ? D.pers[0].nombre : D.pers.length + ' personas'}`;
+    const r = await fetch(`${BACKEND}/rh/reporte/enviar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tels: [...tels], archivo: nombre, pdf: b64, texto, usuario: (typeof SYS_USER !== 'undefined' && SYS_USER && (SYS_USER.Nombre || SYS_USER.nombre)) || '' }) });
+    const j = await r.json(); if (!j.ok) throw new Error(j.error || 'error');
+    const ok = (j.envios || []).filter(x => x.ok), mal = (j.envios || []).filter(x => !x.ok), sinV = ok.filter(x => !x.ventana);
+    let t = ok.length ? `Enviado a ${ok.map(x => nom(x.tel)).join(', ')}.` : '';
+    if (sinV.length) t += ` Puede no llegar a ${sinV.map(x => nom(x.tel)).join(', ')}: no ha escrito al bot en las últimas 24 horas.`;
+    if (mal.length) t += ` No se pudo enviar a ${mal.map(x => nom(x.tel) + ' (' + x.error + ')').join(', ')}.`;
+    arptMsg_(t.trim(), mal.length ? '#b91c1c' : sinV.length ? '#b45309' : '#15803d');
+  } catch (e) { arptMsg_('No se pudo enviar: ' + (e.message || e), '#b91c1c'); }
+  finally { ARPT.busy = false; }
+};
+
 // v2689 · Vista «Puntualidad»: mismo calendario, color según la hora de entrada.
 // Parámetros (hora de entrada y minutos de retraso) guardados en este navegador.
 function asistCumplCfg_() {

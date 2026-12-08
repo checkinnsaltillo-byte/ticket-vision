@@ -2503,6 +2503,11 @@ body.cl-emp-u #module-aseo .aseo-grid{grid-template-columns:1fr!important}body.c
             <button type="button" id="asist-btn-eliminar" onclick="asistEliminarSeleccion()" class="hidden"
                     style="all:unset;cursor:pointer;padding:7px 12px;background:#fee2e2;border:1.5px solid #fca5a5;border-radius:9px;font-size:12px;font-weight:800;color:#991b1b">🗑 Eliminar seleccionados</button>
             <span id="asist-list-count" style="font-size:11px;color:#94a3b8;font-weight:600"></span>
+            <button type="button" id="asist-btn-reportes" onclick="asistReportes_()"
+                    style="all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:#fff;border:1.5px solid #0369a1;color:#0369a1;font-size:12.5px;font-weight:900;letter-spacing:.02em;border-radius:9px;white-space:nowrap">
+              <span style="font-size:14px">📄</span>
+              <span>Reportes</span>
+            </button>
             <button type="button" id="asist-btn-nuevo" onclick="asistNuevoRegistro()"
                     style="all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;background:linear-gradient(135deg,#0ea5e9,#0369a1);color:#fff;font-size:12.5px;font-weight:900;letter-spacing:.02em;border-radius:9px;box-shadow:0 3px 10px rgba(14,165,233,.35);white-space:nowrap;margin-left:auto">
               <span style="font-size:14px">➕</span>
@@ -2996,7 +3001,7 @@ body.cl-emp-u #module-aseo .aseo-grid{grid-template-columns:1fr!important}body.c
   <!-- PDF.js para previsualizar PDFs como imágenes -->
   <!-- SheetJS para parsear xlsx en cliente (Carga de datos bancarios) -->
   <script src="gm-auth.js?v=2"></script>
-  <script src="app.js?v=2691"></script>
+  <script src="app.js?v=2692"></script>
   <!-- ═══════════════════ Bottom nav bar (5 shortcuts, sistema global) ═══════════════════ -->
   <style>
     @keyframes botcCritPulse { 0%{transform:scale(1);box-shadow:0 0 0 0 rgba(124,29,29,.75)} 70%{transform:scale(1.15);box-shadow:0 0 0 8px rgba(124,29,29,0)} 100%{transform:scale(1);box-shadow:0 0 0 0 rgba(124,29,29,0)} }
