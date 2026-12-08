@@ -17678,6 +17678,24 @@ app.post("/ocup/cierre", async (req, res) => {
     res.json({ ok: true, cerrar, noches: hechas, aviso: malas.length ? `Lodgify aceptó el cambio pero estas noches no quedaron ${cerrar ? "cerradas" : "abiertas"}: ${malas.join(", ")}` : saltadas.length ? `Se dejaron sin tocar ${saltadas.length} noche(s) con reserva.` : "" });
   } catch (e) { console.warn("[cierre] error:", e.message); res.status(500).json({ ok: false, error: e.message }); }
 });
+// ─── v2681 · Estrategias de precio (reglas del Calendario) · ocup/estrategias.json = { reglas:[…], by, at } ───
+// Por ahora solo se guardan y se simulan en pantalla; todavía no cambian precios en Lodgify.
+const _EST_OBJ = "ocup/estrategias.json";
+app.get("/ocup/estrategias", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try { const d = await _rhdGetJson(_EST_OBJ); res.json({ ok: true, reglas: Array.isArray(d.reglas) ? d.reglas : [], by: d.by || "", at: d.at || "" }); }
+  catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+app.post("/ocup/estrategias", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try {
+    const b = req.body || {}; if (!Array.isArray(b.reglas) || b.reglas.length > 200) return res.status(400).json({ ok: false, error: "Lista de reglas inválida" });
+    const txt = JSON.stringify({ reglas: b.reglas, by: String(b.user || "").slice(0, 80), at: new Date().toISOString() });
+    if (txt.length > 400_000) return res.status(400).json({ ok: false, error: "Demasiadas reglas" });
+    await _rhdPut(_EST_OBJ, txt, "application/json");
+    res.json({ ok: true, n: b.reglas.length });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
 // Noches cerradas por limpieza pendiente · aseo/noches.json = { cfg:{hid:{on,by,at}}, bloq:{hid:{fecha,at,by,fin,antes,auto}}, libre:{hid:fecha} }
 const _ASEO_NOCHES_OBJ = "aseo/noches.json";
 async function _aseoNochesLoad() { if (!_aseo.noches || Date.now() - (_aseo.nochesTs || 0) > 15_000) { _aseo.noches = await _rhdGetJson(_ASEO_NOCHES_OBJ).catch(() => _aseo.noches || {}); _aseo.nochesTs = Date.now(); } return _aseo.noches || {}; }

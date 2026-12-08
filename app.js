@@ -27265,7 +27265,7 @@ async function ocupTarLoad_(fresh) {
       if (r.nFallas) console.warn('[tarifas] sin dato:', r.fallas);
       ocupTarPaint_();
     }
-    OCUP_TAR.ts = Date.now();
+    OCUP_TAR.ts = Date.now(); if (document.getElementById('oe-pan') && typeof oeRefresca_ === 'function') oeRefresca_();
   } catch (e) { console.warn('[tarifas] no se pudieron leer:', e.message || e); }
   finally { OCUP_TAR.loading = false; }
 }
@@ -27361,6 +27361,240 @@ async function ocupTarEnviar_(hid, nom, body, tarifa) {
     if (r.aviso) alert(r.aviso);
   } catch (e) { atras(); alert(`No se pudo guardar en Lodgify (${nom}): ` + (e.message || e)); }
 }
+// ─── v2681 · Estrategias de precio: panel lateral del Calendario con reglas (condición → ajuste) y simulación ───
+// Regla = { id, nombre, on, hids:'*'|[hid], dias:[0..6 (0=dom)], horiz, cond:{t,n,pct,alc,desde,hasta}, acc:{m,v}, piso, tope }
+const OE = { reglas: [], loaded: false, abierta: '', dirty: false, sim: null };
+const OE_DIAS = [[1, 'L', 'Lun'], [2, 'M', 'Mar'], [3, 'X', 'Mié'], [4, 'J', 'Jue'], [5, 'V', 'Vie'], [6, 'S', 'Sáb'], [0, 'D', 'Dom']];
+const OE_COND = {
+  siempre: { t: 'Siempre que la noche esté libre', f: [] },
+  semana_baja: { t: 'La semana se ve poco ocupada', f: ['pct', 'alc'], pl: 'Ocupación de la semana (lun–dom) igual o menor a' },
+  sin_ocupar: { t: 'El alojamiento lleva noches sin ocuparse', f: ['n'], pl: 'Noches seguidas vacías hasta ayer, al menos' },
+  salida_dia: { t: 'Una reserva sale ese mismo día', f: [] },
+  hueco: { t: 'Noche libre entre dos reservas', f: ['n'], pl: 'Hueco de hasta (noches)' },
+  ultimo: { t: 'Último minuto', f: ['n'], pl: 'Faltan a lo más (días)' },
+  anticipada: { t: 'Reserva con anticipación', f: ['n'], pl: 'Faltan al menos (días)' },
+  ocup_alta: { t: 'Alta ocupación esa noche', f: ['pct'], pl: 'Ocupación de los alojamientos de la regla igual o mayor a' },
+  fechas: { t: 'Fechas especiales o evento', f: ['fechas'] },
+};
+const OE_ACC = { fijo: 'Precio fijo', menos_pct: 'Bajar % del precio base', menos_monto: 'Bajar monto $ del precio base', mas_pct: 'Subir % del precio base', mas_monto: 'Subir monto $ del precio base' };
+const OE_PLANT = [
+  { t: 'Días de baja demanda', d: 'Lunes y martes libres en una semana poco ocupada bajan a un precio fijo.', r: { dias: [1, 2], horiz: 14, cond: { t: 'semana_baja', pct: 50, alc: 'aloj' }, acc: { m: 'fijo', v: 580 } } },
+  { t: 'Alojamiento sin ocuparse', d: 'Si lleva 4 noches o más vacío, baja al precio mínimo de lunes a jueves.', r: { dias: [1, 2, 3, 4], horiz: 14, cond: { t: 'sin_ocupar', n: 4 }, acc: { m: 'fijo', v: 580 } } },
+  { t: 'Entrada en domingo tras una salida', d: 'Domingo libre cuando la reserva anterior sale ese mismo día: sube un monto por la limpieza apurada.', r: { dias: [0], horiz: 60, cond: { t: 'salida_dia' }, acc: { m: 'mas_monto', v: 50 } } },
+  { t: 'Noche libre entre dos reservas', d: 'Una noche suelta entre dos estancias vale más: sube un porcentaje.', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 60, cond: { t: 'hueco', n: 1 }, acc: { m: 'mas_pct', v: 10 } } },
+  { t: 'Último minuto', d: 'Noches libres de hoy y mañana bajan un porcentaje para no quedarse vacías.', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 3, cond: { t: 'ultimo', n: 1 }, acc: { m: 'menos_pct', v: 10 } } },
+  { t: 'Alta ocupación', d: 'Cuando casi todo está ocupado esa noche, las pocas noches libres suben.', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 60, cond: { t: 'ocup_alta', pct: 80 }, acc: { m: 'mas_pct', v: 12 } } },
+  { t: 'Reserva con mucha anticipación', d: 'Quien reserva con meses de anticipación suele pagar más: sube un porcentaje a lo lejano.', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 180, cond: { t: 'anticipada', n: 60 }, acc: { m: 'mas_pct', v: 8 } } },
+  { t: 'Fechas especiales o eventos', d: 'Puentes, ferias, congresos o temporada alta: sube el precio en un rango de fechas.', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 180, cond: { t: 'fechas', desde: '', hasta: '' }, acc: { m: 'mas_pct', v: 20 } } },
+];
+function oeCss_() {
+  if (document.getElementById('oe-css')) return;
+  const st = document.createElement('style'); st.id = 'oe-css';
+  st.textContent = `#oe-pan{position:fixed;top:0;right:0;bottom:0;width:50vw;z-index:800;background:#fff;border-left:1px solid #e2e8f0;box-shadow:-12px 0 32px rgba(15,23,42,.10);display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#1f2937}
+#oe-pan *{font-family:Inter,system-ui,sans-serif;box-sizing:border-box}
+@media (max-width:900px){#oe-pan{width:100vw}}
+@media (min-width:901px){#module-ocupacion.oe-on{margin-right:50vw}}
+#oe-pan .oe-h{display:flex;align-items:center;gap:10px;padding:16px 20px 12px;border-bottom:1px solid #eef0f4}
+#oe-pan .oe-h h3{margin:0;font-size:17px;font-weight:700;flex:1}
+#oe-pan .oe-x{width:32px;height:32px;border:0;border-radius:8px;background:none;font-size:18px;color:#64748b;cursor:pointer}
+#oe-pan .oe-x:hover{background:#f1f5f9}
+#oe-pan .oe-b{flex:1;overflow:auto;padding:4px 20px 20px}
+#oe-pan .oe-nota{margin:12px 0 4px;font-size:12.5px;line-height:1.45;color:#64748b}
+#oe-pan .oe-sec{display:flex;align-items:center;gap:8px;margin:20px 0 6px;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#94a3b8}
+#oe-pan .oe-sec span{flex:1}
+#oe-pan .oe-lk{border:0;background:none;color:#4338ca;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0;text-transform:none;letter-spacing:0}
+#oe-pan .oe-r{border-top:1px solid #eef0f4}
+#oe-pan .oe-rh{display:flex;align-items:center;gap:12px;padding:12px 0;cursor:pointer}
+#oe-pan .oe-rt{flex:1;min-width:0}
+#oe-pan .oe-rt b{display:block;font-size:14px;font-weight:600;color:#111827}
+#oe-pan .oe-rt small{display:block;margin-top:2px;font-size:12px;line-height:1.4;color:#64748b}
+#oe-pan .oe-n{flex:none;font-size:11.5px;font-weight:600;color:#4338ca;background:#eef2ff;border-radius:99px;padding:3px 9px;white-space:nowrap}
+#oe-pan .oe-n.z{color:#94a3b8;background:#f1f5f9}
+#oe-pan .oe-ch{flex:none;width:12px;height:12px;color:#94a3b8;transition:transform .15s}
+#oe-pan .oe-r.ab .oe-ch{transform:rotate(180deg)}
+#oe-pan .oe-sw{flex:none;position:relative;width:38px;height:22px;border-radius:99px;border:0;background:#cbd5e1;cursor:pointer;padding:0;transition:background .15s}
+#oe-pan .oe-sw::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+#oe-pan .oe-sw.on{background:#16a34a}
+#oe-pan .oe-sw.on::after{left:18px}
+#oe-pan .oe-ed{display:none;padding:2px 0 16px}
+#oe-pan .oe-r.ab .oe-ed{display:block}
+#oe-pan .oe-l{display:block;margin:14px 0 6px;font-size:13px;font-weight:600;color:#111827}
+#oe-pan .oe-hint{margin:6px 0 0;font-size:12px;line-height:1.4;color:#64748b}
+#oe-pan .oe-in{height:36px;padding:0 10px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;font-size:13px;font-weight:500;color:#1f2937;max-width:100%}
+#oe-pan .oe-in.w{width:100%}
+#oe-pan .oe-in.s{width:92px}
+#oe-pan .oe-fl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#oe-pan .oe-fl>span{font-size:13px;color:#475569}
+#oe-pan .oe-cs{display:flex;flex-wrap:wrap;gap:6px}
+#oe-pan .oe-c{height:30px;padding:0 11px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;font-size:12.5px;font-weight:500;color:#475569;cursor:pointer}
+#oe-pan .oe-c.on{background:#eef2ff;border-color:#c7d2fe;color:#4338ca;font-weight:600}
+#oe-pan .oe-c.g{font-weight:600;color:#0f172a;background:#f8fafc}
+#oe-pan .oe-c.g.on{background:#4338ca;border-color:#4338ca;color:#fff}
+#oe-pan .oe-gr{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#oe-pan .oe-pv{margin-top:8px;font-size:12.5px;line-height:1.7;color:#475569;max-height:190px;overflow:auto}
+#oe-pan .oe-pv b{color:#111827;font-weight:600}
+#oe-pan .oe-pv i{font-style:normal;color:#1d4ed8;font-weight:600}
+#oe-pan .oe-ft{display:flex;align-items:center;gap:10px;margin-top:16px}
+#oe-pan .oe-del{border:0;background:none;color:#dc2626;font-size:13px;font-weight:600;cursor:pointer;padding:6px 0}
+#oe-pan .oe-p{border-top:1px solid #eef0f4;display:flex;align-items:center;gap:12px;padding:11px 0}
+#oe-pan .oe-f{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid #eef0f4}
+#oe-pan .oe-f span{flex:1;font-size:12px;color:#64748b}
+#oe-pan .oe-pri{height:36px;padding:0 16px;border:0;border-radius:10px;background:#4338ca;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+#oe-pan .oe-pri:disabled{background:#cbd5e1;cursor:default}
+.oe-btn{background:#fff!important;color:#0f172a!important;border:1px solid #e2e8f0!important;margin-right:8px}
+.oe-btn.on{background:#eef2ff!important;border-color:#c7d2fe!important;color:#4338ca!important}`;
+  document.head.appendChild(st);
+}
+function oeAlojs_() { return ocupGetAlojamientos().filter(a => a.houseId).map(a => ({ hid: a.houseId, n: String(a.corto || a.tag || a.nombre || a.houseId).toUpperCase(), g: String(a.corto || a.tag || '').toUpperCase().replace(/\d.*$/, '') || 'OTROS' })); }
+function oeHids_(r) { const A = oeAlojs_().map(a => a.hid); return r.hids === '*' || !Array.isArray(r.hids) ? A : r.hids.filter(h => A.includes(h)); }
+function oeAccTxt_(a) { const v = Number(a.v) || 0; return a.m === 'fijo' ? `precio fijo ${ocupTarFmt_(v)}` : a.m === 'menos_pct' ? `baja ${v}%` : a.m === 'menos_monto' ? `baja ${ocupTarFmt_(v)}` : a.m === 'mas_pct' ? `sube ${v}%` : `sube ${ocupTarFmt_(v)}`; }
+function oeCondTxt_(c) { return c.t === 'semana_baja' ? `semana ≤ ${c.pct}% ocupada` : c.t === 'sin_ocupar' ? `${c.n}+ noches sin ocuparse` : c.t === 'salida_dia' ? 'sale una reserva ese día' : c.t === 'hueco' ? `hueco de hasta ${c.n} noche${c.n == 1 ? '' : 's'} entre reservas` : c.t === 'ultimo' ? `faltan ≤ ${c.n} días` : c.t === 'anticipada' ? `faltan ≥ ${c.n} días` : c.t === 'ocup_alta' ? `ocupación ≥ ${c.pct}%` : c.t === 'fechas' ? `del ${c.desde || '…'} al ${c.hasta || '…'}` : 'noche libre'; }
+function oeSum_(r) {
+  const dd = r.dias.length === 7 ? 'Todos los días' : OE_DIAS.filter(d => r.dias.includes(d[0])).map(d => d[2]).join(', ') || 'Sin días';
+  const nh = oeHids_(r).length, tot = oeAlojs_().length;
+  return `${dd} · ${oeCondTxt_(r.cond)} → ${oeAccTxt_(r.acc)} · ${r.hids === '*' || nh === tot ? 'todos los alojamientos' : nh + ' alojamiento' + (nh === 1 ? '' : 's')} · próximos ${r.horiz} días`;
+}
+// Simulación (solo lectura): qué noches libres cambiaría cada regla activa. La primera regla de la lista que aplica a una noche gana.
+function oeSim_() {
+  const out = { porRegla: {}, total: 0 }; if (!OCUP_TAR.t) return out;
+  const dT = ocupTarDate_(OCUP_TAR.desde), isoK = k => ocupTarIso_(new Date(dT.getFullYear(), dT.getMonth(), dT.getDate() + k));
+  const occ = new Map(), sal = new Map(), put = (M, h, v) => { if (!M.has(h)) M.set(h, new Set()); M.get(h).add(v); };
+  ocupBookings().forEach(b => { if (b.Status && !/book/i.test(b.Status)) return; const h = String(b.HouseId || '').trim(), a = ocupParseDate(b.DateArrival), z = ocupParseDate(b.DateDeparture); if (!h || !a || !z) return;
+    const lim = new Date(dT.getFullYear(), dT.getMonth(), dT.getDate() - 40); let c = a < lim ? new Date(lim) : new Date(a), n = 0;
+    for (; c < z && n < 400; c.setDate(c.getDate() + 1), n++) put(occ, h, ocupTarIso_(c)); put(sal, h, ocupTarIso_(z)); });
+  const libre = (h, iso) => !(occ.get(h) && occ.get(h).has(iso)), usada = new Set();
+  const semIni = k => { const d = new Date(dT.getFullYear(), dT.getMonth(), dT.getDate() + k); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+  const ocupSem = (hs, k) => { const s = semIni(k); let o = 0, t = 0; hs.forEach(h => { for (let i = 0; i < 7; i++) { t++; if (!libre(h, ocupTarIso_(new Date(s.getFullYear(), s.getMonth(), s.getDate() + i)))) o++; } }); return t ? o * 100 / t : 0; };
+  const vacias = h => { let n = 0; for (let i = 1; i <= 40; i++) { if (libre(h, isoK(-i))) n++; else break; } return n; };
+  const hueco = (h, k) => { let a = k, z = k; while (k - a < 30 && libre(h, isoK(a - 1))) a--; while (z - k < 30 && libre(h, isoK(z + 1))) z++; return (k - a < 30 && z - k < 30) ? z - a + 1 : 99; };
+  OE.reglas.forEach(r => {
+    const R = out.porRegla[r.id] = { n: 0, ya: 0, lista: [] }; if (!r.on) return;
+    const hs = oeHids_(r).filter(h => OCUP_TAR.t[h]), c = r.cond || {}, vac = {}, memoS = {}, memoO = {};
+    hs.forEach(h => { const T = OCUP_TAR.t[h], N = Math.min(Number(r.horiz) || 0, T.p.length);
+      for (let k = 0; k < N; k++) { const iso = isoK(k), key = h + '|' + iso; if (!T.p[k] || usada.has(key) || !libre(h, iso)) continue;
+        const dow = (dT.getDay() + k) % 7; if (!r.dias.includes(dow)) continue;
+        let ok = true;
+        if (c.t === 'semana_baja') { const sk = (c.alc === 'todos' ? '*' : h) + '|' + ocupTarIso_(semIni(k)); if (!(sk in memoS)) memoS[sk] = ocupSem(c.alc === 'todos' ? hs : [h], k); ok = memoS[sk] <= Number(c.pct); }
+        else if (c.t === 'sin_ocupar') { if (!(h in vac)) vac[h] = vacias(h); ok = vac[h] >= Number(c.n); }
+        else if (c.t === 'salida_dia') ok = !!(sal.get(h) && sal.get(h).has(iso));
+        else if (c.t === 'hueco') ok = hueco(h, k) <= Number(c.n);
+        else if (c.t === 'ultimo') ok = k <= Number(c.n);
+        else if (c.t === 'anticipada') ok = k >= Number(c.n);
+        else if (c.t === 'ocup_alta') { if (!(iso in memoO)) memoO[iso] = hs.length ? hs.filter(x => !libre(x, iso)).length * 100 / hs.length : 0; ok = memoO[iso] >= Number(c.pct); }
+        else if (c.t === 'fechas') ok = !!c.desde && !!c.hasta && iso >= c.desde && iso <= c.hasta;
+        if (!ok) continue;
+        const base = ocupTarBase_(h, T, k, iso) || T.p[k], v = Number(r.acc.v) || 0;
+        let nuevo = r.acc.m === 'fijo' ? v : r.acc.m === 'menos_pct' ? base * (1 - v / 100) : r.acc.m === 'menos_monto' ? base - v : r.acc.m === 'mas_pct' ? base * (1 + v / 100) : base + v;
+        if (Number(r.piso) > 0) nuevo = Math.max(nuevo, Number(r.piso)); if (Number(r.tope) > 0) nuevo = Math.min(nuevo, Number(r.tope));
+        nuevo = Math.round(nuevo); if (!(nuevo >= 1)) continue;
+        usada.add(key);
+        if (nuevo === T.p[k]) { R.ya++; continue; }
+        R.n++; out.total++; if (R.lista.length < 60) R.lista.push({ h, iso, base, act: T.p[k], nuevo });
+      } });
+  });
+  return out;
+}
+function oeBadge_(r) { const S = (OE.sim && OE.sim.porRegla[r.id]) || { n: 0, ya: 0 }; return !r.on ? '<span class="oe-n z">Apagada</span>' : !OCUP_TAR.t ? '<span class="oe-n z">Cargando tarifas…</span>' : `<span class="oe-n ${S.n ? '' : 'z'}" title="${S.ya ? S.ya + ' noche(s) ya tienen ese precio' : ''}">${S.n} noche${S.n === 1 ? '' : 's'}</span>`; }
+function oePrev_(r) {
+  const S = (OE.sim && OE.sim.porRegla[r.id]) || { n: 0, ya: 0, lista: [] }, nom = Object.fromEntries(oeAlojs_().map(a => [a.hid, a.n]));
+  if (!r.on) return 'La regla está apagada: no cambiaría ninguna noche.';
+  if (!OCUP_TAR.t) return 'Cargando tarifas…';
+  if (!S.n) return `Hoy no cambiaría ninguna noche${S.ya ? ` (${S.ya} ya tienen ese precio)` : ''}.`;
+  return `Hoy cambiaría <b>${S.n} noche${S.n === 1 ? '' : 's'}</b>${S.ya ? ` (otras ${S.ya} ya tienen ese precio)` : ''}:<br>` + S.lista.map(x => `<b>${esc(nom[x.h] || x.h)}</b> · ${ocupTarDate_(x.iso).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })} · ${ocupTarFmt_(x.act)} → <i>${ocupTarFmt_(x.nuevo)}</i>`).join('<br>') + (S.n > S.lista.length ? `<br>… y ${S.n - S.lista.length} más` : '');
+}
+function oeCondCampos_(r) {
+  const c = r.cond, D = OE_COND[c.t] || OE_COND.siempre, id = r.id; let h = '';
+  if (D.f.includes('pct')) h += `<div class="oe-fl" style="margin-top:8px"><span>${D.pl}</span><input type="number" class="oe-in s" min="0" max="100" value="${Number(c.pct) || 0}" oninput="oeSet_('${id}','cond.pct',this.value)"><span>%</span></div>`;
+  if (D.f.includes('alc')) h += `<div class="oe-cs" style="margin-top:8px"><button type="button" class="oe-c ${c.alc !== 'todos' ? 'on' : ''}" onclick="oeAlc_('${id}','aloj',this)">Medida en cada alojamiento</button><button type="button" class="oe-c ${c.alc === 'todos' ? 'on' : ''}" onclick="oeAlc_('${id}','todos',this)">Medida en todos los de la regla</button></div>`;
+  if (D.f.includes('n')) h += `<div class="oe-fl" style="margin-top:8px"><span>${D.pl}</span><input type="number" class="oe-in s" min="0" max="365" value="${Number(c.n) || 0}" oninput="oeSet_('${id}','cond.n',this.value)"></div>`;
+  if (D.f.includes('fechas')) h += `<div class="oe-fl" style="margin-top:8px"><span>Del</span><input type="date" class="oe-in" value="${esc(c.desde || '')}" onchange="oeSet_('${id}','cond.desde',this.value,1)"><span>al</span><input type="date" class="oe-in" value="${esc(c.hasta || '')}" onchange="oeSet_('${id}','cond.hasta',this.value,1)"></div>`;
+  return h;
+}
+function oeEditor_(r) {
+  const id = r.id, A = oeAlojs_(), sel = new Set(oeHids_(r)), G = {}; A.forEach(a => (G[a.g] = G[a.g] || []).push(a));
+  const pct = /pct/.test(r.acc.m);
+  return `<label class="oe-l">Nombre de la regla</label><input class="oe-in w" value="${esc(r.nombre)}" oninput="oeSet_('${id}','nombre',this.value,1)">
+  <label class="oe-l">¿Cuándo aplica?</label><select class="oe-in w" onchange="oeCond_('${id}',this.value)">${Object.keys(OE_COND).map(k => `<option value="${k}" ${r.cond.t === k ? 'selected' : ''}>${OE_COND[k].t}</option>`).join('')}</select>
+  <div data-oe="cond">${oeCondCampos_(r)}</div>
+  <p class="oe-hint">Solo se consideran noches libres (sin reserva).</p>
+  <label class="oe-l">Noches de la semana</label><div class="oe-cs">${OE_DIAS.map(d => `<button type="button" class="oe-c ${r.dias.includes(d[0]) ? 'on' : ''}" onclick="oeDia_('${id}',${d[0]},this)">${d[2]}</button>`).join('')}</div>
+  <label class="oe-l">Ajuste de precio</label><div class="oe-fl"><select class="oe-in" onchange="oeSet_('${id}','acc.m',this.value,1);this.parentNode.querySelector('[data-u]').textContent=/pct/.test(this.value)?'%':'$'">${Object.keys(OE_ACC).map(k => `<option value="${k}" ${r.acc.m === k ? 'selected' : ''}>${OE_ACC[k]}</option>`).join('')}</select><input type="number" class="oe-in s" min="0" value="${Number(r.acc.v) || 0}" oninput="oeSet_('${id}','acc.v',this.value)"><span data-u>${pct ? '%' : '$'}</span></div>
+  <p class="oe-hint">El precio base es el que tiene normalmente ese día de la semana (el que se ve en negro en el calendario).</p>
+  <div class="oe-fl" style="margin-top:10px"><span>Nunca menos de $</span><input type="number" class="oe-in s" min="0" placeholder="—" value="${Number(r.piso) || ''}" oninput="oeSet_('${id}','piso',this.value)"><span>ni más de $</span><input type="number" class="oe-in s" min="0" placeholder="—" value="${Number(r.tope) || ''}" oninput="oeSet_('${id}','tope',this.value)"></div>
+  <label class="oe-l">¿Hasta cuántos días adelante?</label><div class="oe-fl"><span>Noches de los próximos</span><input type="number" class="oe-in s" min="1" max="180" value="${Number(r.horiz) || 14}" oninput="oeSet_('${id}','horiz',this.value)"><span>días</span></div>
+  <label class="oe-l">Alojamientos</label><div class="oe-cs"><button type="button" class="oe-c g ${sel.size === A.length ? 'on' : ''}" data-oe-todos onclick="oeAloj_('${id}','*',this)">Todos</button></div>
+  ${Object.keys(G).sort().map(g => `<div class="oe-gr"><button type="button" class="oe-c g ${G[g].every(a => sel.has(a.hid)) ? 'on' : ''}" data-oe-g="${esc(g)}" onclick="oeAloj_('${id}','g:${esc(g)}',this)">${esc(g)}</button>${G[g].map(a => `<button type="button" class="oe-c ${sel.has(a.hid) ? 'on' : ''}" data-oe-h="${a.hid}" data-oe-gr="${esc(g)}" onclick="oeAloj_('${id}','${a.hid}',this)">${esc(a.n)}</button>`).join('')}</div>`).join('')}
+  <label class="oe-l">Simulación con el calendario de hoy</label><div class="oe-pv" data-oe="pv">${oePrev_(r)}</div>
+  <div class="oe-ft"><button type="button" class="oe-del" onclick="oeBorrar_('${id}')">Eliminar regla</button></div>`;
+}
+function oeRender_() {
+  const p = document.getElementById('oe-pan'); if (!p) return;
+  OE.sim = oeSim_();
+  const reglas = OE.reglas.map(r => `<div class="oe-r ${OE.abierta === r.id ? 'ab' : ''}" data-oe-r="${r.id}">
+    <div class="oe-rh" onclick="oeAbrirRegla_('${r.id}')"><button type="button" class="oe-sw ${r.on ? 'on' : ''}" title="${r.on ? 'Activa' : 'Apagada'}" onclick="event.stopPropagation();oeOn_('${r.id}',this)"></button>
+      <div class="oe-rt"><b data-oe="nom">${esc(r.nombre)}</b><small data-oe="sum">${esc(oeSum_(r))}</small></div><span data-oe="bd">${oeBadge_(r)}</span>
+      <svg class="oe-ch" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></div>
+    <div class="oe-ed">${OE.abierta === r.id ? oeEditor_(r) : ''}</div></div>`).join('');
+  p.querySelector('.oe-b').innerHTML = `<p class="oe-nota">Cada regla revisa las noches libres y propone un precio. Si dos reglas aplican a la misma noche, gana la que está más arriba en la lista. Por ahora las reglas se guardan y se simulan con el calendario actual: <b>todavía no cambian precios en Lodgify</b>.</p>
+    <div class="oe-sec"><span>Mis reglas · ${OE.reglas.length}</span><button type="button" class="oe-lk" onclick="oeNueva_()">＋ Regla en blanco</button></div>
+    ${reglas || '<p class="oe-nota" style="margin-top:0">Aún no tienes reglas. Empieza con una de las estrategias sugeridas de abajo.</p>'}
+    <div class="oe-sec"><span>Estrategias sugeridas</span></div>
+    ${OE_PLANT.map((t, i) => `<div class="oe-p"><div class="oe-rt"><b>${esc(t.t)}</b><small>${esc(t.d)}</small></div><button type="button" class="oe-lk" onclick="oeNueva_(${i})">＋ Usar</button></div>`).join('')}`;
+  oeFoot_();
+}
+function oeFoot_() { const f = document.querySelector('#oe-pan .oe-f'); if (!f) return; const act = OE.reglas.filter(r => r.on).length; f.querySelector('span').textContent = OE.dirty ? 'Hay cambios sin guardar.' : `${act} regla${act === 1 ? '' : 's'} activa${act === 1 ? '' : 's'} · ${OE.sim ? OE.sim.total : 0} noches cambiarían hoy`; f.querySelector('button').disabled = !OE.dirty; }
+// Refresca conteos, resumen y simulación sin volver a dibujar el panel (para no perder el foco ni cerrar nada).
+function oeRefresca_() {
+  OE.sim = oeSim_();
+  OE.reglas.forEach(r => { const el = document.querySelector(`#oe-pan [data-oe-r="${r.id}"]`); if (!el) return;
+    el.querySelector('[data-oe="bd"]').innerHTML = oeBadge_(r); el.querySelector('[data-oe="sum"]').textContent = oeSum_(r); el.querySelector('[data-oe="nom"]').textContent = r.nombre;
+    const pv = el.querySelector('[data-oe="pv"]'); if (pv) pv.innerHTML = oePrev_(r); });
+  oeFoot_();
+}
+function oeR_(id) { return OE.reglas.find(r => r.id === id); }
+window.oeSet_ = function (id, campo, v, txt) { const r = oeR_(id); if (!r) return; const p = campo.split('.'), o = p.length === 2 ? r[p[0]] : r; o[p[p.length - 1]] = txt ? String(v) : (v === '' ? '' : Number(v)); OE.dirty = true; clearTimeout(OE._t); OE._t = setTimeout(oeRefresca_, 250); };
+window.oeCond_ = function (id, t) { const r = oeR_(id); if (!r) return; r.cond = Object.assign({ pct: 50, n: t === 'hueco' ? 1 : t === 'anticipada' ? 60 : t === 'ultimo' ? 1 : 4, alc: 'aloj', desde: '', hasta: '' }, r.cond, { t }); OE.dirty = true; const el = document.querySelector(`#oe-pan [data-oe-r="${id}"] [data-oe="cond"]`); if (el) el.innerHTML = oeCondCampos_(r); oeRefresca_(); };
+window.oeAlc_ = function (id, v, b) { const r = oeR_(id); if (!r) return; r.cond.alc = v; OE.dirty = true; b.parentNode.querySelectorAll('.oe-c').forEach(x => x.classList.toggle('on', x === b)); oeRefresca_(); };
+window.oeDia_ = function (id, d, b) { const r = oeR_(id); if (!r) return; const i = r.dias.indexOf(d); if (i >= 0) r.dias.splice(i, 1); else r.dias.push(d); b.classList.toggle('on', i < 0); OE.dirty = true; oeRefresca_(); };
+window.oeAloj_ = function (id, que, b) {
+  const r = oeR_(id); if (!r) return; const A = oeAlojs_(), S = new Set(oeHids_(r)), box = b.closest('.oe-ed');
+  if (que === '*') { const todos = S.size === A.length; S.clear(); if (!todos) A.forEach(a => S.add(a.hid)); }
+  else if (que.startsWith('g:')) { const g = A.filter(a => a.g === que.slice(2)), todos = g.every(a => S.has(a.hid)); g.forEach(a => todos ? S.delete(a.hid) : S.add(a.hid)); }
+  else if (S.has(que)) S.delete(que); else S.add(que);
+  r.hids = S.size === A.length ? '*' : [...S]; OE.dirty = true;
+  box.querySelectorAll('[data-oe-h]').forEach(x => x.classList.toggle('on', S.has(x.dataset.oeH)));
+  box.querySelectorAll('[data-oe-g]').forEach(x => x.classList.toggle('on', A.filter(a => a.g === x.dataset.oeG).every(a => S.has(a.hid))));
+  box.querySelector('[data-oe-todos]').classList.toggle('on', S.size === A.length);
+  oeRefresca_();
+};
+window.oeOn_ = function (id, b) { const r = oeR_(id); if (!r) return; r.on = !r.on; b.classList.toggle('on', r.on); OE.dirty = true; oeRefresca_(); };
+window.oeAbrirRegla_ = function (id) { OE.abierta = OE.abierta === id ? '' : id; oeRender_(); };
+window.oeNueva_ = function (i) {
+  const t = OE_PLANT[i], base = t ? JSON.parse(JSON.stringify(t.r)) : { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 14, cond: { t: 'siempre' }, acc: { m: 'menos_pct', v: 5 } };
+  const r = Object.assign({ id: 'r' + Date.now().toString(36), nombre: t ? t.t : 'Regla nueva', on: false, hids: '*', piso: '', tope: '' }, base);
+  OE.reglas.push(r); OE.abierta = r.id; OE.dirty = true; oeRender_();
+  const el = document.querySelector(`#oe-pan [data-oe-r="${r.id}"]`); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+};
+window.oeBorrar_ = function (id) { const r = oeR_(id); if (!r || !confirm(`¿Eliminar la regla «${r.nombre}»?`)) return; OE.reglas = OE.reglas.filter(x => x.id !== id); OE.abierta = ''; OE.dirty = true; oeRender_(); };
+window.oeGuardar_ = async function () {
+  const b = document.querySelector('#oe-pan .oe-f button'); b.disabled = true; b.textContent = 'Guardando…';
+  try { const r = await fetch(`${BACKEND}/ocup/estrategias`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reglas: OE.reglas, user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
+    if (!r.ok) throw new Error(r.error || 'Error'); OE.dirty = false; }
+  catch (e) { alert('No se pudieron guardar las reglas: ' + (e.message || e)); }
+  b.textContent = 'Guardar reglas'; oeFoot_();
+};
+window.oeCerrar_ = function () { if (OE.dirty && !confirm('Hay cambios sin guardar en las reglas. ¿Cerrar de todos modos?')) return; const p = document.getElementById('oe-pan'); if (p) p.remove(); const m = document.getElementById('module-ocupacion'); if (m) m.classList.remove('oe-on'); document.querySelectorAll('.oe-btn').forEach(b => b.classList.remove('on')); };
+window.oeToggle_ = async function () {
+  if (document.getElementById('oe-pan')) return oeCerrar_();
+  oeCss_();
+  const p = document.createElement('aside'); p.id = 'oe-pan'; p.setAttribute('aria-label', 'Estrategias de precio');
+  p.innerHTML = `<div class="oe-h"><h3>Estrategias de precio</h3><button type="button" class="oe-x" title="Cerrar" onclick="oeCerrar_()">✕</button></div><div class="oe-b"><p class="oe-nota">Cargando reglas…</p></div><div class="oe-f"><span></span><button type="button" class="oe-pri" onclick="oeGuardar_()" disabled>Guardar reglas</button></div>`;
+  document.body.appendChild(p); document.getElementById('module-ocupacion').classList.add('oe-on'); document.querySelectorAll('.oe-btn').forEach(b => b.classList.add('on'));
+  if (!OE.loaded) { try { const r = await fetch(`${BACKEND}/ocup/estrategias`).then(r => r.json()); if (!r.ok) throw new Error(r.error || 'Error'); OE.reglas = Array.isArray(r.reglas) ? r.reglas : []; OE.loaded = true; OE.dirty = false; }
+    catch (e) { p.querySelector('.oe-b').innerHTML = `<p class="oe-nota">No se pudieron leer las reglas: ${esc(e.message || String(e))}</p>`; return; } }
+  oeRender_();
+};
+window.addEventListener('hashchange', () => { if (document.getElementById('oe-pan') && !/calendario|dashboard|ocupacion/.test(location.hash)) { OE.dirty = false; oeCerrar_(); } });
 // Centra horizontalmente la columna del día en curso dentro del contenedor con scroll.
 function ocupCentrarHoy_(cont, smooth) {
   const cell = cont.querySelector('.ocup-head-cell.is-today'); if (!cell) return;
