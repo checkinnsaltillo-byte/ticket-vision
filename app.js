@@ -9465,6 +9465,12 @@ function ck2EnsureCss_() {
 #module-aseo .cl-title{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:700 22px/1.2 var(--k-font);letter-spacing:-.02em;color:var(--k-ink)}
 #module-aseo.cl-emp .ck2-bar .aseo-btn:not(.cl-keep),#module-aseo.cl-emp .ck2-bar #aseo-vista-slot .ad-seg2{display:none!important}
 html body #module-aseo.cl-emp .ck2-bar .ck2-strip{padding-top:0!important;padding-bottom:0!important}
+/* v2687: botón Actualizar cuadrado, ícono centrado */
+html body .ck2-sync{box-sizing:border-box;align-items:center!important;height:36px!important;padding:0 2px!important;background:#fff!important;border:1px solid #e3e6eb!important;border-radius:10px!important}
+html body #aseo-upd-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:32px!important;min-width:32px!important;height:32px!important;padding:0!important;margin:0!important;border:0!important;border-radius:8px!important;background:transparent!important;color:#4338ca!important;box-shadow:none!important;cursor:pointer}
+html body #aseo-upd-btn:hover{background:#eef2ff!important}
+html body #aseo-upd-btn svg{width:17px!important;height:17px!important;flex:none;transition:transform .25s}
+html body #aseo-upd-btn:active svg{transform:rotate(90deg)}
 
 /* ── Móvil ────────────────────────────────────────────── */
 @media (max-width:760px){
