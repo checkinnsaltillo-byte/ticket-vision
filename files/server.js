@@ -17581,8 +17581,17 @@ function _tarRangoOk(b) {
   const dias = _tarDias(ini, fin); if (dias.length > 62) return { error: "Máximo 62 noches por cambio" };
   return { ini, fin, dias };
 }
-// Cambia el precio por noche (desde..hasta inclusive). Conserva estancia mínima/máxima y cargos por huésped extra de cada noche.
-// restaurar:true regresa cada noche al precio base guardado. Lee antes, escribe y verifica leyendo otra vez (también las noches vecinas).
+// v2680 · Con «tarifas externas» Lodgify exige la tarifa predeterminada en cada envío, y esa predeterminada es plana (un precio):
+// no puede expresar «viernes y sábado más caro, mínimo 2 noches». Por eso cada cambio reenvía el calendario completo del
+// horizonte (540 noches) tal como está hoy, con solo las noches pedidas modificadas. Antes se guarda un respaldo en
+// ocup/tarifas-respaldo/ y después se relee todo para confirmar que ninguna otra noche cambió.
+const _TAR_HORIZ = 540;
+const _tarEnt = e => ({ min_stay: Number(e.min_stay) || 0, max_stay: Number(e.max_stay) || 0, price_per_day: Number(e.price_per_day) || 0, price_per_additional_guest: Number(e.price_per_additional_guest) || 0, additional_guests_starts_from: Number(e.additional_guests_starts_from) || 0 });
+async function _tarLeerTodo(pid, ini, fin, H) {
+  const m = new Map(); let rt = "";
+  for (let a = ini; a <= fin; a = _nocheMas(a, 180)) { const z = _nocheMas(a, 179) < fin ? _nocheMas(a, 179) : fin; const T = await _tarLeer(pid, a, z, H); rt = T.rt; _tarDias(a, z).forEach(d => { const it = T.de(d); if (it && it.prices.length) m.set(d, it.prices.map(_tarEnt)); }); }
+  return { rt, m };
+}
 app.post("/ocup/tarifa", async (req, res) => {
   if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
   try {
@@ -17592,31 +17601,43 @@ app.post("/ocup/tarifa", async (req, res) => {
     const precio = Math.round(Number(b.precio));
     if (!rest && !(precio >= 1 && precio <= 1_000_000)) return res.status(400).json({ ok: false, error: "Precio inválido" });
     const H = _tarH(), E0 = await _tarEdits(), ed0 = (E0.edit || {})[pid] || {};
-    const v0 = _nocheMas(R.ini, -3), v1 = _nocheMas(R.fin, 3);
-    const antes = await _tarLeer(pid, v0, v1, H), rates = [], plan = [];
+    const h0 = _mxHoy(), h1 = _nocheMas(h0, _TAR_HORIZ - 1);
+    if (R.fin > h1) return res.status(400).json({ ok: false, error: "La fecha queda fuera del horizonte de tarifas" });
+    const antes = await _tarLeerTodo(pid, h0, h1, H), dias = [];
+    for (let d = h0; d <= h1; d = _nocheMas(d, 1)) dias.push(d);
+    const faltan = dias.filter(d => !antes.m.has(d) || !(antes.m.get(d)[0].price_per_day > 0));
+    if (faltan.length) return res.status(409).json({ ok: false, error: `No se pudo leer la tarifa actual de ${faltan.length} noche(s) (p. ej. ${faltan[0]}); no se cambió nada.` });
+    const nuevoM = new Map(antes.m), plan = [];
     for (const d of R.dias) {
-      const it = antes.de(d); if (!it || !it.prices.length || !(Number(it.prices[0].price_per_day) > 0)) return res.status(409).json({ ok: false, error: `No se pudo leer la tarifa actual del ${d}; no se cambió nada.` });
-      const p0 = Number(it.prices[0].price_per_day), nuevo = rest ? Number((ed0[d] || {}).base) : precio;
+      const ents = antes.m.get(d), p0 = ents[0].price_per_day, nuevo = rest ? Number((ed0[d] || {}).base) : precio;
       if (!(nuevo >= 1)) { if (rest) continue; return res.status(400).json({ ok: false, error: "Precio inválido" }); }
       plan.push({ d, p0: Math.round(p0), nuevo });
-      it.prices.forEach((e, i) => rates.push({ is_default: false, start_date: d, end_date: _nocheMas(d, 1), price_per_day: i === 0 ? nuevo : Math.max(1, Math.round(Number(e.price_per_day) * nuevo / p0)),
-        min_stay: Number(e.min_stay) || 0, max_stay: Number(e.max_stay) || 0, price_per_additional_guest: Number(e.price_per_additional_guest) || 0, additional_guests_starts_from: Number(e.additional_guests_starts_from) || 0 }));
+      nuevoM.set(d, ents.map((e, i) => Object.assign({}, e, { price_per_day: i === 0 ? nuevo : Math.max(1, Math.round(e.price_per_day * nuevo / p0)) })));
     }
     if (!plan.length) return res.json({ ok: true, sinCambio: true, msg: "Esas noches no tienen un precio base guardado." });
+    const sig = ents => JSON.stringify(ents);
+    // Predeterminada = la estructura de precios más frecuente del calendario actual.
+    const cuenta = new Map(); dias.forEach(d => { const s = sig(antes.m.get(d)); cuenta.set(s, (cuenta.get(s) || 0) + 1); });
+    const defEnts = JSON.parse([...cuenta.entries()].sort((a, z) => z[1] - a[1])[0][0]);
+    const rates = defEnts.map(e => Object.assign({ is_default: true }, e));
+    let a = dias[0], sa = sig(nuevoM.get(a));
+    for (let i = 1; i <= dias.length; i++) { const d = dias[i], s = d ? sig(nuevoM.get(d)) : null;
+      if (s !== sa) { const fin = _nocheMas(dias[i - 1], 1); JSON.parse(sa).forEach(e => rates.push(Object.assign({ is_default: false, start_date: a, end_date: fin }, e))); a = d; sa = s; } }
+    if (b.simular === true) return res.json({ ok: true, simulado: true, enviadas: rates.length, predeterminada: defEnts, tramos: rates.filter(r => !r.is_default).length, muestra: rates.slice(0, 14), plan }); // solo lectura: no escribe nada
+    await _rhdPut(`ocup/tarifas-respaldo/${pid}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`, JSON.stringify({ pid, by: user, at: new Date().toISOString(), cambio: { desde: R.ini, hasta: R.fin, precio: rest ? "base" : precio }, antes: Object.fromEntries(antes.m) }), "application/json");
     const w = await fetch("https://api.lodgify.com/v1/rates/savewithoutavailability", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, H), body: JSON.stringify({ property_id: Number(pid), room_type_id: Number(antes.rt), rates }) });
     const wt = await w.text(); if (!w.ok) return res.status(502).json({ ok: false, error: `Lodgify no aceptó el cambio (HTTP ${w.status}): ${wt.slice(0, 200)}` });
-    const desp = await _tarLeer(pid, v0, v1, H), noches = [], malas = [], otras = [];
-    const precioDe = (T, d) => { const it = T.de(d); return it && it.prices[0] ? Math.round(Number(it.prices[0].price_per_day)) : 0; };
-    plan.forEach(x => { const q = precioDe(desp, x.d); noches.push({ d: x.d, p: q }); if (q !== Math.round(x.nuevo)) malas.push(x.d); });
-    _tarDias(v0, v1).forEach(d => { if (d < R.ini || d > R.fin) { if (precioDe(antes, d) !== precioDe(desp, d)) otras.push(`${d}: ${precioDe(antes, d)} → ${precioDe(desp, d)}`); } });
-    await _aseoMutate(_TAR_OBJ, "tarEdit", D => { D.edit = D.edit || {}; const m = D.edit[pid] = D.edit[pid] || {};
-      D.rest = D.rest || {}; const rs = D.rest[pid] = D.rest[pid] || {};
+    const desp = await _tarLeerTodo(pid, h0, h1, H), noches = [], malas = [], otras = [], obj = new Set(R.dias);
+    plan.forEach(x => { const e = desp.m.get(x.d), q = e ? Math.round(e[0].price_per_day) : 0; noches.push({ d: x.d, p: q }); if (q !== Math.round(x.nuevo)) malas.push(x.d); });
+    dias.forEach(d => { if (!obj.has(d) && sig(antes.m.get(d)) !== sig(desp.m.get(d) || [])) otras.push(d); });
+    await _aseoMutate(_TAR_OBJ, "tarEdit", D => { D.edit = D.edit || {}; const m = D.edit[pid] = D.edit[pid] || {}; D.rest = D.rest || {}; const rs = D.rest[pid] = D.rest[pid] || {};
       plan.forEach(x => { if (malas.includes(x.d)) return; if (rest) { delete m[x.d]; rs[x.d] = 1; } else { delete rs[x.d]; m[x.d] = { p: Math.round(x.nuevo), base: m[x.d] && m[x.d].base ? m[x.d].base : x.p0, by: user, at: new Date().toISOString() }; } });
       const hoy = _mxHoy(); Object.keys(m).forEach(d => { if (d < hoy) delete m[d]; }); Object.keys(rs).forEach(d => { if (d < hoy) delete rs[d]; }); });
     _tar.edits = null; _tar.cache.delete(pid);
-    console.info(`[tarifa] ${pid} ${R.ini}..${R.fin} → ${rest ? "base" : precio} por ${user || "?"} · ok=${noches.length - malas.length} malas=${malas.length} otras=${otras.length}`);
+    console.info(`[tarifa] ${pid} ${R.ini}..${R.fin} → ${rest ? "base" : precio} por ${user || "?"} · tarifas enviadas=${rates.length} ok=${noches.length - malas.length} malas=${malas.length} otras=${otras.length}${otras.length ? " (" + otras.slice(0, 8).join(",") + ")" : ""}`);
     const E1 = await _tarEdits();
-    res.json({ ok: true, noches, edit: (E1.edit || {})[pid] || {}, rest: (E1.rest || {})[pid] || {}, aviso: malas.length ? `Lodgify aceptó el cambio pero estas noches no muestran el precio nuevo: ${malas.join(", ")}` : otras.length ? `Atención: también cambió el precio de noches vecinas (${otras.join("; ")})` : "" });
+    res.json({ ok: true, noches, edit: (E1.edit || {})[pid] || {}, rest: (E1.rest || {})[pid] || {}, otras: otras.length,
+      aviso: malas.length ? `Lodgify aceptó el cambio pero estas noches no muestran el precio nuevo: ${malas.join(", ")}` : otras.length ? `Atención: además de lo pedido cambiaron ${otras.length} noche(s) (p. ej. ${otras.slice(0, 5).join(", ")}). Hay respaldo de las tarifas anteriores; avisa para revisarlo.` : "" });
   } catch (e) { console.warn("[tarifa] error:", e.message); res.status(500).json({ ok: false, error: e.message }); }
 });
 // Cierra o reabre un periodo (desde..hasta inclusive). Nunca toca noches con reserva: cierra solo las libres y reabre solo las cerradas sin reserva.
