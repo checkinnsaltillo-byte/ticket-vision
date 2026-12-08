@@ -38187,7 +38187,7 @@ function asistRenderCalendar() {
         <div role="group" aria-label="Vista del calendario" style="display:inline-flex;border:1.5px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff">
           ${[['asist', 'Asistencia'], ['cumpl', 'Puntualidad']].map(([k, t]) => `<button type="button" onclick="asistCalVista_('${k}')" aria-pressed="${_cv === k}" style="all:unset;cursor:pointer;padding:6px 12px;font-size:12px;font-weight:800;${_cv === k ? 'background:#0f172a;color:#fff' : 'color:#334155'}">${t}</button>`).join('')}
         </div>
-        ${_cv === 'cumpl' ? `<label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#475569;font-weight:700"><span style="text-transform:uppercase;letter-spacing:.06em">Hora de entrada:</span><input type="time" value="${_cc.h}" onchange="asistCumplSet_('h',this.value)" style="padding:5px 8px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;color:#0f172a;background:#fff"></label>
+        ${_cv === 'cumpl' ? `<label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#475569;font-weight:700"><span style="text-transform:uppercase;letter-spacing:.06em" title="Cada empleado se compara con la hora de entrada de su ficha de personal. Esta hora solo se usa para quien no la tiene capturada.">Entrada si la ficha no la tiene:</span><input type="time" value="${_cc.h}" onchange="asistCumplSet_('h',this.value)" style="padding:5px 8px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;color:#0f172a;background:#fff"></label>
         <label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#475569;font-weight:700"><span style="text-transform:uppercase;letter-spacing:.06em">Retraso desde:</span><input type="number" min="0" max="240" step="1" value="${_cc.m}" onchange="asistCumplSet_('m',this.value)" style="width:58px;padding:5px 8px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;color:#0f172a;background:#fff"><span>min</span></label>` : ''}
         <label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#475569;font-weight:700">
           <span style="text-transform:uppercase;letter-spacing:.06em">Semana:</span>
@@ -38239,20 +38239,25 @@ function asistRenderCalendar() {
   // Días laborales por empleado (Dias_trabajo en Personal). Se usa para
   // pintar en gris claro las celdas de los días que la persona trabaja
   // aunque no haya registro capturado ese día — visualiza el "esperado".
-  const _diasTrabajoByNombre = new Map();
+  const _diasTrabajoByNombre = new Map(), _horaEntByNombre = new Map();
   (INC_STATE?.personalRows || []).forEach(pr => {
     const n = _rhPersonalFullName_(pr);
     if (!n) return;
     _diasTrabajoByNombre.set(n, asistPanelParseDiasTrabajo_(pr.Dias_trabajo || ''));
+    // v2691 · Puntualidad: la referencia es la «Hora de entrada» de la ficha del empleado
+    const hm = asistParseTimeToMinutes(String(pr.Hora_entrada || '').trim().slice(0, 5));
+    if (hm != null && String(pr.Hora_entrada || '').trim()) _horaEntByNombre.set(n, { min: hm, txt: String(pr.Hora_entrada).trim().slice(0, 5) });
   });
   personalRows.forEach(({ nombre, puesto }) => {
     const _workDows = _diasTrabajoByNombre.get(nombre) || null;
+    const _he = _horaEntByNombre.get(nombre) || null, _refMin = _he ? _he.min : _ccMin;
     html += `<div class="ocup-cal-row" data-persona="${esc(nombre)}">`;
     html += `<div class="ocup-aloj-cell">
       <div class="ocup-aloj-img">👤</div>
       <div class="ocup-aloj-info">
         <div class="ocup-aloj-name" title="${esc(nombre)}${puesto?' · '+esc(puesto):''}">${esc(nombre)}</div>
         ${puesto ? `<div class="ocup-aloj-id">${esc(puesto)}</div>` : ''}
+        ${_cv === 'cumpl' ? `<div class="ocup-aloj-id" title="${_he ? 'Hora de entrada de su ficha de personal' : 'Su ficha no tiene hora de entrada: se usa la general'}" style="font-weight:800;color:${_he ? '#0f172a' : '#b45309'}">Entrada ${esc(_he ? _he.txt : _cc.h)}${_he ? '' : ' · general'}</div>` : ''}
       </div>
     </div>`;
     for (let i = 0; i < totalDays; i++) {
@@ -38281,7 +38286,7 @@ function asistRenderCalendar() {
       if (_cv === 'cumpl' && recs.length) {
         const di = asistDeriveDayInfo(recs, d, today), eM = asistParseTimeToMinutes(di.entrada);
         if (di.estado === 'falta' || conceptos.has('Falta')) _cumpl = { bg: '#fca5a5', t: 'Falta', s: '' };
-        else if (eM != null && _ccMin != null) { const ret = eM - _ccMin; _cumpl = ret >= _cc.m ? { bg: '#fde047', t: di.entrada, s: `+${ret} min` } : { bg: '#86efac', t: di.entrada, s: ret > 0 ? `+${ret} min` : 'A tiempo' }; }
+        else if (eM != null && _refMin != null) { const ret = eM - _refMin; _cumpl = ret >= _cc.m ? { bg: '#fde047', t: di.entrada, s: `+${ret} min` } : { bg: '#86efac', t: di.entrada, s: ret > 0 ? `+${ret} min` : 'A tiempo' }; }
         if (_cumpl) { bgStyle = `background:${_cumpl.bg};`; semStyle = ''; }
       }
       const _com = recs.map(r => String(r.Comentarios || '').trim()).filter(Boolean).join(' · ');
