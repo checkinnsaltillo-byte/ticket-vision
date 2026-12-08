@@ -27589,6 +27589,7 @@ window.oeToggle_ = async function () {
   oeCss_();
   const p = document.createElement('aside'); p.id = 'oe-pan'; p.setAttribute('aria-label', 'Estrategias de precio');
   p.innerHTML = `<div class="oe-h"><h3>Estrategias de precio</h3><button type="button" class="oe-x" title="Cerrar" onclick="oeCerrar_()">✕</button></div><div class="oe-b"><p class="oe-nota">Cargando reglas…</p></div><div class="oe-f"><span></span><button type="button" class="oe-pri" onclick="oeGuardar_()" disabled>Guardar reglas</button></div>`;
+  { const g = document.getElementById('user-greeting'), y = g ? Math.max(0, Math.round(g.getBoundingClientRect().bottom)) : 0; p.style.top = y + 'px'; } // v2682: debajo del encabezado fijo del sitio
   document.body.appendChild(p); document.getElementById('module-ocupacion').classList.add('oe-on'); document.querySelectorAll('.oe-btn').forEach(b => b.classList.add('on'));
   if (!OE.loaded) { try { const r = await fetch(`${BACKEND}/ocup/estrategias`).then(r => r.json()); if (!r.ok) throw new Error(r.error || 'Error'); OE.reglas = Array.isArray(r.reglas) ? r.reglas : []; OE.loaded = true; OE.dirty = false; }
     catch (e) { p.querySelector('.oe-b').innerHTML = `<p class="oe-nota">No se pudieron leer las reglas: ${esc(e.message || String(e))}</p>`; return; } }
