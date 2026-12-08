@@ -27363,7 +27363,7 @@ async function ocupTarEnviar_(hid, nom, body, tarifa) {
 }
 // ─── v2681 · Estrategias de precio: panel lateral del Calendario con reglas (condición → ajuste) y simulación ───
 // Regla = { id, nombre, on, hids:'*'|[hid], dias:[0..6 (0=dom)], horiz, cond:{t,n,pct,alc,desde,hasta}, acc:{m,v}, piso, tope }
-const OE = { reglas: [], loaded: false, abierta: '', dirty: false, sim: null };
+const OE = { reglas: [], loaded: false, abierta: '', dirty: false, sim: null, guard: new Map() };
 const OE_DIAS = [[1, 'L', 'Lun'], [2, 'M', 'Mar'], [3, 'X', 'Mié'], [4, 'J', 'Jue'], [5, 'V', 'Vie'], [6, 'S', 'Sáb'], [0, 'D', 'Dom']];
 const OE_COND = {
   siempre: { t: 'Siempre que la noche esté libre', f: [] },
@@ -27406,8 +27406,10 @@ function oeCss_() {
 #oe-pan .oe-r{border-top:1px solid #eef0f4}
 #oe-pan .oe-rh{display:flex;align-items:center;gap:12px;padding:12px 0;cursor:pointer}
 #oe-pan .oe-rt{flex:1;min-width:0}
-#oe-pan .oe-rt b{display:block;font-size:14px;font-weight:600;color:#111827}
+#oe-pan .oe-rt>b{display:block;font-size:14px;font-weight:600;color:#111827}
 #oe-pan .oe-rt small{display:block;margin-top:2px;font-size:12px;line-height:1.4;color:#64748b}
+#oe-pan .oe-sg{margin-left:8px;font-style:normal;font-size:10.5px;font-weight:600;color:#b45309;background:#fef3c7;border-radius:99px;padding:2px 8px;vertical-align:middle}
+#oe-pan .oe-sg[hidden]{display:none}
 #oe-pan .oe-n{flex:none;font-size:11.5px;font-weight:600;color:#4338ca;background:#eef2ff;border-radius:99px;padding:3px 9px;white-space:nowrap}
 #oe-pan .oe-n.z{color:#94a3b8;background:#f1f5f9}
 #oe-pan .oe-ch{flex:none;width:12px;height:12px;color:#94a3b8;transition:transform .15s}
@@ -27525,14 +27527,14 @@ function oeEditor_(r) {
   <label class="oe-l">Alojamientos</label><div class="oe-cs"><button type="button" class="oe-c g ${sel.size === A.length ? 'on' : ''}" data-oe-todos onclick="oeAloj_('${id}','*',this)">Todos</button></div>
   ${Object.keys(G).sort().map(g => `<div class="oe-gr"><button type="button" class="oe-c g ${G[g].every(a => sel.has(a.hid)) ? 'on' : ''}" data-oe-g="${esc(g)}" onclick="oeAloj_('${id}','g:${esc(g)}',this)">${esc(g)}</button>${G[g].map(a => `<button type="button" class="oe-c ${sel.has(a.hid) ? 'on' : ''}" data-oe-h="${a.hid}" data-oe-gr="${esc(g)}" onclick="oeAloj_('${id}','${a.hid}',this)">${esc(a.n)}</button>`).join('')}</div>`).join('')}
   <label class="oe-l">Simulación con el calendario de hoy</label><div class="oe-pv" data-oe="pv">${oePrev_(r)}</div>
-  <div class="oe-ft"><button type="button" class="oe-del" onclick="oeBorrar_('${id}')">Eliminar regla</button></div>`;
+  <div class="oe-ft"><button type="button" class="oe-pri" data-oe="gr" onclick="oeGuardarRegla_('${id}')" ${oeSucia_(r) ? '' : 'disabled'}>Guardar regla</button><button type="button" class="oe-del" style="margin-left:auto" onclick="oeBorrar_('${id}')">Eliminar regla</button></div>`;
 }
 function oeRender_() {
   const p = document.getElementById('oe-pan'); if (!p) return;
   OE.sim = oeSim_();
   const reglas = OE.reglas.map(r => `<div class="oe-r ${OE.abierta === r.id ? 'ab' : ''}" data-oe-r="${r.id}">
     <div class="oe-rh" onclick="oeAbrirRegla_('${r.id}')"><button type="button" class="oe-sw ${r.on ? 'on' : ''}" title="${r.on ? 'Activa' : 'Apagada'}" onclick="event.stopPropagation();oeOn_('${r.id}',this)"></button>
-      <div class="oe-rt"><b data-oe="nom">${esc(r.nombre)}</b><small data-oe="sum">${esc(oeSum_(r))}</small></div><span data-oe="bd">${oeBadge_(r)}</span>
+      <div class="oe-rt"><b><span data-oe="nom">${esc(r.nombre)}</span><em data-oe="sg" class="oe-sg" ${oeSucia_(r) ? '' : 'hidden'}>Sin guardar</em></b><small data-oe="sum">${esc(oeSum_(r))}</small></div><span data-oe="bd">${oeBadge_(r)}</span>
       <svg class="oe-ch" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></div>
     <div class="oe-ed">${OE.abierta === r.id ? oeEditor_(r) : ''}</div></div>`).join('');
   p.querySelector('.oe-b').innerHTML = `<p class="oe-nota">Cada regla revisa las noches libres y propone un precio. Si dos reglas aplican a la misma noche, gana la que está más arriba en la lista. Por ahora las reglas se guardan y se simulan con el calendario actual: <b>todavía no cambian precios en Lodgify</b>.</p>
@@ -27542,16 +27544,31 @@ function oeRender_() {
     ${OE_PLANT.map((t, i) => `<div class="oe-p"><div class="oe-rt"><b>${esc(t.t)}</b><small>${esc(t.d)}</small></div><button type="button" class="oe-lk" onclick="oeNueva_(${i})">＋ Usar</button></div>`).join('')}`;
   oeFoot_();
 }
-function oeFoot_() { const f = document.querySelector('#oe-pan .oe-f'); if (!f) return; const act = OE.reglas.filter(r => r.on).length; f.querySelector('span').textContent = OE.dirty ? 'Hay cambios sin guardar.' : `${act} regla${act === 1 ? '' : 's'} activa${act === 1 ? '' : 's'} · ${OE.sim ? OE.sim.total : 0} noches cambiarían hoy`; f.querySelector('button').disabled = !OE.dirty; }
+function oeFoot_() { const f = document.querySelector('#oe-pan .oe-f'); if (!f) return; const act = OE.reglas.filter(r => r.on).length, sg = OE.guard ? OE.reglas.filter(oeSucia_).length : 0; f.querySelector('span').textContent = `${act} regla${act === 1 ? '' : 's'} activa${act === 1 ? '' : 's'} · ${OE.sim ? OE.sim.total : 0} noches cambiarían hoy${sg ? ` · ${sg} sin guardar` : ''}`; }
 // Refresca conteos, resumen y simulación sin volver a dibujar el panel (para no perder el foco ni cerrar nada).
 function oeRefresca_() {
   OE.sim = oeSim_();
   OE.reglas.forEach(r => { const el = document.querySelector(`#oe-pan [data-oe-r="${r.id}"]`); if (!el) return;
     el.querySelector('[data-oe="bd"]').innerHTML = oeBadge_(r); el.querySelector('[data-oe="sum"]').textContent = oeSum_(r); el.querySelector('[data-oe="nom"]').textContent = r.nombre;
-    const pv = el.querySelector('[data-oe="pv"]'); if (pv) pv.innerHTML = oePrev_(r); });
+    const pv = el.querySelector('[data-oe="pv"]'); if (pv) pv.innerHTML = oePrev_(r);
+    const su = oeSucia_(r), sg = el.querySelector('[data-oe="sg"]'), gr = el.querySelector('[data-oe="gr"]'); if (sg) sg.hidden = !su; if (gr && gr.textContent !== 'Guardando…') gr.disabled = !su; });
   oeFoot_();
 }
 function oeR_(id) { return OE.reglas.find(r => r.id === id); }
+// v2684 · cada regla se guarda por separado: OE.guard = id → versión guardada (texto). Una regla está «sin guardar» si difiere de esa versión.
+function oeSucia_(r) { return !OE.guard || OE.guard.get(r.id) !== JSON.stringify(r); }
+async function oeEnviar_() { // envía la lista tal como quedó guardada (las reglas con cambios sin guardar van en su última versión guardada)
+  const lista = OE.reglas.map(x => OE.guard.has(x.id) ? JSON.parse(OE.guard.get(x.id)) : null).filter(Boolean);
+  const r = await fetch(`${BACKEND}/ocup/estrategias`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reglas: lista, user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
+  if (!r.ok) throw new Error(r.error || 'Error');
+}
+window.oeGuardarRegla_ = async function (id) {
+  const r = oeR_(id); if (!r) return; const antes = OE.guard.get(id), b = document.querySelector(`#oe-pan [data-oe-r="${id}"] [data-oe="gr"]`);
+  if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
+  OE.guard.set(id, JSON.stringify(r));
+  try { await oeEnviar_(); } catch (e) { if (antes === undefined) OE.guard.delete(id); else OE.guard.set(id, antes); alert('No se pudo guardar la regla: ' + (e.message || e)); }
+  if (b) b.textContent = 'Guardar regla'; oeRefresca_();
+};
 window.oeSet_ = function (id, campo, v, txt) { const r = oeR_(id); if (!r) return; const p = campo.split('.'), o = p.length === 2 ? r[p[0]] : r; o[p[p.length - 1]] = txt ? String(v) : (v === '' ? '' : Number(v)); OE.dirty = true; clearTimeout(OE._t); OE._t = setTimeout(oeRefresca_, 250); };
 // v2683: al cambiar el tipo de ajuste entre monto y porcentaje, el valor se reinicia a uno propio de ese tipo; los porcentajes no pasan de 25.
 const OE_PCT_MAX = 25;
@@ -27573,7 +27590,9 @@ window.oeAloj_ = function (id, que, b) {
   box.querySelector('[data-oe-todos]').classList.toggle('on', S.size === A.length);
   oeRefresca_();
 };
-window.oeOn_ = function (id, b) { const r = oeR_(id); if (!r) return; r.on = !r.on; b.classList.toggle('on', r.on); OE.dirty = true; oeRefresca_(); };
+window.oeOn_ = async function (id, b) { const r = oeR_(id); if (!r) return; r.on = !r.on; b.classList.toggle('on', r.on); oeRefresca_();
+  if (!OE.guard.has(id)) return; const antes = OE.guard.get(id), g = JSON.parse(antes); g.on = r.on; OE.guard.set(id, JSON.stringify(g));
+  try { await oeEnviar_(); } catch (e) { OE.guard.set(id, antes); r.on = !r.on; b.classList.toggle('on', r.on); alert('No se pudo guardar el cambio: ' + (e.message || e)); } oeRefresca_(); };
 window.oeAbrirRegla_ = function (id) { OE.abierta = OE.abierta === id ? '' : id; oeRender_(); };
 window.oeNueva_ = function (i) {
   const t = OE_PLANT[i], base = t ? JSON.parse(JSON.stringify(t.r)) : { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 14, cond: { t: 'siempre' }, acc: { m: 'menos_pct', v: 5 } };
@@ -27581,7 +27600,9 @@ window.oeNueva_ = function (i) {
   OE.reglas.push(r); OE.abierta = r.id; OE.dirty = true; oeRender_();
   const el = document.querySelector(`#oe-pan [data-oe-r="${r.id}"]`); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 };
-window.oeBorrar_ = function (id) { const r = oeR_(id); if (!r || !confirm(`¿Eliminar la regla «${r.nombre}»?`)) return; OE.reglas = OE.reglas.filter(x => x.id !== id); OE.abierta = ''; OE.dirty = true; oeRender_(); };
+window.oeBorrar_ = async function (id) { const r = oeR_(id); if (!r || !confirm(`¿Eliminar la regla «${r.nombre}»?`)) return; const estaba = OE.guard.get(id), i = OE.reglas.indexOf(r);
+  OE.reglas.splice(i, 1); OE.guard.delete(id); OE.abierta = ''; oeRender_();
+  if (estaba === undefined) return; try { await oeEnviar_(); } catch (e) { OE.reglas.splice(i, 0, r); OE.guard.set(id, estaba); oeRender_(); alert('No se pudo eliminar la regla: ' + (e.message || e)); } };
 window.oeGuardar_ = async function () {
   const b = document.querySelector('#oe-pan .oe-f button'); b.disabled = true; b.textContent = 'Guardando…';
   try { const r = await fetch(`${BACKEND}/ocup/estrategias`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reglas: OE.reglas, user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
@@ -27589,19 +27610,19 @@ window.oeGuardar_ = async function () {
   catch (e) { alert('No se pudieron guardar las reglas: ' + (e.message || e)); }
   b.textContent = 'Guardar reglas'; oeFoot_();
 };
-window.oeCerrar_ = function () { if (OE.dirty && !confirm('Hay cambios sin guardar en las reglas. ¿Cerrar de todos modos?')) return; const p = document.getElementById('oe-pan'); if (p) p.remove(); const m = document.getElementById('module-ocupacion'); if (m) m.classList.remove('oe-on'); document.querySelectorAll('.oe-btn').forEach(b => b.classList.remove('on')); };
+window.oeCerrar_ = function (forzar) { const sg = OE.guard ? OE.reglas.filter(oeSucia_) : []; if (forzar !== true && sg.length && !confirm(`Hay ${sg.length} regla${sg.length === 1 ? '' : 's'} sin guardar (${sg.map(r => r.nombre).join(', ')}). ¿Cerrar de todos modos?`)) return; const p = document.getElementById('oe-pan'); if (p) p.remove(); const m = document.getElementById('module-ocupacion'); if (m) m.classList.remove('oe-on'); document.querySelectorAll('.oe-btn').forEach(b => b.classList.remove('on')); };
 window.oeToggle_ = async function () {
   if (document.getElementById('oe-pan')) return oeCerrar_();
   oeCss_();
   const p = document.createElement('aside'); p.id = 'oe-pan'; p.setAttribute('aria-label', 'Estrategias de precio');
-  p.innerHTML = `<div class="oe-h"><h3>Estrategias de precio</h3><button type="button" class="oe-x" title="Cerrar" onclick="oeCerrar_()">✕</button></div><div class="oe-b"><p class="oe-nota">Cargando reglas…</p></div><div class="oe-f"><span></span><button type="button" class="oe-pri" onclick="oeGuardar_()" disabled>Guardar reglas</button></div>`;
+  p.innerHTML = `<div class="oe-h"><h3>Estrategias de precio</h3><button type="button" class="oe-x" title="Cerrar" onclick="oeCerrar_()">✕</button></div><div class="oe-b"><p class="oe-nota">Cargando reglas…</p></div><div class="oe-f"><span></span></div>`;
   { const g = document.getElementById('user-greeting'), y = g ? Math.max(0, Math.round(g.getBoundingClientRect().bottom)) : 0; p.style.top = y + 'px'; } // v2682: debajo del encabezado fijo del sitio
   document.body.appendChild(p); document.getElementById('module-ocupacion').classList.add('oe-on'); document.querySelectorAll('.oe-btn').forEach(b => b.classList.add('on'));
-  if (!OE.loaded) { try { const r = await fetch(`${BACKEND}/ocup/estrategias`).then(r => r.json()); if (!r.ok) throw new Error(r.error || 'Error'); OE.reglas = Array.isArray(r.reglas) ? r.reglas : []; OE.loaded = true; OE.dirty = false; }
+  if (!OE.loaded) { try { const r = await fetch(`${BACKEND}/ocup/estrategias`).then(r => r.json()); if (!r.ok) throw new Error(r.error || 'Error'); OE.reglas = Array.isArray(r.reglas) ? r.reglas : []; OE.guard = new Map(OE.reglas.map(x => [x.id, JSON.stringify(x)])); OE.loaded = true; }
     catch (e) { p.querySelector('.oe-b').innerHTML = `<p class="oe-nota">No se pudieron leer las reglas: ${esc(e.message || String(e))}</p>`; return; } }
   oeRender_();
 };
-window.addEventListener('hashchange', () => { if (document.getElementById('oe-pan') && !/calendario|dashboard|ocupacion/.test(location.hash)) { OE.dirty = false; oeCerrar_(); } });
+window.addEventListener('hashchange', () => { if (document.getElementById('oe-pan') && !/calendario|dashboard|ocupacion/.test(location.hash)) oeCerrar_(true); });
 // Centra horizontalmente la columna del día en curso dentro del contenedor con scroll.
 function ocupCentrarHoy_(cont, smooth) {
   const cell = cont.querySelector('.ocup-head-cell.is-today'); if (!cell) return;
