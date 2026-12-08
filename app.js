@@ -27483,7 +27483,7 @@ function oeSim_() {
         else if (c.t === 'ocup_alta') { if (!(iso in memoO)) memoO[iso] = hs.length ? hs.filter(x => !libre(x, iso)).length * 100 / hs.length : 0; ok = memoO[iso] >= Number(c.pct); }
         else if (c.t === 'fechas') ok = !!c.desde && !!c.hasta && iso >= c.desde && iso <= c.hasta;
         if (!ok) continue;
-        const base = ocupTarBase_(h, T, k, iso) || T.p[k], v = Number(r.acc.v) || 0;
+        const base = ocupTarBase_(h, T, k, iso) || T.p[k], v = /pct/.test(r.acc.m) ? Math.min(OE_PCT_MAX, Number(r.acc.v) || 0) : Number(r.acc.v) || 0;
         let nuevo = r.acc.m === 'fijo' ? v : r.acc.m === 'menos_pct' ? base * (1 - v / 100) : r.acc.m === 'menos_monto' ? base - v : r.acc.m === 'mas_pct' ? base * (1 + v / 100) : base + v;
         if (Number(r.piso) > 0) nuevo = Math.max(nuevo, Number(r.piso)); if (Number(r.tope) > 0) nuevo = Math.min(nuevo, Number(r.tope));
         nuevo = Math.round(nuevo); if (!(nuevo >= 1)) continue;
@@ -27518,7 +27518,7 @@ function oeEditor_(r) {
   <div data-oe="cond">${oeCondCampos_(r)}</div>
   <p class="oe-hint">Solo se consideran noches libres (sin reserva).</p>
   <label class="oe-l">Noches de la semana</label><div class="oe-cs">${OE_DIAS.map(d => `<button type="button" class="oe-c ${r.dias.includes(d[0]) ? 'on' : ''}" onclick="oeDia_('${id}',${d[0]},this)">${d[2]}</button>`).join('')}</div>
-  <label class="oe-l">Ajuste de precio</label><div class="oe-fl"><select class="oe-in" onchange="oeSet_('${id}','acc.m',this.value,1);this.parentNode.querySelector('[data-u]').textContent=/pct/.test(this.value)?'%':'$'">${Object.keys(OE_ACC).map(k => `<option value="${k}" ${r.acc.m === k ? 'selected' : ''}>${OE_ACC[k]}</option>`).join('')}</select><input type="number" class="oe-in s" min="0" value="${Number(r.acc.v) || 0}" oninput="oeSet_('${id}','acc.v',this.value)"><span data-u>${pct ? '%' : '$'}</span></div>
+  <label class="oe-l">Ajuste de precio</label><div class="oe-fl"><select class="oe-in" onchange="oeAccM_('${id}',this)">${Object.keys(OE_ACC).map(k => `<option value="${k}" ${r.acc.m === k ? 'selected' : ''}>${OE_ACC[k]}</option>`).join('')}</select><input type="number" class="oe-in s" data-oe-v min="0" ${pct ? 'max="25"' : ''} value=${Number(r.acc.v) || 0} oninput="oeAccV_('${id}',this)"><span data-u>${pct ? '% (máx. 25)' : '$'}</span></div>
   <p class="oe-hint">El precio base es el que tiene normalmente ese día de la semana (el que se ve en negro en el calendario).</p>
   <div class="oe-fl" style="margin-top:10px"><span>Nunca menos de $</span><input type="number" class="oe-in s" min="0" placeholder="—" value="${Number(r.piso) || ''}" oninput="oeSet_('${id}','piso',this.value)"><span>ni más de $</span><input type="number" class="oe-in s" min="0" placeholder="—" value="${Number(r.tope) || ''}" oninput="oeSet_('${id}','tope',this.value)"></div>
   <label class="oe-l">¿Hasta cuántos días adelante?</label><div class="oe-fl"><span>Noches de los próximos</span><input type="number" class="oe-in s" min="1" max="180" value="${Number(r.horiz) || 14}" oninput="oeSet_('${id}','horiz',this.value)"><span>días</span></div>
@@ -27553,6 +27553,12 @@ function oeRefresca_() {
 }
 function oeR_(id) { return OE.reglas.find(r => r.id === id); }
 window.oeSet_ = function (id, campo, v, txt) { const r = oeR_(id); if (!r) return; const p = campo.split('.'), o = p.length === 2 ? r[p[0]] : r; o[p[p.length - 1]] = txt ? String(v) : (v === '' ? '' : Number(v)); OE.dirty = true; clearTimeout(OE._t); OE._t = setTimeout(oeRefresca_, 250); };
+// v2683: al cambiar el tipo de ajuste entre monto y porcentaje, el valor se reinicia a uno propio de ese tipo; los porcentajes no pasan de 25.
+const OE_PCT_MAX = 25;
+window.oeAccM_ = function (id, sel) { const r = oeR_(id); if (!r) return; const antes = r.acc.m, m = sel.value, eraPct = /pct/.test(antes), esPct = /pct/.test(m);
+  if (eraPct !== esPct || (m === 'fijo') !== (antes === 'fijo')) r.acc.v = esPct ? 10 : m === 'fijo' ? 580 : 50;
+  r.acc.m = m; OE.dirty = true; const box = sel.parentNode, inp = box.querySelector('[data-oe-v]'); inp.value = r.acc.v; if (esPct) inp.max = OE_PCT_MAX; else inp.removeAttribute('max'); box.querySelector('[data-u]').textContent = esPct ? '% (máx. ' + OE_PCT_MAX + ')' : '$'; oeRefresca_(); };
+window.oeAccV_ = function (id, inp) { const r = oeR_(id); if (!r) return; let v = inp.value === '' ? '' : Number(inp.value); if (/pct/.test(r.acc.m) && v > OE_PCT_MAX) { v = OE_PCT_MAX; inp.value = v; } r.acc.v = v; OE.dirty = true; clearTimeout(OE._t); OE._t = setTimeout(oeRefresca_, 250); };
 window.oeCond_ = function (id, t) { const r = oeR_(id); if (!r) return; r.cond = Object.assign({ pct: 50, n: t === 'hueco' ? 1 : t === 'anticipada' ? 60 : t === 'ultimo' ? 1 : 4, alc: 'aloj', desde: '', hasta: '' }, r.cond, { t }); OE.dirty = true; const el = document.querySelector(`#oe-pan [data-oe-r="${id}"] [data-oe="cond"]`); if (el) el.innerHTML = oeCondCampos_(r); oeRefresca_(); };
 window.oeAlc_ = function (id, v, b) { const r = oeR_(id); if (!r) return; r.cond.alc = v; OE.dirty = true; b.parentNode.querySelectorAll('.oe-c').forEach(x => x.classList.toggle('on', x === b)); oeRefresca_(); };
 window.oeDia_ = function (id, d, b) { const r = oeR_(id); if (!r) return; const i = r.dias.indexOf(d); if (i >= 0) r.dias.splice(i, 1); else r.dias.push(d); b.classList.toggle('on', i < 0); OE.dirty = true; oeRefresca_(); };
