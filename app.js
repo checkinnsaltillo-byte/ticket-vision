@@ -38096,6 +38096,20 @@ function _asistCalMarkDirty_() {
   } catch(_){}
 }
 
+// v2689 · Vista «Cumplimiento de horario»: mismo calendario, color según la hora de entrada.
+// Parámetros (hora de entrada y minutos de retraso) guardados en este navegador.
+function asistCumplCfg_() {
+  if (!ASIST_STATE.cumpl) { let c = {}; try { c = JSON.parse(localStorage.getItem('asist-cumpl') || '{}') || {}; } catch (_) {} ASIST_STATE.cumpl = { h: /^\d{1,2}:\d{2}$/.test(c.h || '') ? c.h : '08:30', m: Number.isFinite(+c.m) && +c.m >= 0 ? Math.round(+c.m) : 10 }; }
+  return ASIST_STATE.cumpl;
+}
+window.asistCalVista_ = function (v) { ASIST_STATE.calVista = v === 'cumpl' ? 'cumpl' : 'asist'; ASIST_STATE._focusMode = 'preserve'; asistRenderCalendar(); };
+window.asistCumplSet_ = function (k, v) {
+  const C = asistCumplCfg_();
+  if (k === 'h') { if (/^\d{1,2}:\d{2}/.test(v || '')) C.h = String(v).slice(0, 5); }
+  else { const n = Math.round(+v); C.m = Number.isFinite(n) && n >= 0 ? Math.min(n, 240) : C.m; }
+  try { localStorage.setItem('asist-cumpl', JSON.stringify(C)); } catch (_) {}
+  ASIST_STATE._focusMode = 'preserve'; asistRenderCalendar();
+};
 function asistRenderCalendar() {
   const cont = document.getElementById('asist-cal-wrap');
   if (!cont) return;
@@ -38149,6 +38163,7 @@ function asistRenderCalendar() {
 
   // Toolbar renderiza en un contenedor SEPARADO (arriba del calendario, no
   // dentro de la tabla) para no chocar con el header sticky de la grid.
+  const _cv = ASIST_STATE.calVista === 'cumpl' ? 'cumpl' : 'asist', _cc = asistCumplCfg_(), _ccMin = asistParseTimeToMinutes(_cc.h);
   const toolbar = document.getElementById('asist-cal-toolbar');
   if (toolbar) {
     toolbar.classList.remove('hidden');
@@ -38169,6 +38184,11 @@ function asistRenderCalendar() {
         <button type="button" onclick="asistCalHoy()"
                 style="all:unset;cursor:pointer;padding:7px 14px;background:linear-gradient(135deg,#0ea5e9,#0369a1);color:#fff;border-radius:8px;font-weight:900;box-shadow:0 3px 8px rgba(14,165,233,.35)">📅 Ir a hoy</button>
         ${_asistCalEditToolbarButtons_()}
+        <div role="group" aria-label="Vista del calendario" style="display:inline-flex;border:1.5px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff">
+          ${[['asist', 'Asistencia'], ['cumpl', 'Cumplimiento de horario']].map(([k, t]) => `<button type="button" onclick="asistCalVista_('${k}')" aria-pressed="${_cv === k}" style="all:unset;cursor:pointer;padding:6px 12px;font-size:12px;font-weight:800;${_cv === k ? 'background:#0f172a;color:#fff' : 'color:#334155'}">${t}</button>`).join('')}
+        </div>
+        ${_cv === 'cumpl' ? `<label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#475569;font-weight:700"><span style="text-transform:uppercase;letter-spacing:.06em">Hora de entrada:</span><input type="time" value="${_cc.h}" onchange="asistCumplSet_('h',this.value)" style="padding:5px 8px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;color:#0f172a;background:#fff"></label>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#475569;font-weight:700"><span style="text-transform:uppercase;letter-spacing:.06em">Retraso desde:</span><input type="number" min="0" max="240" step="1" value="${_cc.m}" onchange="asistCumplSet_('m',this.value)" style="width:58px;padding:5px 8px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;color:#0f172a;background:#fff"><span>min</span></label>` : ''}
         <label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#475569;font-weight:700">
           <span style="text-transform:uppercase;letter-spacing:.06em">Semana:</span>
           <select onchange="asistCalGoToWeek(this.value)"
@@ -38176,7 +38196,12 @@ function asistRenderCalendar() {
             ${weekOpts.map(o => `<option value="${esc(o.value)}"${o.value===selWeekValue?' selected':''}>${esc(o.label)}</option>`).join('')}
           </select>
         </label>
-        <div style="margin-left:auto;font-size:11px;color:#475569;display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap">
+        ${_cv === 'cumpl' ? `<div style="margin-left:auto;font-size:11px;color:#475569;display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:11px;height:11px;border-radius:3px;background:#86efac;border:1px solid #16a34a"></span> a tiempo</span>
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:11px;height:11px;border-radius:3px;background:#fde047;border:1px solid #ca8a04"></span> retraso de ${_cc.m} min o más</span>
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:11px;height:11px;border-radius:3px;background:#fca5a5;border:1px solid #dc2626"></span> falta</span>
+        </div>` : ''}
+        <div style="margin-left:auto;font-size:11px;color:#475569;display:${_cv === 'cumpl' ? 'none' : 'inline-flex'};align-items:center;gap:10px;flex-wrap:wrap">
           <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 1px #fff,0 0 0 2px #16a34a"></span> asistencia</span>
           <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 1px #fff,0 0 0 2px #f59e0b"></span> vacaciones/asueto</span>
           <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:50%;background:#0ea5e9;box-shadow:0 0 0 1px #fff,0 0 0 2px #0ea5e9"></span> día feriado</span>
@@ -38246,11 +38271,19 @@ function asistRenderCalendar() {
       // en gris claro cuando no hay registro para dejar visualmente
       // marcado que ese día "sí trabaja".
       const isWorkDow = !!(_workDows && _workDows.has(dow));
-      const bgStyle = conceptos.size
+      let bgStyle = conceptos.size
         ? `background:${asistPanelBgFor_(conceptos)};`
         : (isWorkDow ? 'background:#e2e8f0;' : '');
-      const semStyle = conceptos.size ? asistPanelSemaforo_(conceptos) : '';
+      let semStyle = conceptos.size ? asistPanelSemaforo_(conceptos) : '';
       let inner = '';
+      // v2689 · Cumplimiento de horario: verde a tiempo · amarillo con retraso · rojo falta
+      let _cumpl = null;
+      if (_cv === 'cumpl' && recs.length) {
+        const di = asistDeriveDayInfo(recs, d, today), eM = asistParseTimeToMinutes(di.entrada);
+        if (di.estado === 'falta' || conceptos.has('Falta')) _cumpl = { bg: '#fca5a5', t: 'Falta', s: '' };
+        else if (eM != null && _ccMin != null) { const ret = eM - _ccMin; _cumpl = ret >= _cc.m ? { bg: '#fde047', t: di.entrada, s: `+${ret} min` } : { bg: '#86efac', t: di.entrada, s: ret > 0 ? `+${ret} min` : 'A tiempo' }; }
+        if (_cumpl) { bgStyle = `background:${_cumpl.bg};`; semStyle = ''; }
+      }
       const _com = recs.map(r => String(r.Comentarios || '').trim()).filter(Boolean).join(' · ');
       const _comChip = _com ? `<span title="${esc(_com)}" style="font-size:8px;font-weight:900;color:#1e40af;background:#dbeafe;border:1px solid #93c5fd;border-radius:6px;padding:0 4px;line-height:1.3;white-space:nowrap">💬</span>` : '';
       if (conceptos.size) {
@@ -38277,6 +38310,7 @@ function asistRenderCalendar() {
       } else if (_comChip) {
         inner = `<div style="display:flex;align-items:center;justify-content:center">${_comChip}</div>`;
       }
+      if (_cumpl) inner = `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:1px 2px;gap:1px"><span style="font-size:9px;font-weight:900;color:#0f172a;white-space:nowrap;font-variant-numeric:tabular-nums">${esc(_cumpl.t)}</span>${_cumpl.s ? `<span style="font-size:7.5px;font-weight:700;color:#334155;white-space:nowrap">${esc(_cumpl.s)}</span>` : ''}</div>`;
       const wrap = inner
         ? `<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%">${inner}</div>`
         : '';
