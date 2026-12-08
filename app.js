@@ -71384,6 +71384,8 @@ html body #module-aseo .ck2-bar .ck2-search input{width:100%!important;height:36
 #module-aseo #aseo-vw-l{font-weight:500;opacity:.75;white-space:nowrap}
 #module-aseo .ad-vwb{white-space:nowrap;flex:none}
 @media (min-width:860px){html body #module-aseo .ck2-bar #aseo-cal-btn{font-size:13px!important;font-weight:600!important;gap:7px!important;width:auto!important;padding:0 12px!important;white-space:nowrap!important}html body #module-aseo .ck2-bar .ck2-search{flex:1 1 110px!important;min-width:110px!important}}
+/* v2678 · fecha de la ventana lateral: la fecha completa y el aviso «Reprogramada» sin encimarse */
+.adx-db .mv-fecha{flex-wrap:wrap!important;row-gap:6px!important}.adx-db .mv-fecha input[type=date]{flex:0 0 auto!important;width:132px!important;min-width:132px!important}.adx-db .mv-fecha .mv-rp{white-space:nowrap}
 html body #module-aseo #aseo-prog-btn{background:#0f766e!important;border-color:#0f766e!important;color:#fff!important;font-weight:600!important;box-shadow:0 1px 2px rgba(15,118,110,.25),0 6px 14px -8px rgba(15,118,110,.6)!important}
 html body #module-aseo #aseo-prog-btn:hover{background:#0d6b63!important}
 html body #module-aseo #aseo-prog-btn svg{stroke:#fff!important}
