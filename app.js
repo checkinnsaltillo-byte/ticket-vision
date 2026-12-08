@@ -38096,7 +38096,7 @@ function _asistCalMarkDirty_() {
   } catch(_){}
 }
 
-// v2689 · Vista «Cumplimiento de horario»: mismo calendario, color según la hora de entrada.
+// v2689 · Vista «Puntualidad»: mismo calendario, color según la hora de entrada.
 // Parámetros (hora de entrada y minutos de retraso) guardados en este navegador.
 function asistCumplCfg_() {
   if (!ASIST_STATE.cumpl) { let c = {}; try { c = JSON.parse(localStorage.getItem('asist-cumpl') || '{}') || {}; } catch (_) {} ASIST_STATE.cumpl = { h: /^\d{1,2}:\d{2}$/.test(c.h || '') ? c.h : '08:30', m: Number.isFinite(+c.m) && +c.m >= 0 ? Math.round(+c.m) : 10 }; }
@@ -38185,7 +38185,7 @@ function asistRenderCalendar() {
                 style="all:unset;cursor:pointer;padding:7px 14px;background:linear-gradient(135deg,#0ea5e9,#0369a1);color:#fff;border-radius:8px;font-weight:900;box-shadow:0 3px 8px rgba(14,165,233,.35)">📅 Ir a hoy</button>
         ${_asistCalEditToolbarButtons_()}
         <div role="group" aria-label="Vista del calendario" style="display:inline-flex;border:1.5px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff">
-          ${[['asist', 'Asistencia'], ['cumpl', 'Cumplimiento de horario']].map(([k, t]) => `<button type="button" onclick="asistCalVista_('${k}')" aria-pressed="${_cv === k}" style="all:unset;cursor:pointer;padding:6px 12px;font-size:12px;font-weight:800;${_cv === k ? 'background:#0f172a;color:#fff' : 'color:#334155'}">${t}</button>`).join('')}
+          ${[['asist', 'Asistencia'], ['cumpl', 'Puntualidad']].map(([k, t]) => `<button type="button" onclick="asistCalVista_('${k}')" aria-pressed="${_cv === k}" style="all:unset;cursor:pointer;padding:6px 12px;font-size:12px;font-weight:800;${_cv === k ? 'background:#0f172a;color:#fff' : 'color:#334155'}">${t}</button>`).join('')}
         </div>
         ${_cv === 'cumpl' ? `<label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#475569;font-weight:700"><span style="text-transform:uppercase;letter-spacing:.06em">Hora de entrada:</span><input type="time" value="${_cc.h}" onchange="asistCumplSet_('h',this.value)" style="padding:5px 8px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;color:#0f172a;background:#fff"></label>
         <label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#475569;font-weight:700"><span style="text-transform:uppercase;letter-spacing:.06em">Retraso desde:</span><input type="number" min="0" max="240" step="1" value="${_cc.m}" onchange="asistCumplSet_('m',this.value)" style="width:58px;padding:5px 8px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;color:#0f172a;background:#fff"><span>min</span></label>` : ''}
@@ -38276,7 +38276,7 @@ function asistRenderCalendar() {
         : (isWorkDow ? 'background:#e2e8f0;' : '');
       let semStyle = conceptos.size ? asistPanelSemaforo_(conceptos) : '';
       let inner = '';
-      // v2689 · Cumplimiento de horario: verde a tiempo · amarillo con retraso · rojo falta
+      // v2689 · Puntualidad: verde a tiempo · amarillo con retraso · rojo falta
       let _cumpl = null;
       if (_cv === 'cumpl' && recs.length) {
         const di = asistDeriveDayInfo(recs, d, today), eM = asistParseTimeToMinutes(di.entrada);
