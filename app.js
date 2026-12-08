@@ -70118,6 +70118,7 @@ window.adAbrir_ = function (k, dia, origen) {
   const I = adDrawerInfo_();
   if (I && ASEO.cal) { ASEO.sel = String((I.xs || I.xe || {}).b ? (I.xs || I.xe).b.Id : ''); aseoMarcarSel_(); }
   adPintar_(true);
+  if (!ASEO._dr) return; // la card ya no está en ese día: la ventana se cerró
   adSync_(String(k), I ? I.hid : k, ASEO._dr.dia, I ? String(I.asigId) : '', origen);
 };
 // Sincroniza cards ↔ calendario:
@@ -71550,7 +71551,7 @@ function aseoRenderSide_() {
     document.getElementById('module-aseo')?.classList.toggle('cl-prueba', !!clVerComo_());
     selBlock = ''; // la reserva elegida en el calendario se abre en la ventana lateral
     if (MP) { // personal no administrativo: solo sus asignaciones (KPIs incluidos), sin filtro de personal
-      ASEO.cal = false; ASEO.dia = null; if (!document.getElementById('ad-drawer')) ASEO._dr = null;
+      ASEO.cal = false; if (!document.getElementById('ad-drawer')) ASEO._dr = null; // v2688: el personal ya tiene navegador del día → no se reinicia a hoy
       const mias = gs.filter(g => clEsMio_(aseoPersDe_(g)));
       cuerpo = adTablero_(mias, mias, hoy, esHoy, '');
     } else {
