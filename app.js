@@ -38096,7 +38096,7 @@ function _asistCalMarkDirty_() {
   } catch(_){}
 }
 
-// ═══ v2692 · Reportes de asistencia y puntualidad (panel lateral + PDF + envío por el bot) ═══
+// ═══ v2692/v2693 · Reportes de asistencia y puntualidad (panel lateral + PDF + envío por el bot) ═══
 const ARPT = { sel: new Set(), modo: 'mes', mes: '', sems: new Set(), dest: new Set(), otro: '', verDest: false, busy: false };
 const arptIso_ = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const arptChk_ = on => `<span class="arpt-chk" style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;border:1.5px solid ${on ? '#0369a1' : '#cbd5e1'};background:${on ? '#0369a1' : '#fff'};color:#fff;font-size:12px;font-weight:900;flex-shrink:0;line-height:1">${on ? '✓' : ''}</span>`;
@@ -38147,7 +38147,7 @@ function arptPintar_() {
       <span style="${lab}">Periodo</span>
       <div role="group" style="display:inline-flex;border:1.5px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff;margin-bottom:10px">${seg('mes', 'Por mes')}${seg('sem', 'Por semanas')}</div>
       ${ARPT.modo === 'mes'
-        ? `<select onchange="ARPT.mes=this.value" style="display:block;width:100%;padding:9px 11px;border:1.5px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;color:#0f172a;font-weight:700;margin-bottom:18px">${arptMeses_().map(o => `<option value="${o.v}"${o.v === ARPT.mes ? ' selected' : ''}>${o.t}</option>`).join('')}</select>`
+        ? `<select onchange="ARPT.mes=this.value" style="display:block;width:100%;padding:9px 11px;border:1.5px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;color:#0f172a;font-weight:700;margin-bottom:18px">${arptMeses_().map((o, i) => `<option value="${o.v}"${o.v === ARPT.mes ? ' selected' : ''}>${o.t}${i ? '' : ' (mes en curso)'}</option>`).join('')}</select>`
         : `<div style="max-height:230px;overflow-y:auto;margin-bottom:18px">${arptSemanas_().map(o => `<div data-arpt-p="${esc(o.value)}" onclick="arptTog_(this,'sems')" style="${fila}">${arptChk_(ARPT.sems.has(o.value))}<span>${esc(o.label)}</span></div>`).join('')}</div>`}
       <div style="font-size:12px;color:#64748b;line-height:1.45;margin-bottom:16px">El reporte incluye el resumen de asistencias, faltas y puntualidad de cada persona, con el detalle por día. La puntualidad se mide contra la hora de entrada de su ficha (retraso desde ${asistCumplCfg_().m} min).</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -38179,20 +38179,21 @@ window.arptTodos_ = function () {
 window.arptModo_ = function (k) { ARPT.modo = k === 'sem' ? 'sem' : 'mes'; arptPintar_(); };
 window.arptVerDest_ = function () { ARPT.verDest = true; const d = document.getElementById('arpt-dest'); if (d) { d.style.display = ''; d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } };
 function arptMsg_(t, c) { const m = document.getElementById('arpt-msg'); if (m) { m.style.color = c || '#475569'; m.textContent = t || ''; } }
-// Periodo elegido → lista de días y etiqueta.
+// Periodo elegido → lista de días, etiqueta y rango completo.
 function arptPeriodo_() {
-  const dias = [];
+  const dias = [], hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const mes = d => NOM_MONTHS_FULL[d.getMonth()].toLowerCase(), f = d => `${d.getDate()} de ${mes(d)} de ${d.getFullYear()}`;
+  const curso = (a, b) => hoy < a ? ' (aún no inicia)' : hoy < b ? ` (en curso: datos al ${hoy.getDate()} de ${mes(hoy)})` : '';
   if (ARPT.modo === 'mes') {
     const [y, m] = ARPT.mes.split('-').map(Number), fin = new Date(y, m, 0).getDate();
     for (let i = 1; i <= fin; i++) dias.push(new Date(y, m - 1, i));
-    return { dias, etiqueta: `${NOM_MONTHS_FULL[m - 1]} ${y}`, arch: `${NOM_MONTHS_FULL[m - 1].toLowerCase()}-${y}` };
+    return { dias, etiqueta: `${NOM_MONTHS_FULL[m - 1]} ${y}`, rango: `Mes completo: 1 al ${fin} de ${mes(dias[0])} de ${y}${curso(dias[0], dias[fin - 1])}`, arch: `${mes(dias[0])}-${y}` };
   }
   const ws = [...ARPT.sems].map(v => String(v).replace(/^S:/, '').split('_')[0]).filter(Boolean).sort();
   ws.forEach(iso => { const [y, m, d] = iso.split('-').map(Number); for (let i = 0; i < 7; i++) dias.push(new Date(y, m - 1, d + i)); });
-  if (!dias.length) return { dias, etiqueta: '', arch: '' };
-  const f = d => `${d.getDate()} ${NOM_MONTHS_FULL[d.getMonth()].slice(0, 3).toLowerCase()} ${d.getFullYear()}`;
-  const a = dias[0], b = dias[dias.length - 1];
-  return { dias, etiqueta: `${ws.length === 1 ? 'Semana' : ws.length + ' semanas'}: ${f(a)} al ${f(b)}`, arch: `${arptIso_(a)}_a_${arptIso_(b)}` };
+  if (!dias.length) return { dias, etiqueta: '', rango: '', arch: '' };
+  const a = dias[0], b = dias[dias.length - 1], c = d => `${d.getDate()} ${mes(d).slice(0, 3)} ${d.getFullYear()}`;
+  return { dias, corto: ws.length === 1 ? '1 semana' : ws.length + ' semanas', etiqueta: ws.length === 1 ? `Semana del ${c(a)} al ${c(b)}` : `${ws.length} semanas: ${c(a)} al ${c(b)}`, rango: `${ws.length === 1 ? 'Semana' : ws.length + ' semanas'} de lunes a domingo: ${f(a)} al ${f(b)}${curso(a, b)}`, arch: `${arptIso_(a)}_a_${arptIso_(b)}` };
 }
 // Resumen de asistencia y puntualidad por persona en el periodo.
 function arptCalcular_() {
@@ -38206,30 +38207,39 @@ function arptCalcular_() {
   const ficha = new Map();
   (INC_STATE?.personalRows || []).forEach(pr => { const n = _rhPersonalFullName_(pr); if (n) ficha.set(n, pr); });
   const DOW = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], hm = x => `${Math.floor(x / 60)}h${String(x % 60).padStart(2, '0')}`;
+  const TRAB = ['Asistencia', 'Regular', 'Vac laboradas', 'Día feriado', 'Domingo', 'Sin beneficios'];
   const out = pers.map(p => {
     const pr = ficha.get(p.nombre) || {}, heTxt = String(pr.Hora_entrada || '').trim().slice(0, 5), heMin = heTxt ? asistParseTimeToMinutes(heTxt) : null;
     const ref = heMin != null ? heMin : gen, refTxt = heMin != null ? heTxt : cfg.h + ' (general)';
     const lab = asistPanelParseDiasTrabajo_(pr.Dias_trabajo || '');
-    const R = { nombre: p.nombre, puesto: p.puesto || '', refTxt, lab: 0, asist: 0, faltas: 0, vac: 0, fer: 0, inc: 0, sinReg: 0, aTiempo: 0, retr: 0, minRet: 0, minTrab: 0, sumEnt: 0, dias: [] };
+    // lab = días laborados · fer = feriado (descanso) · ferLab = feriado laborado · conHora = laborados con hora de entrada
+    const R = { nombre: p.nombre, puesto: p.puesto || '', refTxt, lab: 0, faltas: 0, vac: 0, fer: 0, ferLab: 0, sinReg: 0, conHora: 0, aTiempo: 0, retr: 0, minRet: 0, minTrab: 0, sumEnt: 0, dias: [] };
     P.dias.forEach(d => {
-      const recs = idx.get(p.nombre + '|' + arptIso_(d)) || [], esLab = !!(lab && lab.has && lab.has(d.getDay())), pasado = d <= hoy;
-      if (esLab && pasado) R.lab++;
-      if (!recs.length) { if (esLab && pasado) { R.sinReg++; R.dias.push({ d, dow: DOW[d.getDay()], c: 'Sin registro', e: '', s: '', h: '', p: '', k: 'sr' }); } return; }
+      if (d > hoy) return;
+      const recs = idx.get(p.nombre + '|' + arptIso_(d)) || [], esLab = !!(lab && lab.has && lab.has(d.getDay()));
+      const fila = { d, dow: DOW[d.getDay()], c: '', e: '', s: '', h: '', p: '', k: '' };
+      if (!recs.length) { if (esLab) { R.sinReg++; fila.c = 'Sin registro'; fila.k = 'sr'; } else { fila.c = 'Descanso'; fila.k = 'd'; } R.dias.push(fila); return; }
       const con = asistDeriveConceptos_(recs), di = asistDeriveDayInfo(recs, d, hoy), eM = asistParseTimeToMinutes(di.entrada);
-      const fila = { d, dow: DOW[d.getDay()], c: [...con].map(x => x === 'Asistencia' ? 'Regular' : x).join(', ') || '—', e: di.entrada || '', s: di.salida || '', h: di.horasStr || '', p: '', k: '' };
+      const cs = recs.map(r => String(r.Concepto || '').trim().toLowerCase()), ts = recs.map(r => String(r.Tipo || '').trim().toLowerCase());
+      const ferDesc = ts.includes('asueto') || cs.some(c => c === 'asueto' || c === 'feriado'), ferLab = cs.some(c => c === 'día feriado' || c === 'dia feriado') || (ferDesc && eM != null);
+      fila.c = [...con].map(x => x === 'Asistencia' ? 'Regular' : x).join(', ') || '—'; fila.e = di.entrada || ''; fila.s = di.salida || ''; fila.h = di.horasStr || '';
       if (di.estado === 'falta' || con.has('Falta')) { R.faltas++; fila.c = 'Falta'; fila.e = fila.s = fila.h = ''; fila.p = 'Falta'; fila.k = 'f'; }
-      else if (eM != null) {
-        R.asist++; R.sumEnt += eM;
-        const sM = asistParseTimeToMinutes(di.salida); if (sM != null && sM > eM) R.minTrab += sM - eM;
-        if (ref != null) { const ret = eM - ref; if (ret >= cfg.m) { R.retr++; R.minRet += ret; fila.p = `Retraso +${ret} min`; fila.k = 'r'; } else { R.aTiempo++; fila.p = ret > 0 ? `A tiempo (+${ret} min)` : 'A tiempo'; fila.k = 'a'; } }
+      else if (con.has('Incapacidad')) { fila.c = 'Incapacidad'; fila.k = 'o'; }
+      else if ((con.has('Vacaciones') || ts.includes('vacaciones')) && !cs.includes('vac laboradas')) { R.vac++; fila.c = 'Vacaciones'; fila.k = 'o'; }
+      else if (ferDesc && !ferLab) { R.fer++; fila.c = 'Feriado'; fila.k = 'o'; }
+      else if (eM != null || TRAB.some(k => con.has(k))) {
+        R.lab++; if (ferLab) { R.ferLab++; fila.c = 'Feriado laborado'; }
+        const sM = asistParseTimeToMinutes(di.salida);
+        if (eM != null) {
+          R.conHora++; R.sumEnt += eM; if (sM != null && sM > eM) R.minTrab += sM - eM;
+          if (ref != null) { const ret = eM - ref; if (ret >= cfg.m) { R.retr++; R.minRet += ret; fila.p = `Retraso +${ret} min`; fila.k = 'r'; } else { R.aTiempo++; fila.p = ret > 0 ? `A tiempo (+${ret} min)` : 'A tiempo'; fila.k = 'a'; } }
+        } else { fila.p = 'Sin hora de entrada'; fila.k = 'sh'; }
       }
-      else if (con.has('Incapacidad')) { R.inc++; fila.k = 'o'; }
-      else if (di.estado === 'vacaciones') { R.vac++; fila.k = 'o'; }
-      else if (di.estado === 'asueto' || di.estado === 'dia_feriado') { R.fer++; fila.k = 'o'; }
       R.dias.push(fila);
     });
-    R.pct = R.asist ? Math.round(R.aTiempo * 100 / R.asist) : null;
-    R.entProm = R.asist ? (m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)(Math.round(R.sumEnt / R.asist)) : '—';
+    R.pctAsis = (R.lab + R.faltas) ? Math.round(R.lab * 100 / (R.lab + R.faltas)) : null;
+    R.pct = R.conHora ? Math.round(R.aTiempo * 100 / R.conHora) : null;
+    R.entProm = R.conHora ? (m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)(Math.round(R.sumEnt / R.conHora)) : '—';
     R.horas = R.minTrab ? hm(R.minTrab) : '—';
     return R;
   });
@@ -38243,21 +38253,57 @@ async function arptLibPdf_() {
   if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('No se pudo cargar el generador de PDF.');
   return window.jspdf.jsPDF;
 }
+// Logo del encabezado del sistema (pin), como imagen incrustable. Si no carga, el PDF sale sin logo.
+async function arptLogo_() {
+  if (ARPT.logo !== undefined) return ARPT.logo;
+  try { const b = await (await fetch('gb-pin.png')).blob(); ARPT.logo = await new Promise((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = ko; fr.readAsDataURL(b); }); }
+  catch (_) { ARPT.logo = null; }
+  return ARPT.logo;
+}
+// Colores de los recuadros: [fondo, borde, principal, texto oscuro]
+const ARPT_COL = {
+  verde: [[220, 252, 231], [134, 239, 172], [22, 163, 74], [20, 83, 45]], rojo: [[254, 226, 226], [252, 165, 165], [220, 38, 38], [127, 29, 29]],
+  ambar: [[254, 243, 199], [252, 211, 77], [217, 119, 6], [120, 53, 15]], azul: [[219, 234, 254], [147, 197, 253], [37, 99, 235], [30, 58, 138]],
+  morado: [[237, 233, 254], [196, 181, 253], [124, 58, 237], [76, 29, 149]], teal: [[204, 251, 241], [94, 234, 212], [13, 148, 136], [19, 78, 74]],
+  amarillo: [[254, 249, 195], [253, 224, 71], [202, 138, 4], [113, 63, 18]], indigo: [[224, 231, 255], [165, 180, 252], [79, 70, 229], [49, 46, 129]],
+};
+// Íconos dibujados con trazos (blancos, dentro del círculo de color). cx, cy = centro.
+function arptIcono_(pdf, k, cx, cy, col) {
+  pdf.setDrawColor(255, 255, 255); pdf.setFillColor(255, 255, 255); pdf.setLineWidth(1.7); pdf.setLineCap('round'); pdf.setLineJoin('round');
+  const L = (a, b, c, d) => pdf.line(cx + a, cy + b, cx + c, cy + d);
+  const reloj = () => { pdf.setLineWidth(1.6); pdf.circle(cx, cy, 7.5, 'S'); L(0, -4.2, 0, 0); L(0, 0, 3.4, 2); };
+  const cal = () => { pdf.setLineWidth(1.5); pdf.roundedRect(cx - 7.5, cy - 6, 15, 13.5, 2, 2, 'S'); L(-7.5, -2, 7.5, -2); L(-3.5, -8.5, -3.5, -5); L(3.5, -8.5, 3.5, -5); };
+  if (k === 'check') { pdf.setLineWidth(2.3); L(-6, 0.5, -2, 4.8); L(-2, 4.8, 6.5, -4.5); }
+  else if (k === 'falta') { // persona tachada
+    pdf.circle(cx, cy - 4.2, 2.9, 'F'); pdf.setLineWidth(1.6); pdf.lines([[0, -3.2], [1.2, -3.6, 3.2, -4.4, 5.6, -4.4], [2.4, 0, 4.4, 0.8, 5.6, 4.4], [0, 3.2]], cx - 5.6, cy + 7.4, [1, 1], 'F', true);
+    pdf.setDrawColor(col[0], col[1], col[2]); pdf.setLineWidth(3.6); L(-8, 8, 8, -8); pdf.setDrawColor(255, 255, 255); pdf.setLineWidth(1.6); L(-8, 8, 8, -8);
+  }
+  else if (k === 'sol') { pdf.circle(cx, cy, 3.6, 'F'); pdf.setLineWidth(1.5); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; L(Math.cos(a) * 6, Math.sin(a) * 6, Math.cos(a) * 8.6, Math.sin(a) * 8.6); } }
+  else if (k === 'cal') { cal(); pdf.circle(cx - 3.2, cy + 2.6, 1.1, 'F'); pdf.circle(cx + 0.4, cy + 2.6, 1.1, 'F'); pdf.circle(cx + 4, cy + 2.6, 1.1, 'F'); }
+  else if (k === 'calcheck') { cal(); pdf.setLineWidth(1.7); L(-3.4, 2.6, -1, 5); L(-1, 5, 3.8, 0.4); }
+  else if (k === 'reloj') reloj();
+  else if (k === 'retraso') { reloj(); pdf.setFillColor(255, 255, 255); pdf.circle(cx + 7.4, cy - 7, 4.4, 'F'); pdf.setDrawColor(col[0], col[1], col[2]); pdf.setLineWidth(1.5); L(7.4, -9.4, 7.4, -6.8); pdf.setFillColor(col[0], col[1], col[2]); pdf.circle(cx + 7.4, cy - 4.4, 0.85, 'F'); }
+  pdf.setLineCap('butt'); pdf.setLineJoin('miter');
+}
 // Arma el PDF (carta vertical). Devuelve { pdf, nombre }.
 async function arptPdf_(D) {
-  const jsPDF = await arptLibPdf_(), pdf = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'p', compress: true });
+  const jsPDF = await arptLibPdf_(), logo = await arptLogo_(), pdf = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'p', compress: true });
   const W = 612, H = 792, M = 40, CW = W - 2 * M; let y = 0, pag = 0;
   const hoyTxt = (d => `${d.getDate()} de ${NOM_MONTHS_FULL[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`)(new Date());
-  const txt = (t, x, yy, o = {}) => { pdf.setFont('helvetica', o.b ? 'bold' : 'normal'); pdf.setFontSize(o.s || 9); const c = o.c || [15, 23, 42]; pdf.setTextColor(c[0], c[1], c[2]); pdf.text(String(t), x, yy, { align: o.a || 'left' }); };
+  const txt = (t, x, yy, o = {}) => { pdf.setFont('helvetica', o.b ? 'bold' : 'normal'); pdf.setFontSize(o.s || 9); const c = o.c || [15, 23, 42]; pdf.setTextColor(c[0], c[1], c[2]); pdf.text(String(t), x, yy, { align: o.a || 'left', charSpace: o.cs || 0 }); };
   const pie = () => { txt(`Check Inn · Reporte de asistencia y puntualidad · ${D.P.etiqueta}`, M, H - 24, { s: 7.5, c: [100, 116, 139] }); txt(`Página ${pag}`, W - M, H - 24, { s: 7.5, c: [100, 116, 139], a: 'right' }); };
-  const nueva = () => { if (pag) { pie(); pdf.addPage(); } pag++; y = M; };
+  const nueva = () => { if (pag) { pie(); pdf.addPage(); pdf.setFillColor(254, 197, 3); pdf.rect(0, 0, W, 8, 'F'); } pag++; y = M; };
+  // Encabezado igual al del sistema: barra amarilla, pin, «CHECK INN · SALTILLO» y título oscuro.
   const cabe = () => {
-    pdf.setFillColor(15, 23, 42); pdf.rect(0, 0, W, 74, 'F');
-    txt('Reporte de asistencia y puntualidad', M, 32, { s: 16, b: 1, c: [255, 255, 255] });
-    txt(`Periodo: ${D.P.etiqueta}`, M, 50, { s: 10, c: [226, 232, 240] });
-    txt(`Generado el ${hoyTxt} · Retraso a partir de ${D.cfg.m} min después de la hora de entrada`, M, 64, { s: 8, c: [148, 163, 184] });
-    txt('Check Inn', W - M, 32, { s: 12, b: 1, c: [255, 255, 255], a: 'right' });
-    y = 98;
+    pdf.setFillColor(254, 197, 3); pdf.rect(0, 0, W, 84, 'F');
+    let x = M; if (logo) { try { pdf.addImage(logo, 'PNG', M, 15, 34.8, 54); x = M + 46; } catch (_) {} }
+    txt('CHECK INN · SALTILLO', x, 30, { s: 7.5, b: 1, c: [74, 74, 74], cs: 1.3 });
+    txt('Reporte de asistencia y puntualidad', x, 49, { s: 17, b: 1, c: [17, 17, 17] });
+    txt(`Generado el ${hoyTxt}`, x, 64, { s: 8.5, c: [60, 50, 10] });
+    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9.5); const corto = D.P.corto || D.P.etiqueta, pw = pdf.getTextWidth(corto) + 24;
+    pdf.setFillColor(255, 255, 255); pdf.roundedRect(W - M - pw, 31, pw, 24, 7, 7, 'F'); txt(corto, W - M - pw / 2, 46.5, { s: 9.5, b: 1, c: [17, 17, 17], a: 'center' });
+    y = 104;
+    txt(D.P.rango, M, y, { s: 9, b: 1, c: [51, 65, 85] }); y += 12; txt(`Se cuenta como retraso llegar ${D.cfg.m} min o más después de la hora de entrada.`, M, y, { s: 8, c: [100, 116, 139] }); y += 22;
   };
   const tabla = (cols, filas, color) => { // cols: [{t, w, a}] · filas: arreglos de texto
     const h = 16, cab = () => { pdf.setFillColor(241, 245, 249); pdf.rect(M, y, CW, h, 'F'); let x = M; cols.forEach(c => { txt(c.t, c.a === 'right' ? x + c.w - 5 : x + 5, y + 11, { s: 7.5, b: 1, c: [71, 85, 105], a: c.a }); x += c.w; }); y += h; };
@@ -38269,31 +38315,56 @@ async function arptPdf_(D) {
         if (col && col.j === j && col.bg) { pdf.setFillColor(col.bg[0], col.bg[1], col.bg[2]); pdf.rect(x, y, c.w, h, 'F'); }
         let t = String(f[j] == null ? '' : f[j]); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5);
         while (t.length > 3 && pdf.getTextWidth(t) > c.w - 10) t = t.slice(0, -2).trimEnd() + '…';
-        txt(t, c.a === 'right' ? x + c.w - 5 : x + 5, y + 11, { s: 8.5, a: c.a, b: j === 0 && f._b }); x += c.w;
+        txt(t, c.a === 'right' ? x + c.w - 5 : x + 5, y + 11, { s: 8.5, a: c.a, c: f._g ? [148, 163, 184] : null }); x += c.w;
       });
       pdf.setDrawColor(226, 232, 240); pdf.setLineWidth(.5); pdf.line(M, y + h, M + CW, y + h); y += h;
     });
   };
+  // Recuadro de indicador: fondo de color, círculo con ícono, número grande, etiqueta y detalle.
+  const GAP = 10, KW = (CW - 2 * GAP) / 3, KH = 58;
+  const caja = (i, k) => {
+    const x = M + (i % 3) * (KW + GAP), yy = y + Math.floor(i / 3) * (KH + GAP), C = ARPT_COL[k.col];
+    pdf.setFillColor(C[0][0], C[0][1], C[0][2]); pdf.setDrawColor(C[1][0], C[1][1], C[1][2]); pdf.setLineWidth(.8); pdf.roundedRect(x, yy, KW, KH, 8, 8, 'FD');
+    pdf.setFillColor(C[2][0], C[2][1], C[2][2]); pdf.circle(x + 26, yy + KH / 2, 15, 'F'); arptIcono_(pdf, k.ico, x + 26, yy + KH / 2, C[2]);
+    txt(k.v, x + 50, yy + (k.det ? 24 : 28), { s: 19, b: 1, c: C[3] });
+    txt(k.t, x + 50, yy + (k.det ? 37 : 42), { s: 8.5, b: 1, c: [51, 65, 85] });
+    if (k.det) txt(k.det, x + 50, yy + 49, { s: 8, b: 1, c: C[2] });
+  };
+  const seccion = (t, col, ks) => {
+    const C = ARPT_COL[col]; pdf.setFillColor(C[2][0], C[2][1], C[2][2]); pdf.roundedRect(M, y - 8, 4, 11, 2, 2, 'F');
+    txt(t.toUpperCase(), M + 10, y + 1, { s: 9, b: 1, c: [51, 65, 85], cs: .9 }); y += 12;
+    ks.forEach((k, i) => caja(i, k)); y += Math.ceil(ks.length / 3) * (KH + GAP) + 8;
+  };
+  const pc = v => v == null ? '' : v + '%';
   nueva(); cabe();
   if (D.pers.length > 1) {
     txt('Resumen general', M, y, { s: 12, b: 1 }); y += 12;
-    tabla([{ t: 'Persona', w: 168 }, { t: 'Días lab.', w: 44, a: 'right' }, { t: 'Asist.', w: 40, a: 'right' }, { t: 'Faltas', w: 40, a: 'right' }, { t: 'Vac./fer.', w: 44, a: 'right' }, { t: 'Sin reg.', w: 42, a: 'right' }, { t: 'A tiempo', w: 46, a: 'right' }, { t: 'Retrasos', w: 46, a: 'right' }, { t: 'Puntualidad', w: 62, a: 'right' }],
-      D.pers.map(R => [R.nombre, R.lab, R.asist, R.faltas, R.vac + R.fer + R.inc, R.sinReg, R.aTiempo, R.retr, R.pct == null ? '—' : R.pct + '%']));
-    y += 22;
+    tabla([{ t: 'Persona', w: 136 }, { t: 'Laborados', w: 62, a: 'right' }, { t: 'Faltas', w: 40, a: 'right' }, { t: 'Vacaciones', w: 52, a: 'right' }, { t: 'Feriado', w: 44, a: 'right' }, { t: 'Fer. lab.', w: 46, a: 'right' }, { t: 'Horas', w: 50, a: 'right' }, { t: 'Puntuales', w: 62, a: 'right' }, { t: 'Retrasos', w: 40, a: 'right' }],
+      D.pers.map(R => [R.nombre, R.lab + (R.pctAsis == null ? '' : ` (${R.pctAsis}%)`), R.faltas, R.vac, R.fer, R.ferLab, R.horas, R.aTiempo + (R.pct == null ? '' : ` (${R.pct}%)`), R.retr]));
+    y += 24;
   }
-  const BG = { a: [220, 252, 231], r: [254, 249, 195], f: [254, 226, 226], sr: [241, 245, 249] };
+  const BG = { a: [220, 252, 231], r: [254, 249, 195], f: [254, 226, 226], sr: [241, 245, 249], sh: [241, 245, 249] };
   D.pers.forEach((R, n) => {
-    if (y + 150 > H - 44) nueva(); else if (n || D.pers.length > 1) { pdf.setDrawColor(203, 213, 225); pdf.setLineWidth(1); pdf.line(M, y, M + CW, y); y += 20; }
-    txt(R.nombre, M, y, { s: 13, b: 1 }); y += 13;
-    txt(`${R.puesto ? R.puesto + ' · ' : ''}Hora de entrada: ${R.refTxt}`, M, y, { s: 9, c: [71, 85, 105] }); y += 16;
-    const K = [['Días laborales', R.lab], ['Asistencias', R.asist], ['Faltas', R.faltas], ['Vac./feriado/incap.', R.vac + R.fer + R.inc], ['Sin registro', R.sinReg], ['A tiempo', R.aTiempo], ['Retrasos', R.retr], ['Min. de retraso', R.minRet], ['Puntualidad', R.pct == null ? '—' : R.pct + '%'], ['Entrada promedio', R.entProm], ['Horas trabajadas', R.horas]];
-    const kw = CW / 6; K.forEach((k, i) => { const x = M + (i % 6) * kw, yy = y + Math.floor(i / 6) * 32; txt(k[0], x, yy + 8, { s: 7, c: [100, 116, 139] }); txt(k[1], x, yy + 22, { s: 12, b: 1 }); });
-    y += 32 * Math.ceil(K.length / 6) + 8;
-    if (!R.dias.length) { txt('Sin registros ni días laborales en el periodo.', M, y + 8, { s: 9, c: [100, 116, 139] }); y += 26; return; }
+    if (n || D.pers.length > 1) { if (y + 330 > H - 44) nueva(); else { pdf.setDrawColor(203, 213, 225); pdf.setLineWidth(1); pdf.line(M, y, M + CW, y); y += 22; } }
+    txt(R.nombre, M, y + 4, { s: 14, b: 1 }); y += 18;
+    txt(`${R.puesto ? R.puesto + ' · ' : ''}Hora de entrada: ${R.refTxt}`, M, y, { s: 9, c: [71, 85, 105] }); y += 24;
+    seccion('Asistencia', 'verde', [
+      { ico: 'check', col: 'verde', v: R.lab, t: 'Días laborados', det: R.pctAsis == null ? '' : `${R.pctAsis}% de asistencia` },
+      { ico: 'falta', col: 'rojo', v: R.faltas, t: 'Faltas' },
+      { ico: 'sol', col: 'ambar', v: R.vac, t: 'Días de vacaciones' },
+      { ico: 'cal', col: 'azul', v: R.fer, t: 'Días de feriado' },
+      { ico: 'calcheck', col: 'morado', v: R.ferLab, t: 'Días feriados laborados' },
+      { ico: 'reloj', col: 'teal', v: R.horas, t: 'Horas trabajadas totales' }]);
+    seccion('Puntualidad', 'indigo', [
+      { ico: 'check', col: 'verde', v: R.aTiempo, t: 'Días con puntualidad', det: R.pct == null ? '' : `${R.pct}% de puntualidad` },
+      { ico: 'retraso', col: 'amarillo', v: R.retr, t: 'Días con retraso', det: R.minRet ? `${R.minRet} min acumulados` : '' },
+      { ico: 'reloj', col: 'indigo', v: R.entProm, t: 'Hora de entrada promedio' }]);
+    if (!R.dias.length) { txt('El periodo aún no tiene días transcurridos.', M, y + 8, { s: 9, c: [100, 116, 139] }); y += 26; return; }
+    y += 4; txt('DETALLE POR DÍA', M, y, { s: 9, b: 1, c: [51, 65, 85], cs: .9 }); y += 8;
     tabla([{ t: 'Fecha', w: 70 }, { t: 'Día', w: 36 }, { t: 'Concepto', w: 150 }, { t: 'Entrada', w: 56 }, { t: 'Salida', w: 56 }, { t: 'Horas', w: 50 }, { t: 'Puntualidad', w: 114 }],
-      R.dias.map(f => { const a = [`${String(f.d.getDate()).padStart(2, '0')}/${String(f.d.getMonth() + 1).padStart(2, '0')}/${f.d.getFullYear()}`, f.dow, f.c, f.e, f.s, f.h, f.p]; a._k = f.k; return a; }),
+      R.dias.map(f => { const a = [`${String(f.d.getDate()).padStart(2, '0')}/${String(f.d.getMonth() + 1).padStart(2, '0')}/${f.d.getFullYear()}`, f.dow, f.c, f.e, f.s, f.h, f.p]; a._k = f.k; a._g = f.k === 'd'; return a; }),
       f => BG[f._k] ? { j: f._k === 'sr' ? 2 : 6, bg: BG[f._k] } : null);
-    y += 22;
+    y += 24;
   });
   pie();
   const quien = D.pers.length === 1 ? D.pers[0].nombre.replace(/[^\wáéíóúñÁÉÍÓÚÑ ]/g, '').trim().replace(/\s+/g, '-') : `${D.pers.length}-personas`;
