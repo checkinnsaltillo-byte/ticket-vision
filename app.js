@@ -27375,20 +27375,26 @@ function ocupTarPaint_() {
     }
   });
 }
-function ocupTarCerrar_() { const m = document.getElementById('oc-tar-menu'); if (m) m.remove(); document.querySelectorAll('#ocup-cal-container .oc-sel').forEach(c => c.classList.remove('oc-sel')); if (OCUP_TAR._off) { OCUP_TAR._off(); OCUP_TAR._off = null; } }
+function ocupTarCerrar_() { const m = document.getElementById('oc-tar-menu'); if (m) m.remove(); document.querySelectorAll('#ocup-cal-container .oc-sel').forEach(c => c.classList.remove('oc-sel')); OCUP_TAR.anc = null; if (OCUP_TAR._off) { OCUP_TAR._off(); OCUP_TAR._off = null; } }
 function ocupTarClick_(e) {
   const cell = e.target.closest('.ocup-day-cell'); if (!cell || !OCUP_TAR.t || !ocupTarAdm_()) return;
   const row = cell.parentNode, cal = row.parentNode, hid = row.dataset.alojId, T = OCUP_TAR.t[hid]; if (!T || !cal.dataset.start) return;
   const d0 = ocupTarDate_(cal.dataset.start), dT = ocupTarDate_(OCUP_TAR.desde), idx = Array.prototype.indexOf.call(row.children, cell) - 1;
   const k = idx - Math.round((dT - d0) / 86400000); if (k < 0 || k >= T.p.length) return;
-  if (cell.classList.contains('is-occupied') || cell.classList.contains('is-arrival')) return;
+  // v2754: con el menú de una noche abierto, oprimir otra celda del mismo renglón selecciona el periodo completo entre ambas.
+  const A = OCUP_TAR.anc, men = document.getElementById('oc-tar-menu'), isoK = x => ocupTarIso_(new Date(dT.getFullYear(), dT.getMonth(), dT.getDate() + x));
+  if (A && men && A.hid === hid && A.k === k) { e.stopPropagation(); return ocupTarCerrar_(); }
+  const rango = !!(A && men && !men.querySelector('.oc-f') && A.hid === hid);
+  if (!rango && (cell.classList.contains('is-occupied') || cell.classList.contains('is-arrival'))) { if (men) ocupTarCerrar_(); return; }
   e.stopPropagation(); ocupTarCerrar_();
-  const iso = ocupTarIso_(new Date(dT.getFullYear(), dT.getMonth(), dT.getDate() + k));
-  ocupTarMenu_(cell, hid, iso, k);
+  if (rango) { const lo = Math.min(A.k, k), hi = Math.max(A.k, k); OCUP_TAR.anc = A; return ocupTarMenu_(cell, hid, isoK(lo), lo, hi); }
+  OCUP_TAR.anc = { hid, k };
+  ocupTarMenu_(cell, hid, isoK(k), k);
 }
 function ocupTarPos_(m, cell) { const r = cell.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; const y = r.bottom + 6; m.style.top = (y + m.offsetHeight > innerHeight - 8 ? Math.max(8, r.top - m.offsetHeight - 6) : y) + 'px'; }
-function ocupTarMenu_(cell, hid, iso, k) {
-  const T = OCUP_TAR.t[hid], cerr = (T.c || []).includes(k), base = ocupTarBase_(hid, T, k, iso);
+function ocupTarMenu_(cell, hid, iso, k, k2) {
+  const T = OCUP_TAR.t[hid], rg = k2 != null && k2 > k, dT0 = ocupTarDate_(OCUP_TAR.desde), iso2 = rg ? ocupTarIso_(new Date(dT0.getFullYear(), dT0.getMonth(), dT0.getDate() + k2)) : iso;
+  const cerr = !rg && (T.c || []).includes(k), hayCerr = rg && (T.c || []).some(x => x >= k && x <= k2), base = ocupTarBase_(hid, T, k, iso);
   const aloj = (ocupGetAlojamientos().find(a => a.houseId === hid) || {}), nom = aloj.corto || aloj.nombre || hid;
   const fch = ocupTarDate_(iso).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
   const m = document.createElement('div'); m.id = 'oc-tar-menu'; m.setAttribute('role', 'menu');
@@ -27396,23 +27402,26 @@ function ocupTarMenu_(cell, hid, iso, k) {
   const icA = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2.5"/><path d="M3 8.5h14M7 3v3M13 3v3M7.4 13l1.8 1.8 3.6-3.8"/></svg>';
   const icP = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v15M13.6 6.2c-.6-1-1.9-1.6-3.6-1.6-2.1 0-3.6 1-3.6 2.6 0 3.6 7.4 1.6 7.4 5.4 0 1.700-1.600 2.800-3.800 2.800-1.900 0-3.300-.700-3.900-1.900"/></svg>';
   const icR = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a6 6 0 1 0 1.8-4.300M4 4.500v3.400h3.400"/></svg>';
-  m.innerHTML = `<div class="oc-tt">${esc(nom)} · ${esc(fch)}${T.p[k] ? ' · ' + ocupTarFmt_(T.p[k]) : ''}</div>`
+  const fch2 = rg ? ocupTarDate_(iso2).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  m.innerHTML = `<div class="oc-tt">${esc(nom)} · ${rg ? `${esc(fch)} – ${esc(fch2)} · ${k2 - k + 1} noches` : esc(fch) + (T.p[k] ? ' · ' + ocupTarFmt_(T.p[k]) : '')}</div>`
     + `<button type="button" class="oc-mi" data-a="${cerr ? 'abrir' : 'cerrar'}">${cerr ? icA : icC}${cerr ? 'Reabrir periodo cerrado' : 'Crear un periodo cerrado'}</button>`
     + `<button type="button" class="oc-mi" data-a="precio">${icP}Editar precio por noche</button>`
-    + (T.p[k] && base && T.p[k] !== base ? `<button type="button" class="oc-mi" data-a="base">${icR}Regresar al precio base (${ocupTarFmt_(base)})</button>` : '');
-  document.body.appendChild(m); cell.classList.add('oc-sel'); ocupTarPos_(m, cell);
-  m.addEventListener('click', ev => { const b = ev.target.closest('.oc-mi'); if (!b) return; if (b.dataset.a === 'base') return ocupTarEnviar_(hid, nom, { hid, desde: iso, hasta: iso, precio: base, esBase: true }, true); ocupTarForm_(m, cell, hid, iso, k, b.dataset.a, nom); });
-  setTimeout(() => { const f = ev => { if (!m.contains(ev.target)) ocupTarCerrar_(); }, g = ev => { if (ev.key === 'Escape') ocupTarCerrar_(); };
+    + (hayCerr ? `<button type="button" class="oc-mi" data-a="abrir">${icA}Reabrir periodo cerrado</button>` : '')
+    + (!rg && T.p[k] && base && T.p[k] !== base ? `<button type="button" class="oc-mi" data-a="base">${icR}Regresar al precio base (${ocupTarFmt_(base)})</button>` : '')
+    + `<div class="oc-n" style="margin:6px 4px 2px">${rg ? 'La acción se aplica a todas las noches del periodo. Oprime otra celda para cambiar el final.' : 'Para elegir un periodo, oprime otra celda del mismo renglón.'}</div>`;
+  document.body.appendChild(m); if (rg) { const row = cell.parentNode, cK = OCUP_TAR.anc && OCUP_TAR.anc.k === k ? k2 : k, i0 = Array.prototype.indexOf.call(row.children, cell) - (cK - k); for (let i = 0; i <= k2 - k; i++) { const c = row.children[i0 + i]; if (c && c.classList.contains('ocup-day-cell')) c.classList.add('oc-sel'); } } else cell.classList.add('oc-sel'); ocupTarPos_(m, cell);
+  m.addEventListener('click', ev => { const b = ev.target.closest('.oc-mi'); if (!b) return; if (b.dataset.a === 'base') return ocupTarEnviar_(hid, nom, { hid, desde: iso, hasta: iso, precio: base, esBase: true }, true); ocupTarForm_(m, cell, hid, iso, k, b.dataset.a, nom, iso2); });
+  setTimeout(() => { const f = ev => { if (m.contains(ev.target)) return; const c = ev.target.closest && ev.target.closest('#ocup-cal-container .ocup-day-cell'); if (c && c.parentNode.dataset.alojId === hid) return; ocupTarCerrar_(); }, g = ev => { if (ev.key === 'Escape') ocupTarCerrar_(); };
     document.addEventListener('mousedown', f, true); document.addEventListener('keydown', g, true);
     OCUP_TAR._off = () => { document.removeEventListener('mousedown', f, true); document.removeEventListener('keydown', g, true); }; }, 0);
 }
-function ocupTarForm_(m, cell, hid, iso, k, acc, nom) {
+function ocupTarForm_(m, cell, hid, iso, k, acc, nom, iso2) {
   const T = OCUP_TAR.t[hid], hoy = ocupTarIso_(new Date());
   const tit = acc === 'precio' ? 'Editar precio por noche' : acc === 'cerrar' ? 'Crear un periodo cerrado' : acc === 'abrir' ? 'Reabrir periodo cerrado' : 'Regresar al precio base';
   const nota = acc === 'precio' ? 'El precio nuevo se escribe en Lodgify para cada noche del periodo y se verá en azul. La estancia mínima no cambia.'
     : acc === 'cerrar' ? 'Nadie podrá reservar esas noches hasta reabrirlas. Las noches con reserva no se tocan.'
     : acc === 'abrir' ? 'Se reabren solo las noches cerradas sin reserva.' : 'Regresa al precio que tenía cada noche antes de editarla aquí.';
-  m.innerHTML = `<div class="oc-tt">${esc(nom)} · ${tit}</div><div class="oc-f"><div><label>Desde</label><input type="date" class="oc-d1" min="${hoy}" value="${iso}"></div><div><label>Hasta (última noche)</label><input type="date" class="oc-d2" min="${hoy}" value="${iso}"></div>`
+  m.innerHTML = `<div class="oc-tt">${esc(nom)} · ${tit}</div><div class="oc-f"><div><label>Desde</label><input type="date" class="oc-d1" min="${hoy}" value="${iso}"></div><div><label>Hasta (última noche)</label><input type="date" class="oc-d2" min="${hoy}" value="${iso2 || iso}"></div>`
     + (acc === 'precio' ? `<div class="oc-w"><label>Precio por noche</label><input type="number" class="oc-p" min="1" step="1" inputmode="numeric" value="${T.p[k] || ''}"></div>` : '')
     + `</div><div class="oc-n">${nota}</div><div class="oc-b"><button type="button" class="oc-x">Cancelar</button><button type="button" class="pri oc-ok">${acc === 'precio' ? 'Guardar precio' : acc === 'cerrar' ? 'Cerrar periodo' : acc === 'abrir' ? 'Reabrir' : 'Regresar a base'}</button></div>`;
   ocupTarPos_(m, cell);
