@@ -70134,8 +70134,8 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   })();
   const kpis = `<div class="ad-kpis">
     <div class="ad-krow">${kpi(esHoy ? 'Entran hoy' : 'Entran', ent, temp ? `${temp} temprano` : '', '', 'ent', vivos.filter(I => I.g.ent.length))}
-    ${kpi('Pendientes', n('pendiente'), '', 'k-pend', 'pend', kv.filter(I => eK(I) === 'pendiente'))}${kpi('En proceso', n('en_proceso'), '', 'k-proc', 'proc', kv.filter(I => eK(I) === 'en_proceso'))}${kpi('Terminados', n('terminado'), porV ? `${porV} por validar` : '', 'k-term', 'term', kv.filter(I => eK(I) === 'terminado'))}
-    ${kpi('Alertas', aL.length, [aInc.length ? `${aInc.length} incidencia${aInc.length === 1 ? '' : 's'}` : '', aCorr.length ? `${aCorr.length} correctiva${aCorr.length === 1 ? '' : 's'}` : '', aNs.length ? `${aNs.length} sin desalojar` : ''].filter(Boolean).join(' · '), 'k-al', 'alert', aL)}<div class="ad-kpi ad-kav" title="Avance ${esHoy ? 'del día' : aseoDiaTxt_(hoy)}: ${pct}%" style="cursor:default"><small>Avance</small><span style="flex:1 1 auto;min-width:30px;height:6px;border-radius:99px;background:#e5e7eb;overflow:hidden;margin:0 8px"><i style="display:block;height:100%;width:${pct}%;background:#047857;border-radius:99px"></i></span><div class="n">${pct}%</div></div></div>
+    ${kpi('Pendientes', n('pendiente'), '', 'k-pend', 'pend', kv.filter(I => eK(I) === 'pendiente'))}${kpi('En proceso', n('en_proceso'), '', 'k-proc', 'proc', kv.filter(I => eK(I) === 'en_proceso'))}${kpi('Terminados', n('terminado'), `${pct}%${porV ? ` · ${porV} por validar` : ''}`, 'k-term', 'term', kv.filter(I => eK(I) === 'terminado'))}
+    ${kpi('Alertas', aL.length, [aInc.length ? `${aInc.length} incidencia${aInc.length === 1 ? '' : 's'}` : '', aCorr.length ? `${aCorr.length} correctiva${aCorr.length === 1 ? '' : 's'}` : '', aNs.length ? `${aNs.length} sin desalojar` : ''].filter(Boolean).join(' · '), 'k-al', 'alert', aL)}</div>
   </div>`;
   // Barra de avance por columna (mismos colores que el KPI de arriba).
   const colProg = L => {
