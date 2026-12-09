@@ -62946,7 +62946,7 @@ function pcMovChips_(x, colK) {
     tk && medioEm ? `<span class="pc-mv-chip" style="background:${auto ? '#ede9fe' : '#e0f2fe'};color:${auto ? '#5b21b6' : '#0369a1'};border-color:${auto ? '#c4b5fd' : '#7dd3fc'}" title="Origen del ticket">${auto ? '👤 Auto-facturación' : '🖥️ Facturación sistema'}</span>` : '',
   ].join('');
   const cb = x.cambio;
-  const aviso = cb ? `<div class="mv-alert" style="--ac:${cb.c}"><b>${cb.ico} ${pcEsc(cb.t)}</b><span>${pcEsc(cb.d)}</span></div>` : '';
+  const aviso = cb ? `<div class="mv-alert${cb.k === 'extendida' ? ' amar' : ''}" style="--ac:${cb.c}"><b>${cb.ico} ${pcEsc(cb.t)}</b><span>${pcEsc(cb.d)}</span></div>` : '';
   return { chips, chips2, aviso };
 }
 function pcMovCard_(x, colK, o) {
@@ -68354,6 +68354,7 @@ function aseoEnsureCss_() {
   st.textContent = `
   .mv-alert{display:flex;flex-direction:column;gap:1px;margin:0 0 6px;padding:6px 9px;border-radius:8px;background:linear-gradient(90deg,var(--ac),color-mix(in srgb,var(--ac) 75%,#000));color:#fff;box-shadow:0 4px 14px -4px var(--ac);animation:mvPulse 1.6s ease-in-out infinite}
   .mv-alert b{font-size:11.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+  html body .mv-alert.amar{background:#facc15;color:#422006;box-shadow:none}
   .mv-alert span{font-size:11px;font-weight:700;opacity:.95}
   @keyframes mvPulse{0%,100%{box-shadow:0 4px 14px -4px var(--ac)}50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 30%,transparent),0 4px 18px -2px var(--ac)}}
   .pc-mv-it.chg{border-left-color:var(--mc);border-color:color-mix(in srgb,var(--mc) 45%,#fff);background:color-mix(in srgb,var(--mc) 5%,#fff)}
@@ -69938,7 +69939,7 @@ function adCard_(I) {
     draggable="true" ondragstart="adDragStart_(event,'${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',false)" ondragend="adDragEnd_(event)">
     ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '')}
     <div class="bw-top"><div class="r1"><span class="code">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</span>${adCamasHtml_(I.hid)}${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${prio4Html_(I.prio, true, `adPrioCiclo_('${pcEsc(I.asigId)}','${I.prio}')`)}${axIncIco_(I.asigId)}${axObjIco_(I)}${bwAvisoFlag_(I, true)}</div>
-    ${I.aviso && I.aviso.cb ? `<div class="mv-alert" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
+    ${I.aviso && I.aviso.cb ? `<div class="mv-alert${I.aviso.cb.k === 'extendida' ? ' amar' : ''}" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
     <div class="r2">${catP}${axEx_(I.asigId).chat ? '<span class="chat" title="Card generada desde el chat de WhatsApp (no había limpieza prevista)">💬 Desde el chat</span>' : ''}</div>
     <div class="mv bw-mvw">${bwMov_(I, mov)}</div>
     ${bwEvHtml_(I)}
@@ -69952,7 +69953,7 @@ function adCard_(I) {
     draggable="true" ondragstart="adDragStart_(event,'${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',false)" ondragend="adDragEnd_(event)">
     ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '')}
     <div class="bw-top"><div class="r1"><span class="code">${pcEsc(I.corto || '—')}</span>${adCamasHtml_(I.hid)}${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${prio4Html_(I.prio, true, `adPrioCiclo_('${pcEsc(I.asigId)}','${I.prio}')`)}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, false)}</div>
-    ${I.aviso && I.aviso.cb ? `<div class="mv-alert" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
+    ${I.aviso && I.aviso.cb ? `<div class="mv-alert${I.aviso.cb.k === 'extendida' ? ' amar' : ''}" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
     ${I.mant ? `<div class="flag ${I.mant.c}" title="Mantenimiento abierto en este alojamiento"><i></i>${I.mant.ico} ${pcEsc(I.mant.t)}</div>` : ''}
     ${meta.length ? `<div class="r2">${meta.join('<span class="sep"></span>')}</div>` : ''}
     <div class="mv bw-mvw">${bwMov_(I, mov)}</div>
@@ -74991,6 +74992,13 @@ window.rbEmergCfg_ = async function (k, v) { if (!RB.reglas) return; const E = r
   RB.reglas.emerg = o; rbRender_(); try { await rbPost_({ emerg: o }); } catch (_) {} };
 // Chofer principal: uno solo; si solo una persona tiene rol «Chofer», es la principal por omisión.
 function rbPrincipal_() { const ch = rbPersonal_().filter(r => rbRoles_(rbNomP_(r), r).includes('chofer')).map(rbNomP_), p = (RB.reglas || {}).chofer_principal; return p && ch.includes(p) ? p : ch.length === 1 ? ch[0] : ''; }
+// v2721: casillas «Chofer» (principal) y «Chofer de apoyo» de la ventana lateral; se guardan en la configuración de roles
+window.rbDrCh_ = async function (n, puesto, tipo) { if (!RB.reglas) return; const cur = rbRoles_(n, { Puesto: puesto }), ch = cur.includes('chofer'), pri = rbPrincipal_() === n; let roles = cur, p = (RB.reglas || {}).chofer_principal || '';
+  if (tipo === 'pri') { if (ch && pri) { roles = cur.filter(x => x !== 'chofer'); if (p === n) p = ''; } else { if (!ch) roles = cur.concat('chofer'); p = n; } }
+  else { if (ch && !pri) roles = cur.filter(x => x !== 'chofer'); else { if (!ch) roles = cur.concat('chofer'); if (p === n) p = ''; } }
+  if (roles !== cur) rbSet_(n, 'roles', roles);
+  if (p !== ((RB.reglas || {}).chofer_principal || '')) { RB.reglas.chofer_principal = p; try { await rbPost_({ chofer_principal: p }); } catch (_) {} }
+  rbRender_(); };
 window.rbPrincipalSet_ = async function (n) { if (!RB.reglas) return; const v = rbPrincipal_() === n ? '' : n; RB.reglas.chofer_principal = v; rbRender_(); try { await rbPost_({ chofer_principal: v }); } catch (_) {} };
 function rbSugAuto_() { const v = (RB.reglas || {}).sug_auto; return v == null ? true : !!v; }
 window.rbSugAutoSet_ = async function () { if (!RB.reglas) return; RB.reglas.sug_auto = !rbSugAuto_(); if (RB.dr) rbDrPintar_(); else rbRender_(); try { await rbPost_({ sug_auto: RB.reglas.sug_auto }); } catch (_) {} };
@@ -75259,11 +75267,13 @@ const RB_CSS2 = `<style>#ad-drawer.rb-ancho{width:min(880px,100vw)!important;max
 function rbDrPintar_() {
   const dr = document.getElementById('ad-drawer'); if (!dr || !RB.dr) { RB.dr = false; return; }
   const dia = RB.pdia || aseoHoyIso_(), dk = ['D', 'L', 'M', 'Mi', 'J', 'V', 'S'][tarParseIso_(dia).getDay()], L = (RB.reglas || {}).limpieza || {};
-  const P = rbPersonal_().filter(r => rbRoles_(rbNomP_(r), r).length); // personal con rol (limpieza y/o chofer)
+  const P = rbPersonal_().filter(r => rbRoles_(rbNomP_(r), r).length || Array.isArray((L[rbNomP_(r)] || {}).roles)); // personal con rol, o al que se le quitaron todos aquí (para poder volver a marcarlo)
+  const PRI = rbPrincipal_(), ckR = (on, t, js, tt) => `<span onclick="${js}" title="${tt}" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:11.5px;font-weight:600;color:${on ? '#0f172a' : '#94a3b8'};white-space:nowrap;user-select:none"><i style="width:16px;height:16px;box-sizing:border-box;border:1.5px solid ${on ? '#4f46e5' : '#cbd5e1'};border-radius:4px;background:${on ? '#4f46e5' : '#fff'};color:#fff;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:800">${on ? '✓' : ''}</i>${t}</span>`;
   const nom = r => (typeof _rhPersonalFullName_ === 'function' ? _rhPersonalFullName_(r) : '') || r.Nombre;
   const EST = [];
   const filas = P.map(r => { const n = nom(r), e = rbEstado_(n, dia, rbDias_(r.Dias_trabajo).has(dk)), x = L[n] || {}; EST.push(e);
     return `<tr><td class="rb-n"><b>${pcEsc(aseoNombreCorto_(n))}</b><small>${(h => `🕘 ${rbHoraTxt_(h.entrada)}–${rbHoraTxt_(h.salida)}`)(rbHorP_(n))} · ${pcEsc([x.ed1, x.ed2].filter(Boolean).join(' · ') || 'Sin edificio asignado')}</small></td>
+      <td>${(RL => { const jn = pcEsc(JSON.stringify(n)), jp = pcEsc(JSON.stringify(String(r.Puesto || ''))), ch = RL.includes('chofer'); return `<div style="display:flex;flex-wrap:wrap;gap:6px 12px">${ckR(RL.includes('limpieza'), 'Limpieza', `rbRol_(${jn},'limpieza',${jp})`, 'Hace limpiezas ese día')}${ckR(ch && PRI === n, 'Chofer', `rbDrCh_(${jn},${jp},'pri')`, 'Chofer principal: maneja primero')}${ckR(ch && PRI !== n, 'Chofer de apoyo', `rbDrCh_(${jn},${jp},'apo')`, 'Chofer de apoyo: maneja cuando hace falta un segundo vehículo')}</div>`; })(rbRoles_(n, r))}</td>
       <td style="text-align:right"><span class="rbd-lb">Asistencia</span><button type="button" class="rb-c rbd-${e}" onclick="rbClic_(${pcEsc(JSON.stringify(n))},'${dia}','${e}')" title="Clic: ${RB_EST[RB_EST[e].sig].t}">${RB_EST[e].t}</button></td></tr>`; }).join('');
   const R = RB.prog && RB.prog.dia === dia ? RB.prog : null, nA = R ? R.T.filter(t => t.quienN).length : 0;
   const top = dr.querySelector('.ad-db') ? dr.querySelector('.ad-db').scrollTop : 0;
