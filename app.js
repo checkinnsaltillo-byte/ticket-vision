@@ -74357,7 +74357,7 @@ window.rbProgramar_ = async function (diaArg, opts) {
   mejor.W.forEach(w => Object.assign(w.x, { sinRegreso: !!w.sinRegreso, ultProp: w.ultProp || w.prop, tFin: w.tFin || w.t, pasos: w.pasos, trabajo: w.trabajo, tras: w.tras, t: w.t, prop: w.prop, nT: w.nT }));
   T.forEach(t => { const a = mejor.A.get(t); if (a) Object.assign(t, { quien: a.w.x.corto, quienN: a.w.x.n, col: a.w.x.col, ini: a.ini, fin: a.fin }); });
   const req = T.reduce((a, t) => a + t.dur, 0), cap = disp.length * Math.max(0, fin - ini), usado = disp.reduce((a, x) => a + x.trabajo + x.tras, 0);
-  const R0 = { reduc: rbReduc_(), enfoque, alt: segunda ? segunda.cfg : null, score: mejor.score, dia, H, ini, fin, T, S: disp, fuera, sinAsig, viajes: mejor.V.slice().sort((a, b) => a.sale - b.sale), CH, hechas, req, cap, usado, vista: (RB.prog && RB.prog.vista) || 'personal' };
+  const R0 = { reduc: rbReduc_(), enfoque, alt: segunda ? segunda.cfg : null, score: mejor.score, dia, H, ini, fin, T, S: disp, fuera, sinAsig, viajes: mejor.V.slice().sort((a, b) => a.sale - b.sale), CH, hechas, req, cap, usado, vista: (RB.prog && RB.prog.vista) || 'resumen' };
   if (auto) return R0;
   RB.prog = R0; RB.prog2 = null; R0.rank = 1;
   if (R0.alt && !RB.dr) { try { const R2 = await rbProgramar_(dia, { headless: true, forzar: R0.alt, enfoque }); R2.vista = 'personal'; R2.rank = 2; RB.prog2 = R2; } catch (_) {} } // 2ª mejor programación (para comparar)
@@ -74629,7 +74629,7 @@ function rbDeserializa_(D) {
   const T = D.T, S = D.S, V = D.viajes;
   V.forEach(v => { v.pax = v.pax.map(i => S[i]).filter(Boolean); v.drops = v.drops.map(d => Object.assign(d, { x: S[d.x] })); });
   S.forEach(x => { x.pasos = x.pasos.map(p => Object.assign(p, { t: p.t >= 0 ? T[p.t] : undefined, v: p.v >= 0 ? V[p.v] : undefined })); });
-  return Object.assign({}, D, { T, S, viajes: V, sinAsig: D.sinAsig.map(i => T[i]).filter(Boolean), rank: 1, vista: (RB.prog && RB.prog.vista) || 'personal' });
+  return Object.assign({}, D, { T, S, viajes: V, sinAsig: D.sinAsig.map(i => T[i]).filter(Boolean), rank: 1, vista: (RB.prog && RB.prog.vista) || 'resumen' });
 }
 async function rbGuardarFull_(R) { try { await fetch(`${BACKEND}/aseo/prog-full`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dia: R.dia, data: rbSerializa_(R) }) }); } catch (_) {} }
 async function rbPlanAceptado_(dia) {
@@ -74638,7 +74638,7 @@ async function rbPlanAceptado_(dia) {
     if (j && j.data && j.data.v === 1) { const R = rbDeserializa_(j.data); R.aceptada = R.aceptada || { at: P.acept || P.at, by: P.by }; R.retrasos = P.retrasos || R.retrasos || {}; return R; } } catch (_) {}
   const asig = new Map(P.tareas.map(x => [x.id, x.quienN])), orden = new Map(P.tareas.map(x => [x.id, x.ini])), ajustes = new Map(Object.entries(P.retrasos || {}));
   const R = await rbProgramar_(dia, { headless: true, fijo: { asig, orden, ajustes, libres: false } });
-  Object.assign(R, { enfoque: P.enfoque || R.enfoque, aceptada: { at: P.acept || P.at, by: P.by }, retrasos: P.retrasos || {}, rank: 1, vista: (RB.prog && RB.prog.vista) || 'personal' });
+  Object.assign(R, { enfoque: P.enfoque || R.enfoque, aceptada: { at: P.acept || P.at, by: P.by }, retrasos: P.retrasos || {}, rank: 1, vista: (RB.prog && RB.prog.vista) || 'resumen' });
   return R;
 }
 // Datos para la lista del día (sin referencias pesadas: se guardan con la programación).
@@ -74787,7 +74787,7 @@ function rbCardRetBtn_(id, dia) { return `<button type="button" class="ax-mini r
 window.rbProgVista_ = function (v) { if (RB.prog) { RB.prog.vista = v; if (RB.prog2) RB.prog2.vista = v; rbRender_(); if (RB.tlSel) setTimeout(() => rbTlSel_(RB.tlSel[0], RB.tlSel[1], true), 30); } };
 function rbProgHtml_(Rx, partes) {
   const R = Rx || RB.prog, ro = R !== RB.prog; if (!R) return partes ? null : '';
-  if (R.vista === 'timeline') { R.vista = 'personal'; RB.tl = true; } // el Timeline ahora es un botón que se muestra junto a cualquier vista
+  if (!R.vista) R.vista = 'resumen'; // v2719: «Resumen» (personal + timeline) es la vista inicial; «Timeline» es una pestaña propia
   const hm = m => { m = Math.round(m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`; }, dur = hm;
   const ult = R.S.reduce((a, x) => Math.max(a, x.t), R.ini), exc = ult - R.fin, nT = R.T.length;
   const ok = !R.sinAsig.length && exc <= 0 && !R.T.some(t => t.tarde);
@@ -74814,7 +74814,10 @@ function rbProgHtml_(Rx, partes) {
   const tab = (k, t) => `<button type="button" class="${R.vista === k ? 'on' : ''}" onclick="rbProgVista_('${k}')">${t}</button>`;
   let cuerpo = '';
   let bloques = null;
-  if (R.vista === 'personal') { bloques = R.S.map(x => { const exc2 = x.t - R.fin;
+  if (R.vista === 'resumen') { cuerpo = `<div style="margin:0 0 14px">${R.S.map(x => { const L = x.pasos.filter(p => p.k === 'tarea'), exc2 = x.t - R.fin;
+      return `<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:9px 2px;border-bottom:1px solid #eef1f5"><b style="flex:0 0 132px;font-size:13.5px;font-weight:800;color:${(x.col || [])[0] || '#0f172a'}">${pcEsc(x.corto)}</b><span style="flex:1 1 220px;min-width:0;font-size:12.5px;color:#334155;line-height:1.7">${L.length ? L.map(p => `<span style="white-space:nowrap"><span style="color:#94a3b8;font-size:11px">${rbHHMM_(p.ini)}</span> <b style="font:800 12px ui-monospace,Menlo,monospace;color:#0f172a">${pcEsc(p.t.cod || '—')}</b></span>`).join('<span style="color:#cbd5e1"> → </span>') : '<span style="color:#94a3b8">Sin tareas</span>'}</span><span style="flex:none;font-size:12px;font-weight:700;color:${exc2 > 0 ? '#b91c1c' : '#475569'}">${L.length ? `${L.length} tarea${L.length === 1 ? '' : 's'} · ${exc2 > 0 ? 'se pasa ' + hm(exc2) : 'termina ' + rbHHMM_(x.t)}` : ''}</span></div>`; }).join('')}${R.sinAsig.length ? `<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:9px 2px"><b style="flex:0 0 132px;font-size:13.5px;font-weight:800;color:#b91c1c">Sin asignar</b><span style="flex:1;font:800 12px ui-monospace,Menlo,monospace;color:#b91c1c">${R.sinAsig.map(t => pcEsc(t.cod || '—')).join(' · ')}</span></div>` : ''}</div>${rbTimelineHtml_(R, hm)}`; }
+  else if (R.vista === 'timeline') cuerpo = rbTimelineHtml_(R, hm);
+  else if (R.vista === 'personal') { bloques = R.S.map(x => { const exc2 = x.t - R.fin;
     return `<div class="rbp-p" style="border-left:4px solid ${(x.col || [])[0] || '#e8eaee'}"><div class="rbp-ph" style="flex-wrap:wrap;align-items:baseline"><b style="font-size:15px;font-weight:800;letter-spacing:-.01em;color:${(x.col || [])[0] || '#0f172a'}">${pcEsc(x.corto)}</b><span style="font-size:11.5px;font-weight:600;color:${x.e === 'confirmado' ? '#15803d' : '#64748b'}">${RB_EST[x.e].t}</span>${(n => n ? `<span style="font-size:11.5px;font-weight:600;color:#4f46e5">${n} fijada${n === 1 ? '' : 's'} a mano</span>` : '')(x.pasos.filter(p => p.k === 'tarea' && p.t.pre === x.n).length)}<span class="sp"></span><span style="font-size:12px;font-weight:700;color:${exc2 > 0 ? '#b91c1c' : x.pasos.length ? '#0f172a' : '#94a3b8'}">${exc2 > 0 ? `Se pasa ${hm(exc2)}` : x.pasos.length ? `Termina ${rbHHMM_(x.t)}` : 'Sin tareas'}</span>${x.pasos.length ? (d => stg(stc('Tareas', x.pasos.filter(p => p.k === 'tarea').length) + (L => stc('Camas', rbCamS_(L), '', rbCamS_(L) ? rbCamDesg_(L) : ''))(x.pasos.filter(p => p.k === 'tarea').map(p => p.t)) + stc('Traslados', x.nT || 0, (x.nT || 0) > rbTrasPrefDe_(x) ? '#b91c1c' : '', (x.nT || 0) > rbTrasPrefDe_(x) ? 'uno de más' : '') + stc('Limpieza', hm(d.tarea)) + stc('Traslado', hm(d.neto)) + stc('Tolerancia', hm(d.tol)) + stc('Espera', hm(d.esp)) + stc('Total', hm(d.total), '#4338ca')))(rbDesg_(x.pasos)) : ''}</div>
       <ol class="rbp-it">${x.pasos.length ? x.pasos.map(p => p.k === 'esp' ? `<li class="tr"><span class="h">${rbHHMM_(p.ini)}</span><span>⏳ Espera ${hm(p.fin - p.ini)}: salida tardía en ${pcEsc(p.t.cod || '')} (después de ${rbHHMM_(p.t.desde)})</span></li>${ro ? '' : rbSugEsp_(R, x, p, hm)}` : p.k === 'tras' ? `${ro ? '' : rbSugEsp_(R, x, p, hm)}<li class="tr" ${p.veh ? `data-rb${ro ? 'xv' : 'v'}="${(R.viajes || []).indexOf(p.v)}"` : ''}><span class="h">${rbHHMM_(p.ini)}</span><span>${p.mismo ? `⏱ Margen entre alojamientos · ${p.m} min` : p.veh && p.solo ? `🚗 Maneja de regreso ${pcEsc(p.de)} → ${pcEsc(p.a)} por el siguiente grupo · llega ${rbHHMM_(p.fin)}` : p.veh ? `${p.reg ? '<b style="color:#4338ca">🏠 Regreso a Ed. ' + pcEsc(p.a) + '</b> · ' : p.reparto ? '<b style="color:#4338ca">🌅 Reparto</b> · ' : ''}🚗 ${pcEsc(p.v ? rbChNom_(R.CH || rbChofer_(), p.v.ch) : 'Chofer')} · ${p.v && (p.v.drops || []).length > 1 ? rbParadas_(p.v) : pcEsc(p.de) + ' → ' + pcEsc(p.a)} · sale ${rbHHMM_(p.sale)}${p.sale > p.ini ? ` (espera ${Math.round(p.sale - p.ini)} min al chofer)` : ''} · llega ${rbHHMM_(p.fin)}${p.v && p.v.pax.length > 1 ? ` · viaja con ${p.v.pax.filter(o => o !== x).map(o => pcEsc(o.corto.split(' ')[0])).join(', ')}` : ''}` : p.pie ? `${p.reg ? '<b style="color:#4338ca">🏠 Regreso a Ed. ' + pcEsc(p.a) + '</b> · ' : ''}🚶 A pie ${pcEsc(p.de)} → ${pcEsc(p.a)} (polo ${rbPolo_(p.de)}) · ${p.base} min${p.est ? ' (estimado)' : ''} + ${rbMgP_()} min de tolerancia a pie = ${p.m} min` : `🚗 Traslado ${pcEsc(p.de)} → ${pcEsc(p.a)} · ${p.base} min${p.est ? ' (estimado)' : ''} + ${rbMgT_()} min de margen = ${p.m} min`}</span>${rbDgP_(p, hm)}</li>`
         : `<li class="${p.tarde ? 'late' : ''}"><span class="h">${rbHHMM_(p.ini)}–${rbHHMM_(p.fin)}</span>${tCard(p.t)}${p.pri === 1 ? chip('1a Asignación', '#1d4ed8', '#dbeafe') : p.pri === 2 ? chip('2a Asignación', '#6d28d9', '#ede9fe') : chip('3a Asignación', '#475569', '#f1f5f9')}</li>`).join('') : '<li class="tr"><span>Sin tareas asignadas</span></li>'}
@@ -74828,8 +74831,8 @@ function rbProgHtml_(Rx, partes) {
   if (ro) return `<div class="rbp">${resumen}${cuerpo || ''}</div>`;
   return `<div id="rb-prog" class="rbp">${rbReprogHtml_(hm)}<div class="rb-h">🗓️ Programación propuesta · ${pcEsc(aseoDiaTxt_(R.dia))}${R.reprogDe ? ` <span style="font-size:11.5px;font-weight:700;color:#92400e;background:#fef3c7;border-radius:999px;padding:2px 8px">reprogramada · ${pcEsc(R.reprogDe.cod)} ${R.reprogDe.min} min (nivel ${R.reprogDe.nivel})</span>` : ''}</div>
     <div class="rb-s">Propuesta automática para revisar; no asigna nada en el sistema. Considera las reservas registradas hasta ahora, quién labora ese día, sus edificios asignados, la duración por tipo, los traslados y el horario laboral.</div>
-    ${resumen}<div class="np-tabs" style="margin:12px 0">${tab('personal', '👤 Por personal (itinerario)')}${tab('propiedad', '🏢 Por propiedad')}${tab('tipo', '🧹 Por tipo de tarea')}${tab('transporte', '🚗 Transporte')}</div><button type="button" class="rb-tlbtn ${RB.tl ? 'on' : ''}" onclick="RB.tl=!RB.tl;RB.tlSel=null;rbRender_()" title="Mostrar u ocultar el timeline del día junto a la vista elegida">📊 Timeline</button>
-    ${(c => RB.tl ? `<div class="rbp-split"><div class="rbp-tlc">${rbTimelineHtml_(R, hm)}</div><div class="rbp-rec" id="rbp-rec">${c}</div></div>` : c)(cuerpo || '<div class="rb-s">No hay limpiezas ni inspecciones pendientes para ese día.</div>')}</div>`;
+    ${resumen}<div class="np-tabs" style="margin:12px 0;flex-wrap:wrap">${tab('resumen', 'Resumen')}${tab('personal', 'Por personal')}${tab('propiedad', 'Por propiedad')}${tab('tipo', 'Por tipo de tarea')}${tab('transporte', 'Transporte')}${tab('timeline', 'Timeline')}</div>
+    ${cuerpo || '<div class="rb-s">No hay limpiezas ni inspecciones pendientes para ese día.</div>'}</div>`;
 }
 // Cambios detectados en la programación asignada (extensión / cancelación) → aviso + reprogramación de menor impacto.
 function rbCambiosHtml_() {
@@ -74896,7 +74899,7 @@ function rbEscM_(R) { const esp = R.S.reduce((a, x) => a + rbDesg_(x.pasos).esp,
   return { limp: R.T.filter(t => t.quien).length, sin: R.sinAsig.length, vueltas: (R.viajes || []).filter(v => !v.propio).length, tras: R.S.reduce((a, x) => a + x.pasos.filter(p => p.k === 'tras' && !p.mismo).length, 0), esp, disp: R.S.reduce((a, x) => a + Math.max(0, R.fin - x.t), 0), fin: Math.max(...R.S.map(x => x.t)) }; }
 function rbProgDualHtml_() {
   const A = RB.prog; if (!A) return ''; const B = RB.prog2, cmpOn = !!(B && RB.cmp), hm = m => { m = Math.round(m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`; };
-  if (A.vista === 'timeline') { A.vista = 'personal'; RB.tl = true; }
+  if (A.vista === 'timeline') { A.vista = 'personal'; RB.tl = true; } if (A.vista === 'resumen') A.vista = 'personal'; // la comparación de la página no tiene «Resumen»
   if (B) B.vista = A.vista; // mismas vistas en los dos escenarios
   const nAs = R => new Set(R.T.filter(t => t.quienN).map(t => t.tid ? 'T' + t.tid : t.asigId + (t.tipoT === 'Inspección' ? 'i' : 'a'))).size;
   const asg = (R, k) => `<div class="rbp-asg">${rbSugAutoHtml_()}<button type="button" class="rbp-go" style="background:#16a34a" onclick="rbAsignarEsc_(${k})">✅ Asignar (${nAs(R)} tarea${nAs(R) === 1 ? '' : 's'})</button><span id="rbp-asg-${k}" style="font-size:12px;font-weight:700"></span></div>`;
