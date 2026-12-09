@@ -60617,9 +60617,9 @@ function tdTablero_(O, dia) {
     return ckColsHtml_((sin.length ? [{ t: '<span class="ad-uav sin" style="width:20px;height:20px;font-size:10px">?</span> Sin asignación', n: sin.length, cards: ord(sin).map(card).join('') }] : []).concat(N.map(n => { const X = ord(O.filter(x => tarPersonalList_(x.r).includes(n))); return { t: `${adAv_(n)} ${esc(aseoNombreCorto_(n))}`, n: X.length, cards: X.map(card).join('') }; })), vac);
   }
   if (vista === 'tabla' && TAR_STATE.sub !== 'rec') { // Tabla de inventarios: «Por tipo» (agrupada por inventario) o «Por urgencia» (todos los campos con hallazgos, sin agrupar)
-    const m = TAR_STATE.tbModo === 'urg' ? 'urg' : 'tipo';
-    const tog = `<div class="ad-seg" style="display:inline-flex;margin:0 0 10px">${[['tipo', '📝 Por tipo'], ['urg', '🚨 Por urgencia']].map(([k, t]) => `<button type="button" class="${m === k ? 'on' : ''}" onclick="TAR_STATE.tbModo='${k}';tdRender_()">${t}</button>`).join('')}</div>`;
-    return tog + (m === 'urg' ? tdTablaUrg_(O, vac) : tdTablaLv_(O, vac)); }
+    const m = TAR_STATE.tbModo === 'urg' ? 'urg' : TAR_STATE.tbModo === 'reel' ? 'reel' : 'tipo';
+    const tog = `<div class="ad-seg" style="display:inline-flex;margin:0 0 10px">${[['tipo', '📝 Por tipo'], ['urg', '🚨 Por urgencia'], ['reel', '🎞️ Reel']].map(([k, t]) => `<button type="button" class="${m === k ? 'on' : ''}" onclick="TAR_STATE.tbModo='${k}';tdRender_()">${t}</button>`).join('')}</div>`;
+    return tog + (m === 'reel' ? tdReel_(O) : m === 'urg' ? tdTablaUrg_(O, vac) : tdTablaLv_(O, vac)); }
   if (vista === 'tabla') {
     const cl = [...new Set(O.map(x => x.r.Clasificacion || TAR_SIN))].sort((a, b) => a === TAR_SIN ? 1 : b === TAR_SIN ? -1 : a.localeCompare(b, 'es'));
     return ckTablaHtml_([['Tipo', '150px'], ['Prioridad', '90px'], ['Estado', '110px'], ['Tarea / nombre', 'minmax(200px,1.4fr)'], ['Personal', '110px'], ['Programación', '150px'], ['Fecha límite', '150px'], ['Fecha', '95px'], ['Clasificación', '150px']],
@@ -77707,6 +77707,54 @@ function tdAlDetalle_(r, w, L, abrir) {
 }
 window.tdTbEdTg_ = function (k) { const C = TAR_STATE.tbEd = TAR_STATE.tbEd || new Set(); TAR_STATE.tbEdTocado = true; if (C.has(k)) C.delete(k); else C.add(k); tdRender_(); };
 // Fotos de un hallazgo en el visor (con flechas si hay varias), sin abrir la sub-card.
+// ═══ v2737 · Inventarios › Tabla › «Reel»: las fotos de los hallazgos una por una, con su contexto a la derecha ═══
+function tdReelCss_() { if (document.getElementById('td-reel-css')) return; const st = document.createElement('style'); st.id = 'td-reel-css'; st.textContent = `
+  .td-reel{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;background:#fff;font-family:Inter,system-ui,sans-serif;min-height:520px}
+  .td-reel .ft{position:relative;background:#0f172a;display:flex;align-items:center;justify-content:center;min-height:420px;max-height:calc(100vh - 230px)}
+  .td-reel .ft img{max-width:100%;max-height:calc(100vh - 230px);object-fit:contain;display:block;cursor:zoom-in}
+  .td-reel .nv{all:unset;cursor:pointer;position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.92);color:#0f172a;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  .td-reel .nv:hover{background:#fff}.td-reel .nv.iz{left:14px}.td-reel .nv.de{right:14px}.td-reel .nv[disabled]{opacity:.3;cursor:default}
+  .td-reel .ct{position:absolute;left:14px;top:12px;padding:4px 11px;border-radius:999px;background:rgba(15,23,42,.72);color:#fff;font-size:12px;font-weight:700}
+  .td-reel .pg{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.18)}.td-reel .pg i{display:block;height:100%;background:#818cf8}
+  .td-reel .inf{padding:20px 22px;display:flex;flex-direction:column;gap:14px;overflow:auto;max-height:calc(100vh - 230px)}
+  .td-reel .cod{font:800 26px/1.1 Inter,system-ui,sans-serif;color:#0f172a;letter-spacing:.01em}.td-reel .nom{font-size:13px;color:#64748b;font-weight:600;margin-top:2px}
+  .td-reel .urg{display:flex;align-items:center;gap:10px;padding:0 0 12px;border-bottom:1px solid #e2e8f0}.td-reel .urg b{font:800 20px/1 Inter,system-ui,sans-serif}.td-reel .urg i{width:14px;height:14px;border-radius:50%;flex:none}
+  .td-reel .lb{font-size:10.5px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+  .td-reel .vl{font-size:14px;font-weight:700;color:#0f172a;line-height:1.35}.td-reel .vl small{display:block;font-size:12px;font-weight:500;color:#64748b}
+  .td-reel .g2{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+  .td-reel .nt{font-size:13.5px;line-height:1.5;color:#1e293b;border-left:3px solid #818cf8;padding-left:10px;white-space:pre-wrap}
+  .td-reel .ac{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:12px;border-top:1px solid #e2e8f0}
+  .td-reel .ac button{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;font-size:12.5px;font-weight:700;border:1px solid #cbd5e1;color:#0f172a;background:#fff}.td-reel .ac button:hover{background:#f1f5f9}.td-reel .ac button.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+  @media (max-width:800px){.td-reel{grid-template-columns:1fr}.td-reel .ft{min-height:260px;max-height:60vh}.td-reel .ft img{max-height:60vh}.td-reel .inf{max-height:none}}`; document.head.appendChild(st); }
+function tdReelSlides_() { const S = []; (TAR_STATE._urgItems || []).forEach((x, i) => { const F = ((x.rr || {}).fotos || []).filter(f => !f.subiendo); F.forEach((f, k) => S.push({ i, k, n: F.length, src: f.loc || BACKEND + (f.url || f.turl) })); }); return S; }
+function tdReelCuerpo_() {
+  const S = TAR_STATE._reelS || [], n = S.length; if (!n) return '';
+  const j = TAR_STATE.reelI = Math.max(0, Math.min(n - 1, Number(TAR_STATE.reelI) || 0)), sl = S[j], x = TAR_STATE._urgItems[sl.i];
+  const a = typeof atAloj_ === 'function' ? atAloj_(x.hid) : { corto: '', nombre: x.hid }, T = Object.values(ASEO.tareas || {}).find(t => t && t.lv && t.lv.key === x.key && t.lv.item === x.it.id);
+  const abrir = x.per && x.per !== tdIGPerDe_(x.r, x.hid, x.P) ? `tdAbrirHijo_('${esc(x.r.ID)}','${esc(x.hid)}','${esc(x.per)}')` : `tdAbrirHijoEn_('${esc(x.r.ID)}','${esc(x.hid)}','${x.P}')`;
+  const campo = x.it.texto || x.s.titulo || PL_TIPOS[x.it.tipo].t, d = (l, v, sm) => `<div><div class="lb">${l}</div><div class="vl">${v}${sm ? `<small>${sm}</small>` : ''}</div></div>`;
+  return `<div class="ft"><img src="${esc(sl.src)}" alt="Foto del hallazgo" onclick="tdUrgFotos_(${sl.i})" title="Clic para ampliar">
+      <span class="ct">📷 ${j + 1} de ${n}${sl.n > 1 ? ` · foto ${sl.k + 1}/${sl.n} de este campo` : ''}</span>
+      <button type="button" class="nv iz" ${j ? '' : 'disabled'} onclick="tdReelIr_(-1)" title="Foto anterior (←)">‹</button><button type="button" class="nv de" ${j < n - 1 ? '' : 'disabled'} onclick="tdReelIr_(1)" title="Foto siguiente (→)">›</button>
+      <span class="pg"><i style="width:${100 * (j + 1) / n}%"></i></span></div>
+    <div class="inf">
+      <div><div class="cod">${esc(a.corto ? String(a.corto).toUpperCase() : '—')}</div><div class="nom">${esc(String(a.nombre || x.hid).replace(/^Calle\s+/i, ''))}</div></div>
+      <div class="urg"><i style="background:${x.niv.c}"></i><div><div class="lb">Urgencia</div><b style="color:${x.niv.c}">${esc(x.niv.t)}</b>${x.niv.manual ? ' <span style="font-size:11px;color:#6366f1;font-weight:700">✎ cambiada a mano</span>' : ''}</div></div>
+      ${d('Campo', esc(campo), x.s.titulo && x.it.texto ? 'Sección: ' + esc(x.s.titulo) : '')}
+      <div class="g2">${d('Calificación', `<span style="color:${x.u.c}">${esc(x.u.t)}</span>`, esc(tdRespTxt_(x.it, x.rr)))}${d('Relevancia', x.crit ? '<span style="color:#dc2626">🚨 Crítico</span>' : 'No crítico')}
+        ${d('Tipo de levantamiento', esc(x.r.Nombre || x.p.titulo || '—'))}${d('Fecha de levantamiento', esc(x.at ? aseoDiaTxt_(String(x.at).slice(0, 10)) : '—'))}</div>
+      ${String(x.rr.nota || '').trim() ? `<div><div class="lb">Notas</div><div class="nt">${esc(String(x.rr.nota).trim())}</div></div>` : d('Notas', '<span style="color:#94a3b8;font-weight:500">Sin notas</span>')}
+      <div class="ac"><button type="button" class="pri" onclick="${abrir}">📝 Abrir inventario</button>${T ? `<button type="button" onclick="atAbrir_('${esc(T.id)}','${esc(T.fecha || '')}')">🔗 Ver tarea</button>` : `<button type="button" onclick="tdCrearTareaLv_(${sl.i})">＋ Crear tarea</button>`}</div>
+    </div>`;
+}
+function tdReel_(O) {
+  const D = tdUrgDatos_(O); if (!D) return '<div class="pc-mv-empty">⏳ Cargando plantillas…</div>';
+  tdReelCss_(); const fh = TAR_STATE.urgHid || ''; TAR_STATE._urgItems = fh ? D.items.filter(x => String(x.hid) === fh) : D.items; TAR_STATE._reelS = tdReelSlides_();
+  if (!TAR_STATE._reelS.length) return `<div class="pc-mv-empty">${D.faltan.length ? '⏳ Cargando las respuestas de los inventarios…' : 'Ningún registro de la tabla tiene fotos todavía.'}</div>`;
+  if (!TAR_STATE._reelKey) { TAR_STATE._reelKey = 1; document.addEventListener('keydown', e => { if (!document.getElementById('td-reel') || !document.getElementById('td-reel').offsetParent || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') || document.querySelector('#ad-drawer.open,.foto-ver,#foto-ver')) return; if (e.key === 'ArrowRight') tdReelIr_(1); else if (e.key === 'ArrowLeft') tdReelIr_(-1); }); }
+  return `<div class="td-reel" id="td-reel">${tdReelCuerpo_()}</div>`;
+}
+window.tdReelIr_ = function (d) { const n = (TAR_STATE._reelS || []).length, j = (Number(TAR_STATE.reelI) || 0) + d; if (j < 0 || j >= n) return; TAR_STATE.reelI = j; const el = document.getElementById('td-reel'); if (el) el.innerHTML = tdReelCuerpo_(); const nx = TAR_STATE._reelS[j + d]; if (nx) { const im = new Image(); im.src = nx.src; } };
 window.tdUrgFotos_ = function (i) { const x = (TAR_STATE._urgItems || [])[i]; if (!x) return; fotoVer_(((x.rr || {}).fotos || []).filter(f => !f.subiendo).map(f => f.loc || BACKEND + (f.url || f.turl)), 0); };
 // «＋ Crear tarea» desde un hallazgo: abre «Nueva tarea» ya llenada y ligada al registro del inventario (Origen/LV_*).
 window.tdCrearTareaLv_ = function (i) {
