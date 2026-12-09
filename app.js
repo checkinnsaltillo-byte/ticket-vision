@@ -74061,7 +74061,7 @@ function rbPersonal_() {
     return /limpieza|mantenimiento/i.test(String(r.Puesto || '')) || rbRoles_(n, r).length || (k.includes('adan') && k.includes('ramos')); });
 }
 function rbChNom_(CH, k) { if (typeof k === 'string' && /^E\d*$/.test(k)) return '🚨 Chofer de emergencia' + (k.length > 1 ? ' ' + k.slice(1) : ''); if (typeof k === 'string' && k.startsWith('P:')) return k.slice(2) + ' (conduce)'; return (CH.nombres || [])[k] || (CH.n > 1 ? `Chofer ${k + 1}` : 'Chofer'); }
-window.rbRol_ = function (n, rol, puesto) { const cur = rbRoles_(n, { Puesto: puesto }), nx = cur.includes(rol) ? cur.filter(x => x !== rol) : cur.concat(rol); rbSet_(n, 'roles', nx); rbRender_(); };
+window.rbRol_ = function (n, rol, puesto) { const cur = rbRoles_(n, { Puesto: puesto }), nx = (cur.includes(rol) ? cur.filter(x => x !== rol) : cur.concat(rol)).filter(x => !(rol === 'chofer' && x === 'apto_chofer')); rbSet_(n, 'roles', nx); rbRender_(); };
 const RB_CHOFER_DEF = { n: 1, cap: 3, espera: 15, base: 'Torreón' }; // base = punto de partida: de ahí sale el personal a la hora de entrada
 function rbChofer_() { const C = Object.assign({}, RB_CHOFER_DEF, (RB.reglas || {}).chofer || {}); return { n: Math.max(1, Number(C.n) || 1), cap: Math.max(1, Number(C.cap) || 3), espera: Math.max(0, Number(C.espera) || 0), base: String(C.base || RB_CHOFER_DEF.base) }; }
 // i) Polos: propiedades cercanas entre sí (se va a pie, sin chofer). Predeterminado según lo indicado por Check Inn.
@@ -74993,12 +74993,10 @@ window.rbEmergCfg_ = async function (k, v) { if (!RB.reglas) return; const E = r
 // Chofer principal: uno solo; si solo una persona tiene rol «Chofer», es la principal por omisión.
 function rbPrincipal_() { const ch = rbPersonal_().filter(r => rbRoles_(rbNomP_(r), r).includes('chofer')).map(rbNomP_), p = (RB.reglas || {}).chofer_principal; return p && ch.includes(p) ? p : ch.length === 1 ? ch[0] : ''; }
 // v2721: casillas «Chofer» (principal) y «Chofer de apoyo» de la ventana lateral; se guardan en la configuración de roles
-window.rbDrCh_ = async function (n, puesto, tipo) { if (!RB.reglas) return; const cur = rbRoles_(n, { Puesto: puesto }), ch = cur.includes('chofer'), pri = rbPrincipal_() === n; let roles = cur, p = (RB.reglas || {}).chofer_principal || '';
-  if (tipo === 'pri') { if (ch && pri) { roles = cur.filter(x => x !== 'chofer'); if (p === n) p = ''; } else { if (!ch) roles = cur.concat('chofer'); p = n; } }
-  else { if (ch && !pri) roles = cur.filter(x => x !== 'chofer'); else { if (!ch) roles = cur.concat('chofer'); if (p === n) p = ''; } }
-  if (roles !== cur) rbSet_(n, 'roles', roles);
-  if (p !== ((RB.reglas || {}).chofer_principal || '')) { RB.reglas.chofer_principal = p; try { await rbPost_({ chofer_principal: p }); } catch (_) {} }
-  rbRender_(); };
+window.rbDrCh_ = async function (n, puesto) { if (!RB.reglas) return; const cur = rbRoles_(n, { Puesto: puesto }), ch = cur.includes('chofer');
+  const roles = ch ? cur.filter(x => x !== 'chofer' && x !== 'apto_chofer').concat('apto_chofer') : cur.filter(x => x !== 'apto_chofer').concat('chofer', 'apto_chofer');
+  if (ch && (RB.reglas.chofer_principal || '') === n) { RB.reglas.chofer_principal = ''; try { await rbPost_({ chofer_principal: '' }); } catch (_) {} }
+  await rbSet_(n, 'roles', roles); rbRender_(); };
 window.rbPrincipalSet_ = async function (n) { if (!RB.reglas) return; const v = rbPrincipal_() === n ? '' : n; RB.reglas.chofer_principal = v; rbRender_(); try { await rbPost_({ chofer_principal: v }); } catch (_) {} };
 function rbSugAuto_() { const v = (RB.reglas || {}).sug_auto; return v == null ? true : !!v; }
 window.rbSugAutoSet_ = async function () { if (!RB.reglas) return; RB.reglas.sug_auto = !rbSugAuto_(); if (RB.dr) rbDrPintar_(); else rbRender_(); try { await rbPost_({ sug_auto: RB.reglas.sug_auto }); } catch (_) {} };
@@ -75273,7 +75271,7 @@ function rbDrPintar_() {
   const EST = [];
   const filas = P.map(r => { const n = nom(r), e = rbEstado_(n, dia, rbDias_(r.Dias_trabajo).has(dk)), x = L[n] || {}; EST.push(e);
     return `<tr><td class="rb-n"><b>${pcEsc(aseoNombreCorto_(n))}</b><small>${(h => `🕘 ${rbHoraTxt_(h.entrada)}–${rbHoraTxt_(h.salida)}`)(rbHorP_(n))} · ${pcEsc([x.ed1, x.ed2].filter(Boolean).join(' · ') || 'Sin edificio asignado')}</small></td>
-      <td>${(RL => { const jn = pcEsc(JSON.stringify(n)), jp = pcEsc(JSON.stringify(String(r.Puesto || ''))), ch = RL.includes('chofer'); return `<div style="display:flex;flex-wrap:wrap;gap:6px 12px">${ckR(RL.includes('limpieza'), 'Limpieza', `rbRol_(${jn},'limpieza',${jp})`, 'Hace limpiezas ese día')}${ckR(ch && PRI === n, 'Chofer', `rbDrCh_(${jn},${jp},'pri')`, 'Chofer principal: maneja primero')}${ckR(ch && PRI !== n, 'Chofer de apoyo', `rbDrCh_(${jn},${jp},'apo')`, 'Chofer de apoyo: maneja cuando hace falta un segundo vehículo')}</div>`; })(rbRoles_(n, r))}</td>
+      <td>${(RL => { const jn = pcEsc(JSON.stringify(n)), jp = pcEsc(JSON.stringify(String(r.Puesto || ''))), ch = RL.includes('chofer'); const puedeL = /limpieza/i.test(String(r.Puesto || '')) || RL.includes('limpieza'), apto = ch || RL.includes('apto_chofer'); return `<div style="display:flex;flex-wrap:wrap;gap:6px 12px">${puedeL ? ckR(RL.includes('limpieza'), 'Limpieza', `rbRol_(${jn},'limpieza',${jp})`, 'Hace limpiezas') : ''}${ch && PRI === n ? `<span title="Chofer principal: maneja siempre. Se cambia en Programación › Chofer principal" style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:#0f172a;white-space:nowrap"><i style="width:16px;height:16px;box-sizing:border-box;border-radius:4px;background:#94a3b8;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:800">✓</i>Chofer</span>` : apto ? ckR(ch, 'Chofer de apoyo', `rbDrCh_(${jn},${jp},'apo')`, 'Chofer de apoyo: maneja cuando hace falta un segundo vehículo') : ''}</div>`; })(rbRoles_(n, r))}</td>
       <td style="text-align:right"><span class="rbd-lb">Asistencia</span><button type="button" class="rb-c rbd-${e}" onclick="rbClic_(${pcEsc(JSON.stringify(n))},'${dia}','${e}')" title="Clic: ${RB_EST[RB_EST[e].sig].t}">${RB_EST[e].t}</button></td></tr>`; }).join('');
   const R = RB.prog && RB.prog.dia === dia ? RB.prog : null, nA = R ? R.T.filter(t => t.quienN).length : 0;
   const top = dr.querySelector('.ad-db') ? dr.querySelector('.ad-db').scrollTop : 0;
