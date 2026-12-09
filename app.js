@@ -74706,9 +74706,9 @@ function rbTDiaHtml_(simple) {
     const sols = sol(f.solE, '↘ Entrada temprana', '12:00 p.m.') + sol(f.solS, '↗ Salida tardía', '11:00 a.m.'), ins = t.tipoT === 'Inspección';
     return `<tr class="rbtd-r ${on ? 'on' : 'off'} ${f.noSale || f.atr ? 'al' : ''} ${f.ext ? 'ex' : ''}" onclick="rbTSel_(${pcEsc(JSON.stringify(t.id))})">
       <td class="ck st"><div class="rbtd-al"><span class="rbtd-ck"><i>${on ? '✓' : ''}</i></span><span class="rbtd-cod">${pcEsc(t.cod || '—')}</span>${f.medio ? `<span class="rbtd-src" style="--c:${f.medio.c}"><i></i>${pcEsc(f.medio.t)}</span>` : ''}</div></td>
-      <td>${rbAsgHtml_(t, dia)}</td><td><div class="rbtd-av">${av}</div></td><td><div class="rbtd-chips">${det || nada}</div></td>
+      <td>${rbAsgHtml_(t, dia)}</td><td><span class="rbtd-tt ${ins ? 'ins' : 'lim'}">${ins ? '🔍' : '🧹'} ${pcEsc(t.tipoT)}</span>${t.titulo ? `<small class="rbtd-sub">${pcEsc(t.titulo)}</small>` : ''}</td><td><div class="rbtd-av">${av}</div></td><td><div class="rbtd-chips">${det || nada}</div></td>
       <td>${f.prio ? prio4Html_(f.prio) : nada}</td><td><div class="rbtd-chips">${(f.eId || f.sId) ? rbTSolHtml_(f) : nada}</div></td><td>${rbTNoSaleHtml_(f, dia)}</td>
-      <td><span class="rbtd-tt ${ins ? 'ins' : 'lim'}">${ins ? '🔍' : '🧹'} ${pcEsc(t.tipoT)}</span>${t.titulo ? `<small class="rbtd-sub">${pcEsc(t.titulo)}</small>` : ''}</td>${simple ? '' : `<td><span class="rbtd-tipo">${pcEsc(t.tipoA)}</span></td>
+      ${simple ? '' : `<td><span class="rbtd-tipo">${pcEsc(t.tipoA)}</span></td>
       <td><span class="rbtd-dur" style="--w:${Math.min(100, Math.round((t.dur || 0) / 90 * 100))}%"><b>${rbDurTxt_(t.dur)}${t.durEst ? '*' : ''}</b></span></td>`}</tr>`; };
   const props = [...new Set(T.map(t => t.prop || '—'))].sort((a, b) => a.localeCompare(b, 'es'));
   let nVis = 0;
@@ -74739,7 +74739,7 @@ function rbTDiaHtml_(simple) {
     <div class="rbtd-bar"><button type="button" class="rb-tlbtn" style="margin:0;font-size:12px;padding:5px 12px" onclick="rbTTodas_(true)">✓ Todas</button><button type="button" class="rb-tlbtn" style="margin:0;font-size:12px;padding:5px 12px" onclick="rbTTodas_(false)">Ninguna</button>
       <div class="rbtd-f">${FL.map(([k, l, fn]) => `<button type="button" class="${F === k ? 'on' : ''}" onclick="rbTF_('${k}')">${l}<em>${T.filter(fn).length}</em></button>`).join('')}</div>
       <button type="button" class="rb-tlbtn" style="margin:0 0 0 auto;font-size:12px;padding:5px 10px" onclick="RB.tdia=null;rbRender_()" title="Volver a leer las tareas del día">↻ Actualizar</button>${rbAutoHtml_()}<button type="button" class="rb-param"${rbSup_() ? ' style="display:none"' : ''} onclick="rbAyuda_()" title="Reglas, condiciones y ponderación de la programación">⚙️ Parámetros</button></div>`}
-    ${T.length ? `<div class="rbtd-w"><table class="rbtd"><thead><tr><th class="st">Alojamiento</th><th>Asignación</th><th>Aviso</th><th>Detalles</th><th>Prioridad</th><th>Solicitudes</th><th>No ha salido</th><th>Tarea</th>${simple ? '' : '<th>Tipo</th><th>Duración</th>'}</tr></thead><tbody>${filas || `<tr><td colspan="${NC}" class="rbtd-nd" style="padding:18px;text-align:center">Ninguna tarea coincide con el filtro.</td></tr>`}</tbody></table></div>` : '<div class="rb-s">No hay limpiezas ni inspecciones pendientes para ese día.</div>'}`;
+    ${T.length ? `<div class="rbtd-w"><table class="rbtd"><thead><tr><th class="st">Alojamiento</th><th>Asignación</th><th>Tarea</th><th>Aviso</th><th>Detalles</th><th>Prioridad</th><th>Solicitudes</th><th>No ha salido</th>${simple ? '' : '<th>Tipo</th><th>Duración</th>'}</tr></thead><tbody>${filas || `<tr><td colspan="${NC}" class="rbtd-nd" style="padding:18px;text-align:center">Ninguna tarea coincide con el filtro.</td></tr>`}</tbody></table></div>` : '<div class="rb-s">No hay limpiezas ni inspecciones pendientes para ese día.</div>'}`;
 }
 window.rbDiaPaso_ = function (d) { const x = tarParseIso_(RB.pdia || aseoHoyIso_()); x.setDate(x.getDate() + d); rbDiaSel_(d ? tarIso_(x) : aseoHoyIso_()); };
 window.rbDiaSel_ = async function (v) {
