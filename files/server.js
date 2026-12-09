@@ -18519,7 +18519,8 @@ app.post("/aseo/autonotif", async (req, res) => {
     const perfiles = {};
     Object.entries(b.perfiles && typeof b.perfiles === "object" ? b.perfiles : {}).slice(0, 60).forEach(([n, v]) => {
       const nom = String(n || "").trim().slice(0, 80); if (!nom || !v) return;
-      perfiles[nom] = { rol: v.rol === "admin" ? "admin" : v.rol === "empleado" ? "empleado" : "", auto: _aseoAutoDe(v),
+      perfiles[nom] = { rol: v.rol === "admin" ? "admin" : v.rol === "empleado" ? "empleado" : v.rol === "supervisor" ? "supervisor" : "", auto: _aseoAutoDe(v),
+        sup: v.rol === "supervisor" ? { ver: !!(v.sup || {}).ver, asignar: !!(v.sup || {}).asignar, validar: !!(v.sup || {}).validar, reprog: !!(v.sup || {}).reprog } : undefined, // Supervisor: para el bot es un empleado; en el panel tiene las funciones marcadas
         recordatorio: v.recordatorio !== false, cierre: v.cierre !== false, canal: v.canal === "sms" || v.canal === "ambos" ? v.canal : "whatsapp",
         pruebaComo: String(v.pruebaComo || "").trim().slice(0, 80) };
     });

@@ -68636,7 +68636,7 @@ function aseoEnsureCss_() {
   .np-tel{font-size:11px;font-weight:500;color:#6b7280;margin-left:6px;white-space:nowrap}
   .np-tag.wa{background:#dcfce7;color:#15803d}.np-tag.sms{background:#dbeafe;color:#1d4ed8}.np-tag.am{background:#ede9fe;color:#6d28d9}
   .mv-tel{text-decoration:none}
-  .np-tag.admin{background:#eef2ff;color:#4338ca}.np-tag.empleado{background:#e0f2fe;color:#0369a1}
+  .np-tag.admin{background:#eef2ff;color:#4338ca}.np-tag.empleado{background:#e0f2fe;color:#0369a1}.np-tag.supervisor{background:#ccfbf1;color:#0f766e}
   .np-tag.s{background:#ecfdf5;color:#047857}.np-tag.r{background:#fff7ed;color:#c2410c}.np-tag.a{background:#fef9c3;color:#a16207}.np-tag.n{background:transparent;color:#9aa1ad;padding-left:0}
   .np-car{color:#9aa1ad;font-size:12px}
   .np-b{padding:2px 12px 12px;border-top:1px solid #f0f1f4}
@@ -69252,7 +69252,12 @@ function adCanonMap_(nombres) { const M = new Map(), C = []; [...new Set(nombres
 // v2128: en modo personal, Inventarios / Incidencias / Objetos muestran SOLO lo asignado o reportado por la persona.
 function clSoloMio_(nombres) { return !(typeof clModoPersonal_ === 'function' && clModoPersonal_()) || clEsMio_(nombres); }
 // v2168: Adán ve TODAS las tareas de Operaciones (aunque no tenga asignación); los demás empleados solo las suyas.
-function clVeTodo_(yo) { return clNorm_(yo)[0] === 'adan'; }
+function clVeTodo_(yo) { return clNorm_(yo)[0] === 'adan' || !!clSupDe_(yo).ver; }
+// v2694 · Rol «Supervisor» (Configuración admin › Bot de Operaciones): en Operaciones es un empleado con funciones extra marcadas por casilla.
+// sup = { ver: cards de todo el personal, asignar: responsables, validar: estados, reprog: cambiar fecha }
+const CL_SUP = [['ver', '👁 Ver las cards de todo el personal', 'Ve todas las cards, tareas, incidencias y objetos de Operaciones, no solo las suyas'], ['asignar', '👥 Asignar o cambiar responsables', 'Puede asignar personal también en las cards que aún no tienen a nadie'], ['validar', '✅ Validar estados', 'Puede validar (o quitar la validación de) un aseo marcado como Terminado'], ['reprog', '📅 Reprogramar', 'Puede cambiar la fecha de un aseo desde la ventana de detalles']];
+function clSupDe_(yo) { const P = ((typeof ASEO !== 'undefined' && ASEO.autonotif) || {}).perfiles || {}, k = yo ? Object.keys(P).find(x => clMisma_(x, yo)) : ''; return k && P[k].rol === 'supervisor' ? (P[k].sup || {}) : {}; }
+function clCap_(c) { if (!(typeof clModoPersonal_ === 'function' && clModoPersonal_())) return true; return !!clSupDe_(clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || '')[c]; }
 function clEsMio_(nombres) { const yo = clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || ''; return clVeTodo_(yo) || (nombres || []).some(n => clMisma_(n, yo)); }
 function ckVerComoHtml_() {
   if (!clEsAdminReal_()) return '';
@@ -69423,7 +69428,7 @@ window.adEstClick_ = function (id, hid, k, tarea) {
   const MP = typeof clModoPersonal_ === 'function' && clModoPersonal_();
   if (k === 'terminado' && cur === 'inspeccionado') return; // con «Inspeccionado» activo, «Terminado» no se puede quitar
   if (k === 'terminado' && !tarea) {
-    if (cur === 'terminado') { if (MP) return; return val ? aseoDesvalidar_(id, hid, true) : aseoSetEstado_(id, hid, 'terminado', true); }
+    if (cur === 'terminado') { if (MP && !clCap_('validar')) return; return val ? aseoDesvalidar_(id, hid, true) : aseoSetEstado_(id, hid, 'terminado', true); }
     return aseoSetEstado_(id, hid, 'terminado', false);
   }
   if (k === 'inspeccionado') {
@@ -70752,7 +70757,7 @@ function adPintar_(nuevo) {
       <div class="ad-sub">${I.esHoyC ? 'Hoy' : aseoDiaTxt_(I.hoy)} · <i style="background:${E.c}"></i>${E.t} · ${prio4Html_(I.prio)}${I.prioritaria ? ' · <b style="color:#4f46e5">Prioritaria</b>' : ''}</div>
       ${I.aviso ? `<div class="ad-badge ${I.aviso.c}"><i></i>${pcEsc(I.aviso.t)}</div>` : ''}</div>
     <div class="ad-db at-f adx-db adx-fmt ${SOLO ? 'adx-solo' : ''}" data-solo="${SOLO}">
-      <div class="adx-top" data-sec="equipo"><div class="adx-adm">${aseoFechaCampo_(I.asigId, I.hid, I.hoy, I.g.reprogDe)}</div>
+      <div class="adx-top" data-sec="equipo"><div class="adx-adm adx-fecha">${aseoFechaCampo_(I.asigId, I.hid, I.hoy, I.g.reprogDe)}</div>
         <label class="at-l">Tipo de tarea</label><div class="ad-steps" style="grid-template-columns:repeat(3,1fr)">${Object.entries(AT_DEPTO).map(([k, X]) => { const on = (AT_DEPTO[I.depto] ? I.depto : 'limpieza') === k; return `<button type="button" class="${on ? 'on' : ''}" style="--c:${X.c}" ${on ? '' : 'disabled title="Este tipo lo define la reserva: salida = Limpieza · solo entrada = Inspección"'}>${X.ico} ${X.t}</button>`; }).join('')}</div>
         <label class="at-l">Tipo de servicio</label><div class="ad-steps" style="grid-template-columns:repeat(4,1fr)">${AX_SRV.map(([sk, st, c]) => `<button type="button" class="${srvCur === sk ? 'on' : ''}" style="--c:${c}" onclick="axSetSrv_('${id}','${hid}','${sk}')">${st}</button>`).join('')}</div>
         ${I.soloEnt ? `<div class="at-hint adx-adm">Solo entra huésped hoy: no se programa limpieza, se requiere <b>inspección</b> antes de la entrada.${I.ultSal ? ` Última salida: ${aseoDiaTxt_(I.ultSal)} (${I.diasUlt === 0 ? 'hoy' : 'hace ' + I.diasUlt + ' día' + (I.diasUlt === 1 ? '' : 's')}).` : ''}</div>` : ''}${autoCO ? '<div class="at-hint adx-adm">Asignado automáticamente: la card se generó en la fecha de salida de la reserva.</div>' : ''}
@@ -70922,7 +70927,7 @@ function adEmpFiltrar_(dr) {
     const mod = document.getElementById('module-aseo');
     const esInc = typeof IC !== 'undefined' && !!(IC.f || IC.dr);
     const on = !!(dr && mod && !mod.classList.contains('hidden') && clModoPersonal_() && !esInc);
-    dr.classList.toggle('emp-lim', on);
+    dr.classList.toggle('emp-lim', on); dr.classList.toggle('cap-reprog', on && clCap_('reprog'));
     const db = dr.querySelector('.ad-db'); if (!db) return;
     let kind = '';
     Array.from(db.children).forEach(el => {
@@ -70938,7 +70943,7 @@ function adEmpFiltrar_(dr) {
 }
 (function () {
   if (window._adEmpObs) return; window._adEmpObs = true;
-  const st = document.createElement('style'); st.textContent = '#ad-drawer.emp-lim .ad-ft{display:none!important}'; document.head.appendChild(st);
+  const st = document.createElement('style'); st.textContent = '#ad-drawer.emp-lim .ad-ft{display:none!important}#ad-drawer.emp-lim.cap-reprog .adx-adm.adx-fecha{display:block!important}html body #module-aseo.cl-emp.cap-asignar .ad-asg{display:inline-block!important;pointer-events:auto!important}'; document.head.appendChild(st);
   let obsDr = null;
   const att = () => { const dr = document.getElementById('ad-drawer'); if (!dr || dr === obsDr) return; obsDr = dr; new MutationObserver(() => adEmpFiltrar_(dr)).observe(dr, { childList: true }); adEmpFiltrar_(dr); };
   new MutationObserver(att).observe(document.body, { childList: true });
@@ -71526,6 +71531,7 @@ function npPerfilDe_(n) { return ASEO._np.perfiles[n] || { rol: '', auto: { resu
 const NP_PUEDE = {
   admin: ['Todo lo del empleado, y además:', 'Levantar tareas de mantenimiento, insumos e inspección', 'Levantar incidencias y crearles tareas correctivas', 'Crear tareas nuevas', 'Aceptar entradas tempranas y salidas tardías', 'Reprogramar tareas y cambiar sus fechas', 'Validar estados de tareas e incidencias', 'Cambiar la prioridad y asignar responsables', 'Consultar resúmenes, incidencias, historial y datos del huésped'],
   empleado: ['Consultar los detalles básicos de SUS tareas', 'Cambiar el estado de SUS tareas (sin validarlo)', 'Avisar que un huésped no ha desalojado'],
+  supervisor: ['Con el bot de WhatsApp: lo mismo que un empleado', 'En el módulo Operaciones: además, las funciones que le marques abajo'],
   '': ['Si está en Personal con celular, puede registrar entrada/salida y consultar SUS tareas (igual que un empleado)', 'No recibe avisos automáticos ni su lista actualizada cuando cambian sus tareas']
 };
 // Celular del Personal (10 dígitos) para mostrarlo junto al nombre.
@@ -71739,7 +71745,8 @@ window.npAbrir_ = async function () {
 };
 function npResumen_(pf) {
   const b = [];
-  if (pf.rol) b.push(`<span class="np-tag ${pf.rol}">${pf.rol === 'admin' ? 'Administrador' : 'Empleado'}</span>`);
+  if (pf.rol) b.push(`<span class="np-tag ${pf.rol}">${pf.rol === 'admin' ? 'Administrador' : pf.rol === 'supervisor' ? 'Supervisor' : 'Empleado'}</span>`);
+  if (pf.rol === 'supervisor') { const n = CL_SUP.filter(x => (pf.sup || {})[x[0]]).length; b.push(`<span class="np-tag s">${n} función${n === 1 ? '' : 'es'} extra</span>`); }
   const a = npAuto_(pf.auto);
   if (pf.rol === 'admin') { if (a.resumen) b.push('<span class="np-tag s">📋 Resumen 2 pm</span>'); if (a.alertas) b.push('<span class="np-tag s">🚨 Alertas</span>'); if (a.cambios) b.push('<span class="np-tag s">🔄 Cambios</span>'); }
   if (pf.recordatorio && pf.rol) b.push('<span class="np-tag r">🔔 Recordatorio</span>');
@@ -71755,8 +71762,9 @@ function npFila_(n) {
     <div class="np-h" onclick="npToggleFila_(this.parentNode.dataset.n)">${adAv_(n)}<div class="np-nm"><b>${en}</b>${npTel_(n) ? `<span class="np-tel">📞 ${npTel_(n).replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}</span>` : '<span class="np-tel" style="color:#dc2626">sin celular</span>'}<div class="np-tags">${npResumen_(pf)}</div></div><span class="np-car">${ab ? '▾' : '▸'}</span></div>
     ${ab ? `<div class="np-b">
       <div class="np-lab">Rol</div>
-      <div class="ad-steps np-rol" style="grid-template-columns:repeat(3,1fr)">${[['admin', 'Administrador'], ['empleado', 'Empleado'], ['', 'Desactivado']].map(([k, t]) => `<button type="button" class="${pf.rol === k ? 'on' : ''}" style="--c:${k === 'admin' ? '#4f46e5' : k === 'empleado' ? '#0ea5e9' : '#9aa1ad'}" onclick="npRol_(this.closest('.np-p').dataset.n,'${k}')">${t}</button>`).join('')}</div>
+      <div class="ad-steps np-rol" style="grid-template-columns:repeat(4,1fr)">${[['admin', 'Administrador'], ['supervisor', 'Supervisor'], ['empleado', 'Empleado'], ['', 'Desactivado']].map(([k, t]) => `<button type="button" class="${pf.rol === k ? 'on' : ''}" style="--c:${k === 'admin' ? '#4f46e5' : k === 'supervisor' ? '#0d9488' : k === 'empleado' ? '#0ea5e9' : '#9aa1ad'}" onclick="npRol_(this.closest('.np-p').dataset.n,'${k}')">${t}</button>`).join('')}</div>
       <ul class="np-puede">${(NP_PUEDE[pf.rol || ''] || []).map((t, i) => `<li class="${pf.rol === 'admin' && !i ? 'h' : ''}">${t}</li>`).join('')}</ul>
+      ${pf.rol === 'supervisor' ? `<div class="np-lab">Funciones extra en Operaciones</div>${CL_SUP.map(([k, t, d]) => ck(!!(pf.sup || {})[k], t, d, `npSup_(this.closest('.np-p').dataset.n,'${k}')`)).join('')}` : ''}
       <div class="np-lab">Canal de envío ${npTel_(n) ? `· ${npTel_(n).replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}` : '· <span style="color:#dc2626">sin celular en Personal</span>'}</div>
       <div class="ad-steps" style="grid-template-columns:repeat(3,1fr)">${Object.entries(NP_CANAL).map(([k, C]) => `<button type="button" class="${(pf.canal || 'whatsapp') === k ? 'on' : ''}" style="--c:${C.c}" onclick="npCanal_(this.closest('.np-p').dataset.n,'${k}')">${C.t}</button>`).join('')}</div>
       ${pf.rol ? `<div class="np-lab">Mensajes que recibe</div>
@@ -71833,6 +71841,12 @@ window.npRol_ = function (n, rol) {
   pf.rol = rol;
   if (rol === 'admin') { if (!Object.values(npAuto_(pf.auto)).some(Boolean)) pf.auto = { resumen: true, alertas: true, cambios: false }; }
   else if (rol === 'empleado') { pf.recordatorio = true; }
+  else if (rol === 'supervisor') { pf.recordatorio = true; if (!pf.sup) pf.sup = { ver: true }; }
+  npRefila_(n); npGuardar_();
+};
+window.npSup_ = function (n, k) {
+  const pf = ASEO._np.perfiles[n] = Object.assign(npPerfilDe_(n), {});
+  pf.sup = Object.assign({}, pf.sup); pf.sup[k] = !pf.sup[k];
   npRefila_(n); npGuardar_();
 };
 window.npSet_ = function (n, k) {
@@ -71888,7 +71902,7 @@ function aseoRenderSide_() {
     const nIn = gs.filter(g => g.ent.length).length;
     const nX = gs.filter(g => g.extra).length, nE = gs.filter(g => g.soloEnt).length;
     const MP = clModoPersonal_();
-    document.getElementById('module-aseo')?.classList.toggle('cl-emp', MP);
+    document.getElementById('module-aseo')?.classList.toggle('cl-emp', MP); document.getElementById('module-aseo')?.classList.toggle('cap-asignar', MP && clCap_('asignar'));
     document.body.classList.toggle('cl-emp-u', MP);
     if (ASEO._mpNav === true && MP === false && ASEO._defPend) { // el rol se resolvió tarde (administrador): aplica la entrada predeterminada Limpieza · Por usuario
       ASEO._defPend = false; ASEO.sub = 'limpieza'; ASEO.sec = 'aseo'; ASEO.vista = 'usuario'; ASEO.calSig = ''; ASEO._mpNav = MP;
