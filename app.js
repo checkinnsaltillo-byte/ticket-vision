@@ -27618,14 +27618,23 @@ function oeEditor_(r) {
 function oeRender_() {
   const p = document.getElementById('oe-pan'); if (!p) return;
   OE.sim = oeSim_();
-  const reglas = OE.reglas.map(r => `<div class="oe-r ${OE.abierta === r.id ? 'ab' : ''}" data-oe-r="${r.id}">
+  // v2752: las reglas de fechas se separan — las que caen de hoy a 30 días van arriba como sugeridas (con aviso); las más lejanas o ya pasadas, en «Otras estrategias del año».
+  const hoyI = ocupTarIso_(new Date()), en30 = (() => { const d = new Date(); d.setDate(d.getDate() + 30); return ocupTarIso_(d); })();
+  const cls = r => { const c = r.cond || {}; if (c.t !== 'fechas' || !c.desde || !c.hasta) return 'n'; return c.hasta >= hoyI && c.desde <= en30 ? 'p' : 'o'; };
+  const fF = i => ocupTarDate_(i).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+  const prox = OE.reglas.filter(r => cls(r) === 'p'), otras = OE.reglas.filter(r => cls(r) === 'o').sort((a, b) => (a.cond.hasta < hoyI) - (b.cond.hasta < hoyI) || a.cond.desde.localeCompare(b.cond.desde)), norm = OE.reglas.filter(r => cls(r) === 'n');
+  const fila = r => `<div class="oe-r ${OE.abierta === r.id ? 'ab' : ''}" data-oe-r="${r.id}">
     <div class="oe-rh" onclick="oeAbrirRegla_('${r.id}')"><button type="button" class="oe-sw ${r.on ? 'on' : ''}" title="${r.on ? 'Activa' : 'Apagada'}" onclick="event.stopPropagation();oeOn_('${r.id}',this)"></button>
       <div class="oe-rt"><b><span data-oe="nom">${esc(r.nombre)}</span><em data-oe="sg" class="oe-sg" ${oeSucia_(r) ? '' : 'hidden'}>Sin guardar</em></b><small data-oe="sum">${esc(oeSum_(r))}</small></div><span data-oe="bd">${oeBadge_(r)}</span>
       <svg class="oe-ch" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></div>
-    <div class="oe-ed">${OE.abierta === r.id ? oeEditor_(r) : ''}</div></div>`).join('');
+    <div class="oe-ed">${OE.abierta === r.id ? oeEditor_(r) : ''}</div></div>`;
+  const reglas = norm.map(fila).join('');
+  const apag = prox.filter(r => !r.on), otrasAb = OE._otras || otras.some(r => r.id === OE.abierta);
+  const avisoP = prox.length ? `<div class="oe-sec"><span>⭐ Sugeridas para estas fechas · ${prox.length}</span></div><p class="oe-nota" style="margin-top:0;background:#fef3c7;border:1px solid #fcd34d;color:#78350f;border-radius:10px;padding:9px 11px"><b>⚠️ Importante:</b> ${prox.map(r => `<b>${esc(r.nombre)}</b> (${fF(r.cond.desde)} – ${fF(r.cond.hasta)})`).join(', ')} ${prox.length === 1 ? 'cae' : 'caen'} dentro de los próximos 30 días. ${apag.length ? `${apag.length === 1 ? 'Está apagada' : apag.length === prox.length ? 'Están apagadas' : apag.length + ' están apagadas'}: revísala${apag.length === 1 ? '' : 's'} y enciéndela${apag.length === 1 ? '' : 's'} para que se considere${apag.length === 1 ? '' : 'n'}.` : 'Ya están encendidas.'}</p>${prox.map(fila).join('')}` : '';
+  const otrasH = otras.length ? `<details class="oe-otras" ${otrasAb ? 'open' : ''} ontoggle="OE._otras=this.open"><summary class="oe-sec" style="cursor:pointer;list-style:none"><span>▸ Otras estrategias del año · ${otras.length}</span><small style="font-weight:500;color:#64748b">fechas a más de 30 días o ya pasadas</small></summary>${otras.map(fila).join('')}</details>` : '';
   p.querySelector('.oe-b').innerHTML = `<p class="oe-nota">Cada regla revisa las noches libres y propone un precio. Si dos reglas aplican a la misma noche, gana la que está más arriba en la lista. Por ahora las reglas se guardan y se simulan con el calendario actual: <b>todavía no cambian precios en Lodgify</b>.</p>
-    <div class="oe-sec"><span>Mis reglas · ${OE.reglas.length}</span><button type="button" class="oe-lk" onclick="oeNueva_()">＋ Regla en blanco</button></div>
-    ${reglas || '<p class="oe-nota" style="margin-top:0">Aún no tienes reglas. Empieza con una de las estrategias sugeridas de abajo.</p>'}
+    ${avisoP}<div class="oe-sec"><span>Mis reglas · ${norm.length}</span><button type="button" class="oe-lk" onclick="oeNueva_()">＋ Regla en blanco</button></div>
+    ${reglas || (OE.reglas.length ? '' : '<p class="oe-nota" style="margin-top:0">Aún no tienes reglas. Empieza con una de las estrategias sugeridas de abajo.</p>')}${otrasH}
     <div class="oe-sec"><span>Estrategias sugeridas</span></div>
     ${OE_PLANT.map((t, i) => `<div class="oe-p"><div class="oe-rt"><b>${esc(t.t)}</b><small>${esc(t.d)}</small></div><button type="button" class="oe-lk" onclick="oeNueva_(${i})">＋ Usar</button></div>`).join('')}`;
   oeFoot_();
