@@ -27043,8 +27043,9 @@ function ocupEvtOn_() { try { return localStorage.getItem('ocup-evt') !== '0'; }
 function ocupEvtCss_() {
   if (document.getElementById('ocup-evt-css')) return; const st = document.createElement('style'); st.id = 'ocup-evt-css';
   st.textContent = `.ocup-head-cell.has-evt{cursor:pointer}
-.ocup-head-cell .oc-ev{position:absolute;top:3px;right:3px;display:flex;gap:2px;pointer-events:none}
-.ocup-head-cell .oc-ev i{width:6px;height:6px;border-radius:50%;display:block}
+.ocup-head-cell .oc-ev{position:absolute;top:-8px;left:50%;transform:translateX(-50%);max-width:calc(100% - 2px);box-sizing:border-box;padding:1px 4px;border-radius:99px;font:800 8.5px/11px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:3;color:#fff;background:#f59e0b}
+.ocup-head-cell .oc-ev.o{background:#dc2626}.ocup-head-cell .oc-ev.f{background:#fde68a;color:#78350f}.ocup-head-cell .oc-ev.v{background:#0ea5e9}
+.ocup-head-cell .oc-ev.m1{top:-4px}
 .ocup-head-cell .oc-vac{position:absolute;left:0;right:0;bottom:0;height:3px;background:#0ea5e9;pointer-events:none}
 .oc-evt-off .oc-ev,.oc-evt-off .oc-vac{display:none}.oc-evt-off .ocup-head-cell.has-evt{cursor:default}
 #ocup-evt-btn{display:inline-flex;align-items:center;gap:7px}
@@ -27056,8 +27057,16 @@ function ocupEvtCss_() {
 #ocup-evt-pop div i{width:8px;height:8px;border-radius:50%;flex:none;margin-top:4px}
 #ocup-evt-pop small{display:block;color:#64748b;font-size:11px}`; document.head.appendChild(st);
 }
-function ocupEvtCelda_(iso) { const L = ocupEvtDe_(iso); if (!L) return null; const ks = ['o', 'f'].filter(k => L.some(x => x.k === k));
-  return { tit: L.map(x => x.n).join(' · '), html: (ks.length ? `<span class="oc-ev">${ks.map(k => `<i style="background:${OCUP_EVT.tipos[k][1]}"></i>`).join('')}</span>` : '') + (L.some(x => x.k === 'v') ? '<span class="oc-vac"></span>' : '') }; }
+// v2750: letrerito con el nombre corto del evento, montado sobre el borde superior del encabezado (no agrega renglón).
+const OCUP_EVT_CORTO = { 'Día de la Constitución (puente)': 'Puente', 'Natalicio de Benito Juárez (puente)': 'Puente', 'Día de la Revolución (puente)': 'Puente', 'Día del Trabajo': 'Día Trabajo', 'Día de la Independencia': 'Independ.', 'Transmisión del Poder Ejecutivo Federal': 'Toma poder', 'Jornada electoral federal': 'Elecciones',
+  'Miércoles de Ceniza': 'Ceniza', 'Domingo de Ramos': 'Ramos', 'Jueves Santo': 'Jue. Santo', 'Viernes Santo': 'Vie. Santo', 'Sábado de Gloria': 'Sáb. Gloria', 'Domingo de Pascua': 'Pascua', 'Día de Reyes': 'Reyes', 'Día de la Candelaria': 'Candelaria', 'Aniversario de la Constitución': 'Constituc.',
+  'Día del Amor y la Amistad': 'S. Valentín', 'Día de la Bandera': 'Bandera', 'Día de la Familia': 'Familia', 'Día Internacional de la Mujer': 'Día Mujer', 'Expropiación Petrolera': 'Expropiac.', 'Natalicio de Benito Juárez · inicio de la primavera': 'Primavera', 'Día del Niño': 'Día Niño', 'Batalla de Puebla': '5 de mayo',
+  'Día de las Madres': 'Madres', 'Día del Maestro': 'Maestro', 'Día del Estudiante': 'Estudiante', 'Día del Padre': 'Día Padre', 'Aniversario de la fundación de Saltillo': 'Saltillo', 'Santo Cristo de la Capilla (Saltillo)': 'Sto. Cristo', 'Niños Héroes': 'N. Héroes', 'Grito de Independencia': 'Grito',
+  'Día de la Raza': 'Día Raza', 'Día de Todos los Santos': 'T. Santos', 'Día de Muertos': 'Muertos', 'Aniversario de la Revolución': 'Revolución', 'El Buen Fin': 'Buen Fin', 'Día de la Virgen de Guadalupe': 'Guadalupe', 'Inicio de las posadas': 'Posadas', 'Día de los Santos Inocentes': 'Inocentes',
+  'Vacaciones de verano': 'Vac. verano', 'Vacaciones de invierno': 'Vac. invier.', 'Vacaciones de Semana Santa': 'Vac. S. Santa', 'Vacaciones de verano (estimado)': 'Vac. verano' };
+function ocupEvtCelda_(iso) { const L = ocupEvtDe_(iso); if (!L) return null;
+  const e = L.find(x => x.k === 'o') || L.find(x => x.k === 'f') || (OCUP_EVT.vac.some(v => v[0] === iso) ? L.find(x => x.k === 'v') : null), mas = e ? L.filter(x => x.k !== 'v').length - (e.k === 'v' ? 0 : 1) : 0;
+  return { tit: L.map(x => x.n).join(' · '), html: (e ? `<span class="oc-ev ${e.k}${iso.slice(8) === '01' ? ' m1' : ''}">${esc(OCUP_EVT_CORTO[e.n] || e.n)}${mas > 0 ? ' +' + mas : ''}</span>` : '') + (L.some(x => x.k === 'v') ? '<span class="oc-vac"></span>' : '') }; }
 function ocupEvtPintar_() { ocupEvtCss_(); const on = ocupEvtOn_(), c = document.getElementById('ocup-cal-container'), b = document.getElementById('ocup-evt-btn'); if (c) c.classList.toggle('oc-evt-off', !on); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
 window.ocupEvtToggle_ = function () { try { localStorage.setItem('ocup-evt', ocupEvtOn_() ? '0' : '1'); } catch (_) {} ocupEvtCerrar_(); ocupEvtPintar_(); };
 function ocupEvtCerrar_() { const p = document.getElementById('ocup-evt-pop'); if (p) p.remove(); document.removeEventListener('mousedown', ocupEvtFuera_, true); }
