@@ -75267,7 +75267,7 @@ function rbDrPintar_() {
         #ad-drawer .rbd-tentativo{background:#dcfce7;color:#15803d;border:1.5px dashed #16a34a}#ad-drawer .rbd-confirmado{background:#16a34a;color:#fff}#ad-drawer .rbd-falta{background:#dc2626;color:#fff}#ad-drawer .rbd-sin{background:#e5e7eb;color:#6b7280}
         #ad-drawer .rb-t{width:100%;border-collapse:collapse;font-size:12.5px}#ad-drawer .rb-t td{padding:7px 4px;border-bottom:1px solid #f0f1f4}#ad-drawer .rb-n b{display:block}#ad-drawer .rb-n small{color:#94a3b8;font-size:11px}
         #ad-drawer .rbp-it .h{min-width:96px}#ad-drawer .rbp-kpis{grid-template-columns:1fr 1fr}#ad-drawer .rb-sec2{font-size:11px;font-weight:800;color:#4f46e5;text-transform:uppercase;letter-spacing:.06em;margin:16px 0 6px}</style>
-      <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 6px">${rbAutoHtml_()}${rbSup_() ? '' : '<button type="button" class="rb-param" onclick="rbAyuda_()" title="Reglas, condiciones y ponderación de la programación">⚙️ Parámetros</button>'}</div>
+      <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 6px">${rbAutoHtml_()}${rbSup_() ? '' : '<button type="button" class="rb-param" style="height:32px;padding:0 12px;border:1px solid #c7d2fe;border-radius:999px;font-size:12.5px;font-weight:700;color:#312e81" onclick="rbAyuda_()" title="Reglas, condiciones y ponderación de la programación">⚙️ Parámetros</button>'}</div>
       ${RB_PASO_CSS}${rbDiaCtlHtml_()}
       ${rbPasoIni_(1, 'Confirmación de asistencias', `${EST.filter(e => e === 'confirmado').length} confirmados · ${EST.filter(e => e === 'tentativo').length} tentativos · ${EST.filter(e => e === 'falta').length} faltas`)}
       <div class="rb-s">En verde quien le toca trabajar ese día. Clic en el estado para cambiarlo (Tentativo → Confirmado → Falta → Sin asignar).</div>
@@ -75372,7 +75372,7 @@ function rbManana_() { const d = tarParseIso_(aseoHoyIso_()); d.setDate(d.getDat
 function rbAutoHtml_() {
   if (rbSup_()) return '';
   const on = !!(RB.reglas && RB.reglas.auto), m = rbManana_(), h = ((RB.reglas || {}).autoHecho || {})[m];
-  return `<span class="rb-auto" title="Programa y asigna sola las limpiezas del día siguiente a partir de las ${RB_AUTO_HORA - 12}:00 p.m. (con el sistema abierto). Las asignaciones quedan con «?» hasta que alguien las confirme."><span class="ad-sw ${on ? '' : 'off'}" onclick="rbAutoSet_(${!on})"></span><b>Automática</b>${on ? `<small>${h ? `mañana ya programado${h.n != null ? ` (${h.n})` : ''}` : `programa mañana desde las ${RB_AUTO_HORA - 12}:00 p.m.`}</small>` : ''}</span>`;
+  return `<span class="rb-auto" style="height:32px;box-sizing:border-box;padding:0 12px" title="Programa y asigna sola las limpiezas del día siguiente a partir de las ${RB_AUTO_HORA - 12}:00 p.m. (con el sistema abierto). Las asignaciones quedan con «?» hasta que alguien las confirme."><span class="ad-sw ${on ? '' : 'off'}" onclick="rbAutoSet_(${!on})"></span><b>Automática</b>${on ? `<small>${h ? `mañana ya programado${h.n != null ? ` (${h.n})` : ''}` : `programa mañana desde las ${RB_AUTO_HORA - 12}:00 p.m.`}</small>` : ''}</span>`;
 }
 window.rbAutoSet_ = async function (on) {
   if (!RB.reglas) await rbCargar_(); RB.reglas.auto = !!on; rbRender_();
