@@ -27008,6 +27008,67 @@ function ocupGetAlojamientos() {
 // opts (Aseo › Control de aseo reutiliza este calendario en otro contenedor):
 //   cont, bookings, filters, before/after (meses), onBar (nombre de función al
 //   oprimir una barra), center (centra el día en curso).
+// v2749 · Fechas importantes de México en el encabezado del Calendario (se muestran u ocultan con la casilla «Fechas importantes»).
+// Tipos: o = descanso oficial (LFT), f = festividad o conmemoración, v = vacaciones escolares SEP.
+const OCUP_EVT = { memo: {}, tipos: { o: ['Descanso oficial', '#dc2626'], f: ['Festividad o conmemoración', '#f59e0b'], v: ['Vacaciones escolares (SEP)', '#0ea5e9'] },
+  // Vacaciones del calendario escolar SEP (educación básica). Las de verano 2027 son estimadas.
+  vac: [['2026-07-16', '2026-08-30', 'Vacaciones de verano'], ['2026-12-21', '2027-01-05', 'Vacaciones de invierno'], ['2027-03-22', '2027-04-02', 'Vacaciones de Semana Santa'], ['2027-07-10', '2027-08-29', 'Vacaciones de verano (estimado)']] };
+function ocupEvtAnio_(y) {
+  if (OCUP_EVT.memo[y]) return OCUP_EVT.memo[y];
+  const M = {}, p2 = n => String(n).padStart(2, '0'), iso = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  const add = (d, n, k) => { const i = typeof d === 'string' ? d : iso(d); (M[i] = M[i] || []).push({ n, k: k || 'f' }); };
+  const fijo = (m, d, n, k) => add(`${y}-${p2(m)}-${p2(d)}`, n, k || 'f');
+  const nth = (m, dow, n) => { const d = new Date(y, m - 1, 1); d.setDate(1 + ((dow - d.getDay() + 7) % 7) + (n - 1) * 7); return d; };
+  const mas = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  // Descansos obligatorios (Ley Federal del Trabajo, art. 74)
+  fijo(1, 1, 'Año Nuevo', 'o'); add(nth(2, 1, 1), 'Día de la Constitución (puente)', 'o'); add(nth(3, 1, 3), 'Natalicio de Benito Juárez (puente)', 'o');
+  fijo(5, 1, 'Día del Trabajo', 'o'); fijo(9, 16, 'Día de la Independencia', 'o'); add(nth(11, 1, 3), 'Día de la Revolución (puente)', 'o'); fijo(12, 25, 'Navidad', 'o');
+  if ((y - 2024) % 6 === 0) fijo(10, 1, 'Transmisión del Poder Ejecutivo Federal', 'o');
+  if ((y - 2024) % 3 === 0) add(nth(6, 0, 1), 'Jornada electoral federal', 'o');
+  // Semana Santa (Pascua por el cálculo gregoriano)
+  { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1, P = new Date(y, mes - 1, dia);
+    add(mas(P, -46), 'Miércoles de Ceniza'); add(mas(P, -7), 'Domingo de Ramos'); add(mas(P, -3), 'Jueves Santo'); add(mas(P, -2), 'Viernes Santo'); add(mas(P, -1), 'Sábado de Gloria'); add(P, 'Domingo de Pascua'); }
+  // Festividades y conmemoraciones
+  fijo(1, 6, 'Día de Reyes'); fijo(2, 2, 'Día de la Candelaria'); fijo(2, 5, 'Aniversario de la Constitución'); fijo(2, 14, 'Día del Amor y la Amistad'); fijo(2, 24, 'Día de la Bandera');
+  add(nth(3, 0, 1), 'Día de la Familia'); fijo(3, 8, 'Día Internacional de la Mujer'); fijo(3, 18, 'Expropiación Petrolera'); fijo(3, 21, 'Natalicio de Benito Juárez · inicio de la primavera');
+  fijo(4, 30, 'Día del Niño'); fijo(5, 5, 'Batalla de Puebla'); fijo(5, 10, 'Día de las Madres'); fijo(5, 15, 'Día del Maestro'); fijo(5, 23, 'Día del Estudiante'); add(nth(6, 0, 3), 'Día del Padre');
+  fijo(7, 25, 'Aniversario de la fundación de Saltillo'); fijo(8, 6, 'Santo Cristo de la Capilla (Saltillo)');
+  fijo(9, 13, 'Niños Héroes'); fijo(9, 15, 'Grito de Independencia'); fijo(10, 12, 'Día de la Raza'); fijo(10, 31, 'Halloween'); fijo(11, 1, 'Día de Todos los Santos'); fijo(11, 2, 'Día de Muertos'); fijo(11, 20, 'Aniversario de la Revolución');
+  { const L = nth(11, 1, 3); for (let i = -3; i <= 0; i++) add(mas(L, i), 'El Buen Fin'); }
+  fijo(12, 12, 'Día de la Virgen de Guadalupe'); fijo(12, 16, 'Inicio de las posadas'); fijo(12, 24, 'Nochebuena'); fijo(12, 28, 'Día de los Santos Inocentes'); fijo(12, 31, 'Fin de Año');
+  return (OCUP_EVT.memo[y] = M);
+}
+function ocupEvtDe_(iso) { const L = (ocupEvtAnio_(+iso.slice(0, 4))[iso] || []).slice(); OCUP_EVT.vac.forEach(v => { if (iso >= v[0] && iso <= v[1]) L.push({ n: v[2], k: 'v' }); }); return L.length ? L : null; }
+function ocupEvtOn_() { try { return localStorage.getItem('ocup-evt') !== '0'; } catch (_) { return true; } }
+function ocupEvtCss_() {
+  if (document.getElementById('ocup-evt-css')) return; const st = document.createElement('style'); st.id = 'ocup-evt-css';
+  st.textContent = `.ocup-head-cell.has-evt{cursor:pointer}
+.ocup-head-cell .oc-ev{position:absolute;top:3px;right:3px;display:flex;gap:2px;pointer-events:none}
+.ocup-head-cell .oc-ev i{width:6px;height:6px;border-radius:50%;display:block}
+.ocup-head-cell .oc-vac{position:absolute;left:0;right:0;bottom:0;height:3px;background:#0ea5e9;pointer-events:none}
+.oc-evt-off .oc-ev,.oc-evt-off .oc-vac{display:none}.oc-evt-off .ocup-head-cell.has-evt{cursor:default}
+#ocup-evt-btn{display:inline-flex;align-items:center;gap:7px}
+#ocup-evt-btn .oc-ck{width:18px;height:18px;border:1.5px solid #94a3b8;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:transparent;background:#fff;flex:none}
+#ocup-evt-btn.on .oc-ck{background:#4f46e5;border-color:#4f46e5;color:#fff}
+#ocup-evt-pop{position:fixed;z-index:9999;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:10px 12px;max-width:290px;font:500 13px Inter,system-ui,sans-serif;color:#0f172a}
+#ocup-evt-pop b{display:block;font-size:12px;color:#64748b;font-weight:700;margin-bottom:6px;text-transform:capitalize}
+#ocup-evt-pop div{display:flex;gap:8px;align-items:flex-start;margin-top:4px;line-height:1.3}
+#ocup-evt-pop div i{width:8px;height:8px;border-radius:50%;flex:none;margin-top:4px}
+#ocup-evt-pop small{display:block;color:#64748b;font-size:11px}`; document.head.appendChild(st);
+}
+function ocupEvtCelda_(iso) { const L = ocupEvtDe_(iso); if (!L) return null; const ks = ['o', 'f'].filter(k => L.some(x => x.k === k));
+  return { tit: L.map(x => x.n).join(' · '), html: (ks.length ? `<span class="oc-ev">${ks.map(k => `<i style="background:${OCUP_EVT.tipos[k][1]}"></i>`).join('')}</span>` : '') + (L.some(x => x.k === 'v') ? '<span class="oc-vac"></span>' : '') }; }
+function ocupEvtPintar_() { ocupEvtCss_(); const on = ocupEvtOn_(), c = document.getElementById('ocup-cal-container'), b = document.getElementById('ocup-evt-btn'); if (c) c.classList.toggle('oc-evt-off', !on); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
+window.ocupEvtToggle_ = function () { try { localStorage.setItem('ocup-evt', ocupEvtOn_() ? '0' : '1'); } catch (_) {} ocupEvtCerrar_(); ocupEvtPintar_(); };
+function ocupEvtCerrar_() { const p = document.getElementById('ocup-evt-pop'); if (p) p.remove(); document.removeEventListener('mousedown', ocupEvtFuera_, true); }
+function ocupEvtFuera_(e) { const p = document.getElementById('ocup-evt-pop'); if (p && !p.contains(e.target) && !(e.target.closest && e.target.closest('.ocup-head-cell.has-evt'))) ocupEvtCerrar_(); }
+window.ocupEvtVer_ = function (el, iso) {
+  if (!ocupEvtOn_()) return; const ya = document.getElementById('ocup-evt-pop'), mismo = ya && ya.dataset.iso === iso; ocupEvtCerrar_(); if (mismo) return;
+  const L = ocupEvtDe_(iso); if (!L) return; const d = ocupTarDate_(iso), p = document.createElement('div'); p.id = 'ocup-evt-pop'; p.dataset.iso = iso;
+  p.innerHTML = `<b>${d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b>` + L.map(x => `<div><i style="background:${OCUP_EVT.tipos[x.k][1]}"></i><span>${esc(x.n)}<small>${OCUP_EVT.tipos[x.k][0]}</small></span></div>`).join('');
+  document.body.appendChild(p); const r = el.getBoundingClientRect(), w = p.offsetWidth; p.style.top = Math.round(r.bottom + 6) + 'px'; p.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, Math.round(r.left + r.width / 2 - w / 2))) + 'px';
+  setTimeout(() => document.addEventListener('mousedown', ocupEvtFuera_, true), 0);
+};
 function ocupRender(opts) {
   opts = (opts && opts.cont) ? opts : {};
   const cont = opts.cont || document.getElementById('ocup-cal-container');
@@ -27016,7 +27077,7 @@ function ocupRender(opts) {
     const t = new Date();
     OCUP_STATE.currentMonth = new Date(t.getFullYear(), t.getMonth(), 1);
   }
-  if (!opts.cont) ocupPopulateMonthSelect();
+  if (!opts.cont) { ocupPopulateMonthSelect(); ocupEvtPintar_(); }
   const month = opts.cont ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : OCUP_STATE.currentMonth;
   const y0 = month.getFullYear(), m0 = month.getMonth();
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -27089,8 +27150,9 @@ function ocupRender(opts) {
     const isFirstOfMonth = date.getDate() === 1;
     const monthKey = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
     const monthBadge = isFirstOfMonth ? `<div style="position:absolute;top:-22px;left:0;font-size:10px;font-weight:900;color:#3730a3;background:#e0e7ff;border:1px solid #a5b4fc;padding:2px 8px;border-radius:99px;white-space:nowrap;z-index:2;pointer-events:none">${OCUP_MESES[date.getMonth()]} ${date.getFullYear()}</div>` : '';
-    html += `<div class="ocup-head-cell ${isToday?'is-today':''} ${isWeekend?'is-weekend':''}" data-ocup-month="${monthKey}" data-day-idx="${i}" style="position:relative">
-      ${monthBadge}
+    const EV = opts.cont ? null : ocupEvtCelda_(isoD(date));
+    html += `<div class="ocup-head-cell ${isToday?'is-today':''} ${isWeekend?'is-weekend':''} ${EV?'has-evt':''}" data-ocup-month="${monthKey}" data-day-idx="${i}" style="position:relative"${EV ? ` data-evt="${esc(EV.tit)}" onclick="ocupEvtVer_(this,'${isoD(date)}')"` : ''}>
+      ${monthBadge}${EV ? EV.html : ''}
       <div class="ocup-head-dow">${OCUP_DOW[dow]}</div>
       <div class="ocup-head-day">${date.getDate()}</div>
     </div>`;
@@ -27381,6 +27443,7 @@ const OE_COND = {
   salida_dia: { t: 'Una reserva sale ese mismo día', f: [] },
   hueco: { t: 'Noche libre entre dos reservas', f: ['n'], pl: 'Hueco de hasta (noches)' },
   ultimo: { t: 'Último minuto', f: ['n'], pl: 'Faltan a lo más (días)' },
+  hoy_hora: { t: 'La noche de hoy, a partir de cierta hora', f: ['hora'] },
   anticipada: { t: 'Reserva con anticipación', f: ['n'], pl: 'Faltan al menos (días)' },
   ocup_alta: { t: 'Alta ocupación esa noche', f: ['pct'], pl: 'Ocupación de los alojamientos de la regla igual o mayor a' },
   fechas: { t: 'Fechas especiales o evento', f: ['fechas'] },
@@ -27392,6 +27455,9 @@ const OE_PLANT = [
   { t: 'Entrada en domingo tras una salida', d: 'Domingo libre cuando la reserva anterior sale ese mismo día: sube un monto por la limpieza apurada.', r: { dias: [0], horiz: 60, cond: { t: 'salida_dia' }, acc: { m: 'mas_monto', v: 50 } } },
   { t: 'Noche libre entre dos reservas', d: 'Una noche suelta entre dos estancias vale más: sube un porcentaje.', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 60, cond: { t: 'hueco', n: 1 }, acc: { m: 'mas_pct', v: 10 } } },
   { t: 'Último minuto', d: 'Noches libres de hoy y mañana bajan un porcentaje para no quedarse vacías.', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 3, cond: { t: 'ultimo', n: 1 }, acc: { m: 'menos_pct', v: 10 } } },
+  { t: 'Mismo día, por hora', d: 'Si la noche de hoy sigue libre a cierta hora, baja un porcentaje. Úsala varias veces con horas distintas para bajar por escalones.', r: { dias: [0, 1, 2, 3, 4], horiz: 1, piso: 480, cond: { t: 'hoy_hora', hora: '16:00' }, acc: { m: 'menos_pct', v: 25 } } },
+  { t: 'Noche huérfana con descuento', d: 'Una noche suelta entre dos reservas casi nunca se vende sola: baja un poco para llenarla.', r: { dias: [0, 1, 2, 3, 4], horiz: 30, piso: 480, cond: { t: 'hueco', n: 1 }, acc: { m: 'menos_pct', v: 8 } } },
+  { t: 'Semana floja en todo el portafolio', d: 'Si a dos semanas la ocupación de todos los alojamientos va baja, baja un porcentaje entre semana.', r: { dias: [0, 1, 2, 3, 4], horiz: 14, piso: 480, cond: { t: 'semana_baja', pct: 35, alc: 'todos' }, acc: { m: 'menos_pct', v: 10 } } },
   { t: 'Alta ocupación', d: 'Cuando casi todo está ocupado esa noche, las pocas noches libres suben.', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 60, cond: { t: 'ocup_alta', pct: 80 }, acc: { m: 'mas_pct', v: 12 } } },
   { t: 'Reserva con mucha anticipación', d: 'Quien reserva con meses de anticipación suele pagar más: sube un porcentaje a lo lejano.', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 180, cond: { t: 'anticipada', n: 60 }, acc: { m: 'mas_pct', v: 8 } } },
   { t: 'Fechas especiales o eventos', d: 'Puentes, ferias, congresos o temporada alta: sube el precio en un rango de fechas.', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 180, cond: { t: 'fechas', desde: '', hasta: '' }, acc: { m: 'mas_pct', v: 20 } } },
@@ -27459,7 +27525,7 @@ function oeCss_() {
 function oeAlojs_() { return ocupGetAlojamientos().filter(a => a.houseId).map(a => ({ hid: a.houseId, n: String(a.corto || a.tag || a.nombre || a.houseId).toUpperCase(), g: String(a.corto || a.tag || '').toUpperCase().replace(/\d.*$/, '') || 'OTROS' })); }
 function oeHids_(r) { const A = oeAlojs_().map(a => a.hid); return r.hids === '*' || !Array.isArray(r.hids) ? A : r.hids.filter(h => A.includes(h)); }
 function oeAccTxt_(a) { const v = Number(a.v) || 0; return a.m === 'fijo' ? `precio fijo ${ocupTarFmt_(v)}` : a.m === 'menos_pct' ? `baja ${v}%` : a.m === 'menos_monto' ? `baja ${ocupTarFmt_(v)}` : a.m === 'mas_pct' ? `sube ${v}%` : `sube ${ocupTarFmt_(v)}`; }
-function oeCondTxt_(c) { return c.t === 'semana_baja' ? `semana ≤ ${c.pct}% ocupada` : c.t === 'sin_ocupar' ? `${c.n}+ noches sin ocuparse` : c.t === 'salida_dia' ? 'sale una reserva ese día' : c.t === 'hueco' ? `hueco de hasta ${c.n} noche${c.n == 1 ? '' : 's'} entre reservas` : c.t === 'ultimo' ? `faltan ≤ ${c.n} días` : c.t === 'anticipada' ? `faltan ≥ ${c.n} días` : c.t === 'ocup_alta' ? `ocupación ≥ ${c.pct}%` : c.t === 'fechas' ? `del ${c.desde || '…'} al ${c.hasta || '…'}` : 'noche libre'; }
+function oeCondTxt_(c) { return c.t === 'semana_baja' ? `semana ≤ ${c.pct}% ocupada` : c.t === 'sin_ocupar' ? `${c.n}+ noches sin ocuparse` : c.t === 'salida_dia' ? 'sale una reserva ese día' : c.t === 'hueco' ? `hueco de hasta ${c.n} noche${c.n == 1 ? '' : 's'} entre reservas` : c.t === 'ultimo' ? `faltan ≤ ${c.n} días` : c.t === 'hoy_hora' ? `noche de hoy desde las ${c.hora || '…'}` : c.t === 'anticipada' ? `faltan ≥ ${c.n} días` : c.t === 'ocup_alta' ? `ocupación ≥ ${c.pct}%` : c.t === 'fechas' ? `del ${c.desde || '…'} al ${c.hasta || '…'}` : 'noche libre'; }
 function oeSum_(r) {
   const dd = r.dias.length === 7 ? 'Todos los días' : OE_DIAS.filter(d => r.dias.includes(d[0])).map(d => d[2]).join(', ') || 'Sin días';
   const nh = oeHids_(r).length, tot = oeAlojs_().length;
@@ -27490,6 +27556,7 @@ function oeSim_() {
         else if (c.t === 'salida_dia') ok = !!(sal.get(h) && sal.get(h).has(iso));
         else if (c.t === 'hueco') ok = hueco(h, k) <= Number(c.n);
         else if (c.t === 'ultimo') ok = k <= Number(c.n);
+        else if (c.t === 'hoy_hora') { const a = new Date(); ok = iso === ocupTarIso_(a) && !!c.hora && `${String(a.getHours()).padStart(2, '0')}:${String(a.getMinutes()).padStart(2, '0')}` >= c.hora; }
         else if (c.t === 'anticipada') ok = k >= Number(c.n);
         else if (c.t === 'ocup_alta') { if (!(iso in memoO)) memoO[iso] = hs.length ? hs.filter(x => !libre(x, iso)).length * 100 / hs.length : 0; ok = memoO[iso] >= Number(c.pct); }
         else if (c.t === 'fechas') ok = !!c.desde && !!c.hasta && iso >= c.desde && iso <= c.hasta;
@@ -27518,6 +27585,7 @@ function oeCondCampos_(r) {
   if (D.f.includes('pct')) h += `<div class="oe-fl" style="margin-top:8px"><span>${D.pl}</span><input type="number" class="oe-in s" min="0" max="100" value="${Number(c.pct) || 0}" oninput="oeSet_('${id}','cond.pct',this.value)"><span>%</span></div>`;
   if (D.f.includes('alc')) h += `<div class="oe-cs" style="margin-top:8px"><button type="button" class="oe-c ${c.alc !== 'todos' ? 'on' : ''}" onclick="oeAlc_('${id}','aloj',this)">Medida en cada alojamiento</button><button type="button" class="oe-c ${c.alc === 'todos' ? 'on' : ''}" onclick="oeAlc_('${id}','todos',this)">Medida en todos los de la regla</button></div>`;
   if (D.f.includes('n')) h += `<div class="oe-fl" style="margin-top:8px"><span>${D.pl}</span><input type="number" class="oe-in s" min="0" max="365" value="${Number(c.n) || 0}" oninput="oeSet_('${id}','cond.n',this.value)"></div>`;
+  if (D.f.includes('hora')) h += `<div class="oe-fl" style="margin-top:8px"><span>A partir de las</span><input type="time" class="oe-in" value="${esc(c.hora || '')}" onchange="oeSet_('${id}','cond.hora',this.value,1)"></div><p class="oe-hint">Solo aplica a la noche de hoy, cuando ya pasó esa hora. Pon varias reglas con horas distintas para bajar por escalones; la de la hora más tarde va más arriba.</p>`;
   if (D.f.includes('fechas')) h += `<div class="oe-fl" style="margin-top:8px"><span>Del</span><input type="date" class="oe-in" value="${esc(c.desde || '')}" onchange="oeSet_('${id}','cond.desde',this.value,1)"><span>al</span><input type="date" class="oe-in" value="${esc(c.hasta || '')}" onchange="oeSet_('${id}','cond.hasta',this.value,1)"></div>`;
   return h;
 }
@@ -27585,7 +27653,7 @@ window.oeAccM_ = function (id, sel) { const r = oeR_(id); if (!r) return; const 
   if (eraPct !== esPct || (m === 'fijo') !== (antes === 'fijo')) r.acc.v = esPct ? 10 : m === 'fijo' ? 580 : 50;
   r.acc.m = m; OE.dirty = true; const box = sel.parentNode, inp = box.querySelector('[data-oe-v]'); inp.value = r.acc.v; if (esPct) inp.max = OE_PCT_MAX; else inp.removeAttribute('max'); box.querySelector('[data-u]').textContent = esPct ? '% (máx. ' + OE_PCT_MAX + ')' : '$'; oeRefresca_(); };
 window.oeAccV_ = function (id, inp) { const r = oeR_(id); if (!r) return; let v = inp.value === '' ? '' : Number(inp.value); if (/pct/.test(r.acc.m) && v > OE_PCT_MAX) { v = OE_PCT_MAX; inp.value = v; } r.acc.v = v; OE.dirty = true; clearTimeout(OE._t); OE._t = setTimeout(oeRefresca_, 250); };
-window.oeCond_ = function (id, t) { const r = oeR_(id); if (!r) return; r.cond = Object.assign({ pct: 50, n: t === 'hueco' ? 1 : t === 'anticipada' ? 60 : t === 'ultimo' ? 1 : 4, alc: 'aloj', desde: '', hasta: '' }, r.cond, { t }); OE.dirty = true; const el = document.querySelector(`#oe-pan [data-oe-r="${id}"] [data-oe="cond"]`); if (el) el.innerHTML = oeCondCampos_(r); oeRefresca_(); };
+window.oeCond_ = function (id, t) { const r = oeR_(id); if (!r) return; r.cond = Object.assign({ pct: 50, n: t === 'hueco' ? 1 : t === 'anticipada' ? 60 : t === 'ultimo' ? 1 : 4, alc: 'aloj', desde: '', hasta: '', hora: '16:00' }, r.cond, { t }); OE.dirty = true; const el = document.querySelector(`#oe-pan [data-oe-r="${id}"] [data-oe="cond"]`); if (el) el.innerHTML = oeCondCampos_(r); oeRefresca_(); };
 window.oeAlc_ = function (id, v, b) { const r = oeR_(id); if (!r) return; r.cond.alc = v; OE.dirty = true; b.parentNode.querySelectorAll('.oe-c').forEach(x => x.classList.toggle('on', x === b)); oeRefresca_(); };
 window.oeDia_ = function (id, d, b) { const r = oeR_(id); if (!r) return; const i = r.dias.indexOf(d); if (i >= 0) r.dias.splice(i, 1); else r.dias.push(d); b.classList.toggle('on', i < 0); OE.dirty = true; oeRefresca_(); };
 window.oeAloj_ = function (id, que, b) {

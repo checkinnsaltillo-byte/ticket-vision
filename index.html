@@ -2343,7 +2343,7 @@ body.cl-emp-u #module-aseo .aseo-grid{grid-template-columns:1fr!important}body.c
             </label>
           </div>
           <div class="ocup-toolbar-right" id="ocup-toolbar-right-cal">
-            <button type="button" class="ocup-today-btn oe-btn" onclick="oeToggle_()" title="Reglas para cambiar precios según ocupación, día de la semana y huecos">Estrategias de precio</button><button type="button" class="ocup-today-btn" onclick="ocupGoToday()" title="Ir a hoy">📅 Ir a hoy</button>
+            <button type="button" class="ocup-today-btn oe-btn on" id="ocup-evt-btn" aria-pressed="true" onclick="ocupEvtToggle_()" title="Mostrar u ocultar en el calendario los días oficiales, vacaciones escolares, festividades y conmemoraciones de México"><span class="oc-ck">✓</span>Fechas importantes</button><button type="button" class="ocup-today-btn oe-btn" onclick="oeToggle_()" title="Reglas para cambiar precios según ocupación, día de la semana y huecos">Estrategias de precio</button><button type="button" class="ocup-today-btn" onclick="ocupGoToday()" title="Ir a hoy">📅 Ir a hoy</button>
             <button type="button" class="ocup-reload-btn" onclick="ocupReload(true)" title="Sincronizar con Lodgify">🔄</button>
           </div>
         </div>
@@ -3000,7 +3000,7 @@ body.cl-emp-u #module-aseo .aseo-grid{grid-template-columns:1fr!important}body.c
   <!-- PDF.js para previsualizar PDFs como imágenes -->
   <!-- SheetJS para parsear xlsx en cliente (Carga de datos bancarios) -->
   <script src="gm-auth.js?v=2"></script>
-  <script src="app.js?v=2748"></script>
+  <script src="app.js?v=2749"></script>
   <!-- ═══════════════════ Bottom nav bar (5 shortcuts, sistema global) ═══════════════════ -->
   <style>
     @keyframes botcCritPulse { 0%{transform:scale(1);box-shadow:0 0 0 0 rgba(124,29,29,.75)} 70%{transform:scale(1.15);box-shadow:0 0 0 8px rgba(124,29,29,0)} 100%{transform:scale(1);box-shadow:0 0 0 0 rgba(124,29,29,0)} }
