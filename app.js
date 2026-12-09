@@ -63390,7 +63390,7 @@ window.aseoNocheRegla_ = async function (hid, on) {
 // Botón de la barra "Publicar en guías": marca o desmarca la casilla Publicado de TODAS las cards en pantalla.
 // v2641 · Toggle general «Cerrar noches» de la barra (junto a «Publicar»): enciende/apaga la regla en TODOS los alojamientos.
 // v2651 · «Programar limpiezas» solo se muestra con el tipo «Limpieza».
-function aseoProgPaint_() { const p = document.getElementById('aseo-prog-btn'); if (p) p.style.display = ['limpieza', 'inspeccion'].includes(window.ASEO && ASEO.sub) ? '' : 'none'; }
+function aseoProgPaint_() { const p = document.getElementById('aseo-prog-btn'); if (p) p.style.display = ['limpieza', 'inspeccion'].includes(window.ASEO && ASEO.sub) || (typeof clModoPersonal_ === 'function' && clModoPersonal_() && clCap_('programar')) ? '' : 'none'; }
 function aseoCnPaint_() {
   aseoProgPaint_();
   const b = document.getElementById('aseo-cn-btn'); if (!b) return;
@@ -69255,7 +69255,7 @@ function clSoloMio_(nombres) { return !(typeof clModoPersonal_ === 'function' &&
 function clVeTodo_(yo) { return !!clSupDe_(yo).ver; } // v2696: sin excepciones por nombre; lo decide el rol (Administrador o Supervisor con «Ver»)
 // v2694 · Rol «Supervisor» (Configuración admin › Bot de Operaciones): en Operaciones es un empleado con funciones extra marcadas por casilla.
 // sup = { ver: cards de todo el personal, asignar: responsables, validar: estados, reprog: cambiar fecha }
-const CL_SUP = [['ver', '👁 Ver las cards de todo el personal', 'Ve todas las cards, tareas, incidencias y objetos de Operaciones, no solo las suyas'], ['asignar', '👥 Asignar o cambiar responsables', 'Puede asignar personal también en las cards que aún no tienen a nadie'], ['validar', '✅ Validar estados', 'Puede validar (o quitar la validación de) un aseo marcado como Terminado'], ['reprog', '📅 Reprogramar', 'Puede cambiar la fecha de un aseo desde la ventana de detalles']];
+const CL_SUP = [['ver', '👁 Ver las cards de todo el personal', 'Ve todas las cards, tareas, incidencias y objetos de Operaciones, no solo las suyas'], ['asignar', '👥 Asignar o cambiar responsables', 'Puede asignar personal también en las cards que aún no tienen a nadie'], ['validar', '✅ Validar estados', 'Puede validar (o quitar la validación de) un aseo marcado como Terminado'], ['reprog', '📅 Reprogramar', 'Puede cambiar la fecha de un aseo desde la ventana de detalles'], ['programar', '🪄 Programar limpiezas', 'Le aparece el botón «Programar limpiezas del día», con la ventana completa y todas sus funciones']];
 function clSupDe_(yo) { const P = ((typeof ASEO !== 'undefined' && ASEO.autonotif) || {}).perfiles || {}, k = yo ? Object.keys(P).find(x => clMisma_(x, yo)) : ''; return k && P[k].rol === 'supervisor' ? (P[k].sup || {}) : {}; }
 function clCap_(c) { if (!(typeof clModoPersonal_ === 'function' && clModoPersonal_())) return true; return !!clSupDe_(clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || '')[c]; }
 function clEsMio_(nombres) { const yo = clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || ''; return clVeTodo_(yo) || (nombres || []).some(n => clMisma_(n, yo)); }
@@ -70926,7 +70926,7 @@ function adEmpFiltrar_(dr) {
   try {
     const mod = document.getElementById('module-aseo');
     const esInc = typeof IC !== 'undefined' && !!(IC.f || IC.dr);
-    const on = !!(dr && mod && !mod.classList.contains('hidden') && clModoPersonal_() && !esInc);
+    const on = !!(dr && mod && !mod.classList.contains('hidden') && clModoPersonal_() && !esInc && !(window.ASEO && ASEO._dr && ASEO._dr.k === 'rbp')); // «Programar limpiezas» (supervisor) se muestra completa
     dr.classList.toggle('emp-lim', on); dr.classList.toggle('cap-reprog', on && clCap_('reprog'));
     const db = dr.querySelector('.ad-db'); if (!db) return;
     let kind = '';
@@ -70943,7 +70943,7 @@ function adEmpFiltrar_(dr) {
 }
 (function () {
   if (window._adEmpObs) return; window._adEmpObs = true;
-  const st = document.createElement('style'); st.textContent = '#ad-drawer.emp-lim .ad-ft{display:none!important}#ad-drawer.emp-lim.cap-reprog .adx-adm.adx-fecha{display:block!important}html body #module-aseo.cl-emp.cap-asignar .ad-asg{display:inline-block!important;pointer-events:auto!important}'; document.head.appendChild(st);
+  const st = document.createElement('style'); st.textContent = '#ad-drawer.emp-lim .ad-ft{display:none!important}#ad-drawer.emp-lim.cap-reprog .adx-adm.adx-fecha{display:block!important}html body #module-aseo.cl-emp.cap-asignar .ad-asg{display:inline-block!important;pointer-events:auto!important}html body #module-aseo.cl-emp.cap-prog .ck2-bar .ck2-top{display:flex!important}html body #module-aseo.cl-emp.cap-prog .ck2-bar #aseo-prog-btn{display:inline-flex!important}'; document.head.appendChild(st);
   let obsDr = null;
   const att = () => { const dr = document.getElementById('ad-drawer'); if (!dr || dr === obsDr) return; obsDr = dr; new MutationObserver(() => adEmpFiltrar_(dr)).observe(dr, { childList: true }); adEmpFiltrar_(dr); };
   new MutationObserver(att).observe(document.body, { childList: true });
@@ -71902,7 +71902,7 @@ function aseoRenderSide_() {
     const nIn = gs.filter(g => g.ent.length).length;
     const nX = gs.filter(g => g.extra).length, nE = gs.filter(g => g.soloEnt).length;
     const MP = clModoPersonal_();
-    document.getElementById('module-aseo')?.classList.toggle('cl-emp', MP); document.getElementById('module-aseo')?.classList.toggle('cap-asignar', MP && clCap_('asignar'));
+    document.getElementById('module-aseo')?.classList.toggle('cl-emp', MP); document.getElementById('module-aseo')?.classList.toggle('cap-asignar', MP && clCap_('asignar')); document.getElementById('module-aseo')?.classList.toggle('cap-prog', MP && clCap_('programar')); try { aseoProgPaint_(); } catch (_) {}
     document.body.classList.toggle('cl-emp-u', MP);
     if (ASEO._mpNav === true && MP === false && ASEO._defPend) { // el rol se resolvió tarde (administrador): aplica la entrada predeterminada Limpieza · Por usuario
       ASEO._defPend = false; ASEO.sub = 'limpieza'; ASEO.sec = 'aseo'; ASEO.vista = 'usuario'; ASEO.calSig = ''; ASEO._mpNav = MP;
@@ -75372,7 +75372,7 @@ window.rbAutoSet_ = async function (on) {
 // Se llama en cada refresco de Tareas (cada ~20 s): recarga las reglas (pendientes por confirmar) y, si toca, programa mañana.
 async function rbAutoTick_(ya) {
   if (RB._autoT && !ya && Date.now() - RB._autoT < 60000) return; RB._autoT = Date.now();
-  if (typeof clModoPersonal_ === 'function' && clModoPersonal_()) return;
+  if (typeof clModoPersonal_ === 'function' && clModoPersonal_() && !clCap_('programar')) return;
   try { const j = await fetch(`${BACKEND}/config/reglas-bot`, { cache: 'no-store' }).then(r => r.json()); const prev = JSON.stringify((RB.reglas || {}).pend || {});
     const prevC = JSON.stringify((RB.reglas || {}).progCambios || {}); RB.reglas = (j && j.reglas) || RB.reglas || {}; if (JSON.stringify(RB.reglas.pend || {}) !== prev && window.ASEO) { ASEO.calSig = ''; try { aseoRender_(); } catch (_) {} }
     if (JSON.stringify(RB.reglas.progCambios || {}) !== prevC) { const m = document.getElementById('module-reglasbot'); if (m && !m.classList.contains('hidden')) rbRender_(); } } catch (_) { return; }
