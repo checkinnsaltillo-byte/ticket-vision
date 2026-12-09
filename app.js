@@ -60618,7 +60618,7 @@ function tdTablero_(O, dia) {
   }
   if (vista === 'tabla' && TAR_STATE.sub !== 'rec') { // Tabla de inventarios: «Por tipo» (agrupada por inventario) o «Por urgencia» (todos los campos con hallazgos, sin agrupar)
     const m = TAR_STATE.tbModo === 'urg' ? 'urg' : TAR_STATE.tbModo === 'reel' ? 'reel' : 'tipo';
-    const tog = `<div class="ad-seg" style="display:inline-flex;margin:0 0 10px">${[['tipo', '📝 Por tipo'], ['urg', '🚨 Por urgencia'], ['reel', '🎞️ Reel']].map(([k, t]) => `<button type="button" class="${m === k ? 'on' : ''}" onclick="TAR_STATE.tbModo='${k}';tdRender_()">${t}</button>`).join('')}</div>`;
+    const tog = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px"><div class="ad-seg" style="display:inline-flex">${[['tipo', '📝 Por tipo'], ['urg', '🚨 Por urgencia']].map(([k, t]) => `<button type="button" class="${m === k ? 'on' : ''}" onclick="TAR_STATE.tbModo='${k}';tdRender_()">${t}</button>`).join('')}</div><div class="ad-seg" style="display:inline-flex;margin:0 14px 0 8px"><button type="button" class="${m === 'reel' ? 'on' : ''}" onclick="TAR_STATE.tbModo='reel';tdRender_()">🎞️ Reel</button></div>${tdUfBarHtml_()}</div>`;
     return tog + (m === 'reel' ? tdReel_(O) : m === 'urg' ? tdTablaUrg_(O, vac) : tdTablaLv_(O, vac)); }
   if (vista === 'tabla') {
     const cl = [...new Set(O.map(x => x.r.Clasificacion || TAR_SIN))].sort((a, b) => a === TAR_SIN ? 1 : b === TAR_SIN ? -1 : a.localeCompare(b, 'es'));
@@ -77599,11 +77599,12 @@ function tdUrgDatos_(O) {
         if (doc && doc.resp && Object.keys(doc.resp).length && (!mejor || String(doc.at || '') > String(mejor.at || ''))) { mejor = doc; mejorKey = key; } }
       if (!mejor) { hids[r.ID + '|' + hid] = null; return; } const key = mejorKey, resp = mejor.resp, per = (key.match(/:(\d{4}-\d{2}-\d{2}(?:-\d+)?)$/) || [])[1] || P;
       hids[r.ID + '|' + hid] = { key, per, at: mejor.at || '', n: Object.keys(resp).length };
-      plSecs_(p, resp).forEach(s => (s.items || []).forEach(it => { const rr = resp[it.id]; if (!rr) return; const u = tdUrgDe_(it, rr); if (it.caract) return; if (u) { const crit = plEsCrit_(s, it), auto = tdNivelDe_(crit, u), man = (TAR_STATE._urgMan || {})[key + '|' + it.id], niv = man && TD_NIV[man.n] ? Object.assign({ k: man.n }, TD_NIV[man.n], { manual: true, auto, by: man.by, at: man.at }) : auto; items.push({ r, hid, P, per, key, p, s, it, rr, u, crit, auto, niv, at: mejor.at || '' }); } })); }); });
+      plSecs_(p, resp).forEach(s => (s.items || []).forEach(it => { const rr = resp[it.id]; if (!rr) return; const u = tdUrgDe_(it, rr); if (it.caract) return; if (u) { const crit = plEsCrit_(s, it), auto = tdNivelDe_(crit, u), man = (TAR_STATE._urgMan || {})[key + '|' + it.id], niv = man && TD_NIV[man.n] ? Object.assign({ k: man.n }, TD_NIV[man.n], { manual: true, auto, by: man.by, at: man.at }) : auto; items.push({ r, hid, P, per, key, p, s, it, rr, u, crit, auto, niv, res: !!(man && man.n === 'res'), at: mejor.at || '' }); } })); }); });
   if (faltan.length && !U.pend) { U.pend = fetch(`${BACKEND}/aseo/plantilla-resp/lote`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ks: faltan }) }).then(r => r.json())
     .then(j => { (j.items || []).forEach(x => { U.docs[x.k] = x.doc || {}; }); faltan.forEach(k => { if (U.docs[k] === undefined) U.docs[k] = {}; }); U.pend = null; tdRender_(); }).catch(() => { U.pend = null; }); }
   items.sort((a, b) => b.niv.r - a.niv.r || (b.crit - a.crit) || b.u.n - a.u.n || String(b.at).localeCompare(String(a.at))); // urgencia alta arriba; a igual nivel, críticos primero
-  return { items, faltan, hids };
+  TAR_STATE._ufTodos = items; const _F = tdUf_(); // v2739: todos los niveles; se muestran según los filtros (por omisión Alta y Media, sin resueltos)
+  return { items: items.filter(x => tdUfPasa_(x, _F)), faltan, hids };
 }
 function tdTablaUrg_(O, vac) {
   const D = tdUrgDatos_(O); if (!D) return '<div class="pc-mv-empty">⏳ Cargando plantillas…</div>';
@@ -77621,6 +77622,7 @@ function tdTablaUrg_(O, vac) {
       fotos ? `<button type="button" class="tb-foto" title="Ver ${fotos === 1 ? 'la foto' : fotos + ' fotos'}" onclick="event.stopPropagation();tdUrgFotos_(${i})"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>${fotos > 1 ? `<i>${fotos}</i>` : ''}</button>` : '<span class="tb-mu">—</span>',
       ckTx_(`📝 ${x.r.Nombre || x.p.titulo}`),
       T ? `<a href="#" class="tb-lnk" onclick="event.preventDefault();event.stopPropagation();atAbrir_('${esc(T.id)}','${esc(T.fecha || '')}')" title="${esc(T.titulo || 'Abrir la tarea')}">🔗 Ver tarea</a>` : `<button type="button" class="tb-ed" style="margin-left:0" onclick="event.stopPropagation();tdCrearTareaLv_(${i})">＋ Crear tarea</button>`,
+      tdResBtn_(x, i),
     ] }; });
   const vacio = faltan.length ? '⏳ Cargando las respuestas de los inventarios…' : 'Sin hallazgos en los inventarios del periodo (Malo, No, calificación baja, fuera de rango o con nota).';
   const fa = fh && typeof atAloj_ === 'function' ? atAloj_(fh) : null, chip = fh ? `<div style="display:inline-flex;align-items:center;gap:8px;margin:0 0 10px 10px;padding:5px 10px;border:1px solid #c7d2fe;background:#eef2ff;border-radius:999px;font-size:12px;font-weight:700;color:#3730a3">🏠 ${esc(fa && fa.corto ? String(fa.corto).toUpperCase() : fh)}${fa && fa.nombre ? ` · ${esc(String(fa.nombre).replace(/^Calle\s+/i, ''))}` : ''}<button type="button" onclick="TAR_STATE.urgHid='';tdRender_()" style="all:unset;cursor:pointer;font-weight:900">✕</button></div>` : '';
@@ -77631,7 +77633,7 @@ function tdTablaUrg_(O, vac) {
     .ad-tbl .tb-lnk{color:#15803d;font-weight:700;font-size:12px;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}.ad-tbl .tb-lnk:hover{color:#166534}
     .ad-tbl .tb-foto{all:unset;position:relative;cursor:pointer;width:30px;height:30px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:#4f46e5}.ad-tbl .tb-foto:hover{background:#eef2ff}
     .ad-tbl .tb-foto i{position:absolute;top:-2px;right:-4px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:#4f46e5;color:#fff;font:700 9px/14px Inter,system-ui,sans-serif;font-style:normal;text-align:center}`; document.head.appendChild(st); }
-  return chip + ckTablaHtml_([['Alojamiento', 'minmax(180px,1.2fr)'], ['Levantado', '110px'], ['Urgencia', '150px'], ['Relevancia', 'minmax(220px,1.5fr)'], ['Respuesta', '130px'], ['Nota', 'minmax(160px,1fr)'], ['Fotos', '60px'], ['Inventario', '160px'], ['', '130px']], [{ t: '🚨 Campos que requieren atención', rows }], vacio);
+  return chip + ckTablaHtml_([['Alojamiento', 'minmax(180px,1.2fr)'], ['Levantado', '110px'], ['Urgencia', '150px'], ['Relevancia', 'minmax(220px,1.5fr)'], ['Respuesta', '130px'], ['Nota', 'minmax(160px,1fr)'], ['Fotos', '60px'], ['Inventario', '160px'], ['', '130px'], ['', '110px']], [{ t: '🚨 Campos que requieren atención', rows }], vacio);
 }
 // ═══ Dashboard de riesgos («Por tipo»): inventario › edificio › alojamiento con el conteo de alertas (no barras de avance) ═══
 function tdEdifDe_(hid) { const E = typeof alojEdif_ === 'function' ? alojEdif_(hid) : null; if (E) return { k: E.k, nom: E.nom }; const a = typeof atAloj_ === 'function' ? atAloj_(hid) : null, c = String((a && a.corto) || '').toUpperCase(), m = c.match(/^([A-Z]+)\d/); return m ? { k: m[1], nom: m[1] } : { k: 'OTROS', nom: 'Otros' }; }
@@ -77640,7 +77642,7 @@ function tdBarra_(c, h) { const t = c.crit + c.warn + c.info; if (!t) return `<s
   return `<span class="rk-bar">${c.crit ? `<i style="width:${100 * c.crit / t}%;background:#dc2626" title="${c.crit} urgencia alta"></i>` : ''}${c.warn ? `<i style="width:${100 * c.warn / t}%;background:#f97316" title="${c.warn} urgencia media"></i>` : ''}${c.info ? `<i style="width:${100 * c.info / t}%;background:#eab308" title="${c.info} urgencia baja / seguimiento"></i>` : ''}</span>`; }
 function tdCnt_(c, hid) { const b = (n, cls, t) => `<button type="button" class="rk-n ${cls} ${n ? '' : 'z'}" title="${t}" onclick="event.stopPropagation();tdUrgIr_('${esc(hid || '')}')">${n}</button>`;
   return `<span class="rk-cnts">${b(c.crit, 'c', '🔴 Urgencia alta')}${b(c.warn, 'w', '🟠 Urgencia media')}${b(c.info, 'i', '🟡 Urgencia baja / seguimiento')}</span>`; }
-window.tdUrgIr_ = function (hid) { TAR_STATE.urgHid = hid || ''; TAR_STATE.tbModo = 'urg'; tdRender_(); };
+window.tdUrgIr_ = function (hid) { const F = tdUf_(); F.aloj = new Set(hid ? [String(hid)] : []); F.niv = new Set(['alta', 'media', 'baja', 'seg']); TAR_STATE.urgHid = ''; TAR_STATE.tbModo = 'urg'; tdRender_(); };
 function tdTablaLv_(O, vac) {
   const D = tdUrgDatos_(O); if (!D) return '<div class="pc-mv-empty">⏳ Cargando plantillas…</div>';
   const Cab = TAR_STATE.tbAb = TAR_STATE.tbAb || new Set(), Eab = TAR_STATE.tbEd = TAR_STATE.tbEd || new Set();
@@ -77648,10 +77650,11 @@ function tdTablaLv_(O, vac) {
   const suma = (a, b) => { a.crit += b.crit; a.warn += b.warn; a.info += b.info; a.doc += b.doc; a.alojs += b.alojs; a.conAl += b.conAl; };
   const porHid = {}; D.items.forEach(x => { const k = x.r.ID + '|' + x.hid, c = porHid[k] = porHid[k] || nuevo(); if (x.niv.k === 'alta') c.crit++; else if (x.niv.k === 'media') c.warn++; else c.info++; }); // crit = urgencia Alta · warn = Media · info = Baja/Seguimiento
   TAR_STATE._urgItems = D.items; const Aab = TAR_STATE.tbAl = TAR_STATE.tbAl || new Set();
-  const TOT = nuevo(), grupos = O.filter(x => tdEsIG_(x.r)).map(x => {
+  const _F = tdUf_(), TOT = nuevo(), grupos = O.filter(x => tdEsIG_(x.r) && (!_F.lev.size || _F.lev.has(String(x.r.ID)))).map(x => {
     const r = x.r, P = tdFinMes_(x.iso), kG = r.ID + '|' + P, G = nuevo(), eds = {};
     tdIGAlojs_(r).forEach(hid => { const a = typeof atAloj_ === 'function' ? atAloj_(hid) : { corto: '', nombre: hid }, e = tdEdifDe_(hid), info = D.hids[r.ID + '|' + hid];
       if (a && a.corto && !/\d/.test(String(a.corto)) && /^ED\.?\s/i.test(String(a.nombre || ''))) return; // el registro del edificio mismo no es un alojamiento
+      if ((_F.aloj.size && !_F.aloj.has(String(hid))) || (_F.campo.size && !porHid[r.ID + '|' + hid])) return; // v2739: filtros
       const c = Object.assign(nuevo(), porHid[r.ID + '|' + hid] || {}); c.doc = info ? 1 : 0; c.alojs = 1; c.conAl = c.crit || c.warn ? 1 : 0;
       const est = info && info.per && info.per !== tdIGPerDe_(r, hid, P) ? tdIGEstH_(r, hid, info.per, true) : tdIGEstH_(r, hid, P); // estado del ciclo al que pertenecen las respuestas
       (eds[e.k] = eds[e.k] || { k: e.k, nom: e.nom, c: nuevo(), rows: [] }).rows.push({ hid, a, c, est, info }); suma(eds[e.k].c, c); });
@@ -77702,11 +77705,50 @@ function tdAlDetalle_(r, w, L, abrir) {
       <td>${tdRelChip_(x.crit)}<small>${esc(x.it.texto || x.s.titulo || PL_TIPOS[x.it.tipo].t)}</small></td>
       <td><b style="color:${x.u.c}">${esc(x.u.t)}</b><small>${esc(tdRespTxt_(x.it, x.rr))}</small></td><td class="nt">${esc(String(x.rr.nota || '').slice(0, 160))}</td><td style="white-space:nowrap">${x.at ? esc(aseoDiaTxt_(String(x.at).slice(0, 10))) : '<span class="rk-mu">—</span>'}</td>
       <td>${fotos.length ? `<button type="button" class="tb-foto" onclick="event.stopPropagation();tdUrgFotos_(${i})" title="${fotos.length} foto${fotos.length === 1 ? '' : 's'}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>${fotos.length > 1 ? `<i>${fotos.length}</i>` : ''}</button>` : '<span class="rk-mu">—</span>'}</td>
-      <td class="ac">${T ? `<a href="#" class="tb-lnk" onclick="event.preventDefault();event.stopPropagation();atAbrir_('${esc(T.id)}','${esc(T.fecha || '')}')">🔗 Ver tarea</a>` : `<button type="button" class="tb-ed" onclick="event.stopPropagation();tdCrearTareaLv_(${i})">＋ Crear tarea</button>`}</td></tr>`; }).join('');
+      <td class="ac">${T ? `<a href="#" class="tb-lnk" onclick="event.preventDefault();event.stopPropagation();atAbrir_('${esc(T.id)}','${esc(T.fecha || '')}')">🔗 Ver tarea</a>` : `<button type="button" class="tb-ed" onclick="event.stopPropagation();tdCrearTareaLv_(${i})">＋ Crear tarea</button>`} ${tdResBtn_(x, i)}</td></tr>`; }).join('');
   return `<div class="rk-det" onclick="event.stopPropagation()">${head}${L.length ? `<div class="rk-tw"><table class="rk-tb"><thead><tr><th>Urgencia</th><th>Relevancia</th><th>Respuesta</th><th>Nota</th><th>Levantamiento</th><th>Fotos</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>` : '<div class="rk-mu" style="padding:6px 0">Sin hallazgos en este alojamiento.</div>'}</div>`;
 }
 window.tdTbEdTg_ = function (k) { const C = TAR_STATE.tbEd = TAR_STATE.tbEd || new Set(); TAR_STATE.tbEdTocado = true; if (C.has(k)) C.delete(k); else C.add(k); tdRender_(); };
 // Fotos de un hallazgo en el visor (con flechas si hay varias), sin abrir la sub-card.
+// ═══ v2739 · Inventarios › Tabla: filtros (Levantamiento, Urgencia, Alojamiento, Campo) y hallazgos «Resueltos» ═══
+function tdUf_() { return TAR_STATE.uf = TAR_STATE.uf || { lev: new Set(), niv: new Set(['alta', 'media']), aloj: new Set(), campo: new Set() }; }
+const TD_UF = [['lev', 'Levantamiento'], ['niv', 'Urgencia'], ['aloj', 'Alojamiento'], ['campo', 'Campo']];
+function tdUfCampo_(x) { return String(x.it.texto || x.s.titulo || PL_TIPOS[x.it.tipo].t || '').trim(); }
+function tdUfPasa_(x, F) { return (x.res ? F.niv.has('res') : (!F.niv.size || F.niv.has(x.niv.k))) && (!F.lev.size || F.lev.has(String(x.r.ID))) && (!F.aloj.size || F.aloj.has(String(x.hid))) && (!F.campo.size || F.campo.has(tdUfCampo_(x))); }
+function tdUfOps_(k) {
+  if (k === 'niv') return ['alta', 'media', 'baja', 'seg'].map(n => [n, `${TD_NIV[n].e} ${TD_NIV[n].t}`]).concat([['res', '✅ Resueltos']]);
+  const M = new Map(); (TAR_STATE._ufTodos || []).forEach(x => { if (k === 'lev') M.set(String(x.r.ID), String(x.r.Nombre || x.p.titulo || 'Inventario')); else if (k === 'campo') { const c = tdUfCampo_(x); if (c) M.set(c, c); } else { const a = typeof atAloj_ === 'function' ? atAloj_(x.hid) : null; M.set(String(x.hid), a && a.corto ? `${String(a.corto).toUpperCase()} · ${String(a.nombre || '').replace(/^Calle\s+/i, '')}` : String((a && a.nombre) || x.hid)); } });
+  return [...M.entries()].sort((a, b) => a[1].localeCompare(b[1], 'es', { numeric: true }));
+}
+function tdUfLbl_(k) { const S = tdUf_()[k]; if (!S.size) return 'Todos'; const O = tdUfOps_(k), L = [...S].map(v => (O.find(o => o[0] === v) || [])[1] || v).map(t => k === 'aloj' ? String(t).split(' · ')[0] : String(t).replace(/^\S+\s(?=[A-ZÁÉÍÓÚ])/, m => k === 'niv' ? '' : m)); return L.length <= 2 ? L.join(', ') : `${L.length} seleccionados`; }
+function tdUfBarHtml_() {
+  if (!document.getElementById('td-uf-css')) { const st = document.createElement('style'); st.id = 'td-uf-css'; st.textContent = `.td-uf{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;font:500 12.5px Inter,system-ui,sans-serif;color:#64748b;max-width:260px;white-space:nowrap}.td-uf b{color:#0f172a;font-weight:700;overflow:hidden;text-overflow:ellipsis}.td-uf.on{border-color:#a5b4fc;background:#eef2ff}.td-uf.on b{color:#3730a3}.td-uf:hover{border-color:#a5b4fc}
+    #td-ufm{position:fixed;z-index:30000;width:290px;max-height:380px;display:flex;flex-direction:column;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 14px 40px rgba(15,23,42,.24);padding:8px;font-family:Inter,system-ui,sans-serif}#td-ufm input{all:unset;box-sizing:border-box;width:100%;height:32px;padding:0 10px;margin-bottom:6px;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;color:#0f172a}
+    #td-ufm .ls{overflow:auto;flex:1}#td-ufm .r{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:600;color:#0f172a;user-select:none}#td-ufm .r:hover{background:#f1f5f9}#td-ufm .r i{flex:none;width:18px;height:18px;box-sizing:border-box;border:1.5px solid #94a3b8;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:900;color:#fff}#td-ufm .r.on i{background:#4f46e5;border-color:#4f46e5}
+    #td-ufm .pie{display:flex;justify-content:space-between;padding:6px 4px 0;margin-top:6px;border-top:1px solid #f1f5f9}#td-ufm .pie button{all:unset;cursor:pointer;font-size:12px;font-weight:700;color:#4338ca;padding:4px 6px}`; document.head.appendChild(st); }
+  const F = tdUf_(), def = !F.lev.size && !F.aloj.size && !F.campo.size && F.niv.size === 2 && F.niv.has('alta') && F.niv.has('media');
+  return TD_UF.map(([k, t]) => `<button type="button" class="td-uf ${F[k].size ? 'on' : ''}" id="td-uf-${k}" onclick="tdUfMenu_(this,'${k}')">${t}: <b>${esc(tdUfLbl_(k))}</b><span style="font-size:10px">▾</span></button>`).join('') + (def ? '' : `<button type="button" class="td-uf" style="border-style:dashed" onclick="tdUfReset_()" title="Volver a Urgencia Alta y Media, sin más filtros">↺ Restablecer</button>`);
+}
+window.tdUfReset_ = function () { TAR_STATE.uf = null; TAR_STATE.reelI = 0; document.getElementById('td-ufm')?.remove(); tdRender_(); };
+window.tdUfMenu_ = function (el, k) {
+  const old = document.getElementById('td-ufm'); if (old) old.remove(); if (TAR_STATE._ufCerro && TAR_STATE._ufCerro.k === k && Date.now() - TAR_STATE._ufCerro.t < 350) return;
+  const O = TAR_STATE._ufOps = tdUfOps_(k), S = tdUf_()[k], m = document.createElement('div'); m.id = 'td-ufm';
+  m.innerHTML = `${O.length > 8 ? '<input type="text" placeholder="Buscar…" oninput="tdUfBuscar_(this.value)">' : ''}<div class="ls">${O.map(([v, t], i) => `<div class="r ${S.has(v) ? 'on' : ''}" data-i="${i}" data-t="${esc(ckNorm_(t))}" onclick="tdUfTg_('${k}',${i})"><i>${S.has(v) ? '✓' : ''}</i><span>${esc(t)}</span></div>`).join('') || '<div style="padding:10px;font-size:12px;color:#94a3b8">Sin opciones todavía</div>'}</div><div class="pie"><button type="button" onclick="tdUfTodos_('${k}')">${k === 'niv' ? 'Todos los niveles' : 'Quitar filtro (todos)'}</button><button type="button" onclick="document.getElementById('td-ufm').remove()">Cerrar</button></div>`;
+  document.body.appendChild(m); const r = el.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px'; m.style.top = Math.min(r.bottom + 4, Math.max(8, innerHeight - m.offsetHeight - 8)) + 'px';
+  setTimeout(() => { const cerrar = ev => { if (!document.body.contains(m)) return document.removeEventListener('mousedown', cerrar, true); if (!m.contains(ev.target)) { m.remove(); TAR_STATE._ufCerro = { k, t: Date.now() }; document.removeEventListener('mousedown', cerrar, true); } }; document.addEventListener('mousedown', cerrar, true); }, 0);
+};
+window.tdUfBuscar_ = function (q) { const n = ckNorm_(q).trim(); document.querySelectorAll('#td-ufm .r').forEach(r => { r.style.display = !n || (r.dataset.t || '').includes(n) ? '' : 'none'; }); };
+function tdUfAplica_(k) { TAR_STATE.reelI = 0; const b = document.querySelector(`#td-uf-${k} b`); if (b) b.textContent = tdUfLbl_(k); clearTimeout(TAR_STATE._ufT); TAR_STATE._ufT = setTimeout(() => tdRender_(), 120); } // el menú no se vuelve a dibujar: solo etiqueta + resultados
+window.tdUfTg_ = function (k, i) { const o = (TAR_STATE._ufOps || [])[i]; if (!o) return; const S = tdUf_()[k]; if (S.has(o[0])) S.delete(o[0]); else S.add(o[0]); const r = document.querySelector(`#td-ufm .r[data-i="${i}"]`); if (r) { r.classList.toggle('on', S.has(o[0])); r.querySelector('i').textContent = S.has(o[0]) ? '✓' : ''; } tdUfAplica_(k); };
+window.tdUfTodos_ = function (k) { const S = tdUf_()[k]; S.clear(); if (k === 'niv') ['alta', 'media', 'baja', 'seg'].forEach(n => S.add(n)); document.querySelectorAll('#td-ufm .r').forEach(r => { const o = (TAR_STATE._ufOps || [])[Number(r.dataset.i)], on = !!o && S.has(o[0]); r.classList.toggle('on', on); r.querySelector('i').textContent = on ? '✓' : ''; }); tdUfAplica_(k); };
+// Marcar un hallazgo como Resuelto (sale de la lista; se ve y se reabre con el filtro Urgencia › Resueltos)
+function tdResBtn_(x, i) { const st = 'all:unset;cursor:pointer;padding:3px 10px;border-radius:7px;font-size:11.5px;font-weight:700;white-space:nowrap;'; return x.res ? `<button type="button" style="${st}border:1px solid #cbd5e1;color:#334155;background:#fff" onclick="event.stopPropagation();tdResolver_(${i},false)" title="Regresa el registro a la lista">↺ Reabrir</button>` : `<button type="button" style="${st}border:1px solid #86efac;color:#166534;background:#f0fdf4" onclick="event.stopPropagation();tdResolver_(${i},true)" title="Marcar como resuelto: desaparece de la lista">✓ Resuelto</button>`; }
+window.tdResolver_ = async function (i, on) {
+  const x = (TAR_STATE._urgItems || [])[i]; if (!x) return; const llave = x.key + '|' + x.it.id, man = TAR_STATE._urgMan = TAR_STATE._urgMan || {}, prev = man[llave], user = (typeof currentUser !== 'undefined' && currentUser) || '';
+  if (on) man[llave] = { n: 'res', by: user, at: new Date().toISOString() }; else delete man[llave]; tdRender_();
+  try { const j = await fetch(`${BACKEND}/aseo/urgencia`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: x.key, item: x.it.id, nivel: on ? 'res' : '', user }) }).then(r => r.json()); if (!j.ok || (on && j.nivel !== 'res')) throw new Error(j.error || 'No se guardó'); }
+  catch (e) { if (prev) man[llave] = prev; else delete man[llave]; tdRender_(); alert('No se pudo guardar: ' + (e.message || e)); }
+};
 // ═══ v2737 · Inventarios › Tabla › «Reel»: las fotos de los hallazgos una por una, con su contexto a la derecha ═══
 function tdReelCss_() { if (document.getElementById('td-reel-css')) return; const st = document.createElement('style'); st.id = 'td-reel-css'; st.textContent = `
   .td-reel{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;background:#fff;font-family:Inter,system-ui,sans-serif;min-height:400px}
@@ -77744,7 +77786,7 @@ function tdReelCuerpo_() {
       <div class="g2">${d('Calificación', `<span style="color:${x.u.c}">${esc(x.u.t)}</span>`, tdRespTxt_(x.it, x.rr) !== x.u.t ? esc(tdRespTxt_(x.it, x.rr)) : '')}${d('Relevancia', x.crit ? '<span style="color:#dc2626">🚨 Crítico</span>' : 'No crítico')}
         ${d('Tipo de levantamiento', esc(x.r.Nombre || x.p.titulo || '—'))}${d('Fecha de levantamiento', esc(x.at ? aseoDiaTxt_(String(x.at).slice(0, 10)) : '—'))}</div>
       ${String(x.rr.nota || '').trim() ? `<div><div class="lb">Notas</div><div class="nt">${esc(String(x.rr.nota).trim())}</div></div>` : d('Notas', '<span style="color:#94a3b8;font-weight:500">Sin notas</span>')}
-      <div class="ac"><button type="button" class="pri" onclick="${abrir}">📝 Abrir inventario</button>${T ? `<button type="button" onclick="atAbrir_('${esc(T.id)}','${esc(T.fecha || '')}')">🔗 Ver tarea</button>` : `<button type="button" onclick="tdCrearTareaLv_(${sl.i})">＋ Crear tarea</button>`}</div>
+      <div class="ac"><button type="button" class="pri" onclick="${abrir}">📝 Abrir inventario</button>${T ? `<button type="button" onclick="atAbrir_('${esc(T.id)}','${esc(T.fecha || '')}')">🔗 Ver tarea</button>` : `<button type="button" onclick="tdCrearTareaLv_(${sl.i})">＋ Crear tarea</button>`}${x.res ? `<button type="button" onclick="tdResolver_(${sl.i},false)">↺ Reabrir</button>` : `<button type="button" style="border-color:#86efac;color:#166534;background:#f0fdf4" onclick="tdResolver_(${sl.i},true)" title="Desaparece de la lista">✓ Marcar resuelto</button>`}</div>
     </div>`;
 }
 function tdReel_(O) {
