@@ -72355,6 +72355,7 @@ window.aseoPopOk_ = async function () {
     const r = await fetch(`${BACKEND}/aseo/asignar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.id, rol: st.rol, personal: arr, user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
     if (!r.ok) throw new Error(r.error || 'Error');
     if (r.asig) ASEO.asig[st.id] = r.asig; else delete ASEO.asig[st.id];
+    try { if (typeof RB !== 'undefined' && RB.reglas && RB.reglas.pre && RB.tdia && st.rol !== 'inspeccion') { const dia = RB.tdia.dia, D = RB.reglas.pre[dia] || {}; (RB.tdia.T || []).filter(t => String(t.asigId) === String(st.id) && t.tipoT !== 'Inspección' && D[t.id] && !arr.includes(D[t.id])).forEach(t => rbPreQuita_(dia, t.id)); } } catch (_) {} // v2735
     (ASEO._pend = ASEO._pend || {})['a:' + st.id] = { tipo: 'asig', id: st.id, rec: r.asig || null, campos: ['aseo', 'inspeccion'], t: Date.now() };
   } catch (e) {
     if (prev) ASEO.asig[st.id] = prev; else delete ASEO.asig[st.id];
@@ -75379,6 +75380,7 @@ async function rbPost_(body) {
   if (!j.ok) throw new Error(j.error || 'Error'); RB.reglas = j.reglas; return j;
 }
 // v2733 · «Asignar tareas»: asigna a la persona elegida en «Asignación» (📌) las tareas marcadas y vuelve a Tareas › Limpieza
+function rbPreQuita_(dia, id) { try { const D = ((RB.reglas || {}).pre || {})[dia]; if (!D || !D[id]) return Promise.resolve(); delete D[id]; return rbPost_({ pre: { dia, id, n: '' } }).catch(() => {}); } catch (_) { return Promise.resolve(); } } // v2735
 function rbManSel_() { const dia = RB.pdia || aseoHoyIso_(), pre = rbPre_(dia), X = (RB.excl || {})[dia] || new Set(); return ((RB.tdia && RB.tdia.dia === dia && RB.tdia.T) || []).filter(t => pre[t.id] && !X.has(t.id)).map(t => Object.assign({}, t, { quienN: pre[t.id] })); }
 window.rbAsignarMan_ = async function () {
   const dia = RB.pdia || aseoHoyIso_(), T = rbManSel_();
@@ -75388,6 +75390,7 @@ window.rbAsignarMan_ = async function () {
   const x = await rbAsignarR_({ dia, T }, false, false, true);
   if (!x.ok) { alert('No se pudieron guardar las asignaciones. Intenta de nuevo.'); return rbDrPintar_(); }
   if (x.err) alert(`Se asignaron ${x.ok}; ${x.err} no se pudieron guardar.`);
+  else for (const t of T) await rbPreQuita_(dia, t.id); // v2735: ya asignadas → la tabla refleja la card
   rbDrCerrar_();
   try { if (typeof aseoRefresh_ === 'function') await aseoRefresh_(true); ASEO.calSig = ''; clSubIr_('limpieza'); } catch (_) {}
 };
