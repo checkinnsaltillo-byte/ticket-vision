@@ -71746,7 +71746,7 @@ window.npAbrir_ = async function () {
 function npResumen_(pf) {
   const b = [];
   if (pf.rol) b.push(`<span class="np-tag ${pf.rol}">${pf.rol === 'admin' ? 'Administrador' : pf.rol === 'supervisor' ? 'Supervisor' : 'Empleado'}</span>`);
-  if (pf.rol === 'supervisor') { const n = CL_SUP.filter(x => (pf.sup || {})[x[0]]).length; b.push(`<span class="np-tag s">${n} función${n === 1 ? '' : 'es'} extra</span>`); }
+  if (pf.rol === 'supervisor') { const n = CL_SUP.filter(x => (pf.sup || {})[x[0]]).length; b.push(`<span class="np-tag s">${n === 1 ? '1 función' : n + ' funciones'} extra</span>`); }
   const a = npAuto_(pf.auto);
   if (pf.rol === 'admin') { if (a.resumen) b.push('<span class="np-tag s">📋 Resumen 2 pm</span>'); if (a.alertas) b.push('<span class="np-tag s">🚨 Alertas</span>'); if (a.cambios) b.push('<span class="np-tag s">🔄 Cambios</span>'); }
   if (pf.recordatorio && pf.rol) b.push('<span class="np-tag r">🔔 Recordatorio</span>');
