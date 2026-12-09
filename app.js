@@ -77709,14 +77709,14 @@ window.tdTbEdTg_ = function (k) { const C = TAR_STATE.tbEd = TAR_STATE.tbEd || n
 // Fotos de un hallazgo en el visor (con flechas si hay varias), sin abrir la sub-card.
 // ═══ v2737 · Inventarios › Tabla › «Reel»: las fotos de los hallazgos una por una, con su contexto a la derecha ═══
 function tdReelCss_() { if (document.getElementById('td-reel-css')) return; const st = document.createElement('style'); st.id = 'td-reel-css'; st.textContent = `
-  .td-reel{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;background:#fff;font-family:Inter,system-ui,sans-serif;min-height:520px}
-  .td-reel .ft{position:relative;background:#0f172a;display:flex;align-items:center;justify-content:center;min-height:420px;max-height:calc(100vh - 230px)}
-  .td-reel .ft img{max-width:100%;max-height:calc(100vh - 230px);object-fit:contain;display:block;cursor:zoom-in}
+  .td-reel{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;background:#fff;font-family:Inter,system-ui,sans-serif;min-height:400px}
+  .td-reel .ft{position:relative;background:#0f172a;display:flex;align-items:center;justify-content:center;min-height:420px;max-height:max(400px,calc(100vh - 370px))}
+  .td-reel .ft img{max-width:100%;max-height:max(400px,calc(100vh - 370px));object-fit:contain;display:block;cursor:zoom-in}
   .td-reel .nv{all:unset;cursor:pointer;position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.92);color:#0f172a;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.35)}
   .td-reel .nv:hover{background:#fff}.td-reel .nv.iz{left:14px}.td-reel .nv.de{right:14px}.td-reel .nv[disabled]{opacity:.3;cursor:default}
   .td-reel .ct{position:absolute;left:14px;top:12px;padding:4px 11px;border-radius:999px;background:rgba(15,23,42,.72);color:#fff;font-size:12px;font-weight:700}
   .td-reel .pg{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.18)}.td-reel .pg i{display:block;height:100%;background:#818cf8}
-  .td-reel .inf{padding:20px 22px;display:flex;flex-direction:column;gap:14px;overflow:auto;max-height:calc(100vh - 230px)}
+  .td-reel .inf{padding:20px 22px;display:flex;flex-direction:column;gap:14px;overflow:auto;max-height:max(400px,calc(100vh - 370px))}
   .td-reel .cod{font:800 26px/1.1 Inter,system-ui,sans-serif;color:#0f172a;letter-spacing:.01em}.td-reel .nom{font-size:13px;color:#64748b;font-weight:600;margin-top:2px}
   .td-reel .urg{display:flex;align-items:center;gap:10px;padding:0 0 12px;border-bottom:1px solid #e2e8f0}.td-reel .urg b{font:800 20px/1 Inter,system-ui,sans-serif}.td-reel .urg i{width:14px;height:14px;border-radius:50%;flex:none}
   .td-reel .lb{font-size:10.5px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
@@ -77741,7 +77741,7 @@ function tdReelCuerpo_() {
       <div><div class="cod">${esc(a.corto ? String(a.corto).toUpperCase() : '—')}</div><div class="nom">${esc(String(a.nombre || x.hid).replace(/^Calle\s+/i, ''))}</div></div>
       <div class="urg"><i style="background:${x.niv.c}"></i><div><div class="lb">Urgencia</div><b style="color:${x.niv.c}">${esc(x.niv.t)}</b>${x.niv.manual ? ' <span style="font-size:11px;color:#6366f1;font-weight:700">✎ cambiada a mano</span>' : ''}</div></div>
       ${d('Campo', esc(campo), x.s.titulo && x.it.texto ? 'Sección: ' + esc(x.s.titulo) : '')}
-      <div class="g2">${d('Calificación', `<span style="color:${x.u.c}">${esc(x.u.t)}</span>`, esc(tdRespTxt_(x.it, x.rr)))}${d('Relevancia', x.crit ? '<span style="color:#dc2626">🚨 Crítico</span>' : 'No crítico')}
+      <div class="g2">${d('Calificación', `<span style="color:${x.u.c}">${esc(x.u.t)}</span>`, tdRespTxt_(x.it, x.rr) !== x.u.t ? esc(tdRespTxt_(x.it, x.rr)) : '')}${d('Relevancia', x.crit ? '<span style="color:#dc2626">🚨 Crítico</span>' : 'No crítico')}
         ${d('Tipo de levantamiento', esc(x.r.Nombre || x.p.titulo || '—'))}${d('Fecha de levantamiento', esc(x.at ? aseoDiaTxt_(String(x.at).slice(0, 10)) : '—'))}</div>
       ${String(x.rr.nota || '').trim() ? `<div><div class="lb">Notas</div><div class="nt">${esc(String(x.rr.nota).trim())}</div></div>` : d('Notas', '<span style="color:#94a3b8;font-weight:500">Sin notas</span>')}
       <div class="ac"><button type="button" class="pri" onclick="${abrir}">📝 Abrir inventario</button>${T ? `<button type="button" onclick="atAbrir_('${esc(T.id)}','${esc(T.fecha || '')}')">🔗 Ver tarea</button>` : `<button type="button" onclick="tdCrearTareaLv_(${sl.i})">＋ Crear tarea</button>`}</div>
