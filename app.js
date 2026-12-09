@@ -27043,6 +27043,12 @@ function ocupEvtOn_() { try { return localStorage.getItem('ocup-evt') !== '0'; }
 function ocupEvtCss_() {
   if (document.getElementById('ocup-evt-css')) return; const st = document.createElement('style'); st.id = 'ocup-evt-css';
   st.textContent = `.ocup-head-cell.has-evt{cursor:pointer}
+/* v2753: viernes, sábado y domingo con fondo gris claro en toda la columna */
+.ocup-head-cell.is-fds:not(.is-today){background:#eef1f5}
+.ocup-day-cell.is-fds{background:#eef1f5}
+.ocup-day-cell.is-fds.is-occupied{background:#dfe3e9}
+.ocup-day-cell.is-fds.is-arrival{background:linear-gradient(to top left,#dfe3e9 0%,#dfe3e9 50%,transparent 50%,transparent 100%),#eef1f5}
+.ocup-day-cell.is-fds.is-departure{background:linear-gradient(to bottom right,#dfe3e9 0%,#dfe3e9 50%,transparent 50%,transparent 100%),#eef1f5}
 .ocup-head-cell .oc-ev{position:absolute;top:1px;left:50%;transform:translateX(-50%);max-width:calc(100% - 2px);box-sizing:border-box;padding:1px 4px;border-radius:99px;font:800 8.5px/11px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:3;color:#fff;background:#f59e0b}
 .ocup-head-cell .oc-ev.o{background:#dc2626}.ocup-head-cell .oc-ev.f{background:#fde68a;color:#78350f}.ocup-head-cell .oc-ev.v{background:#0ea5e9}
 #ocup-cal-container:not(.oc-evt-off) .ocup-head-cell{padding:13px 6px 1px}
@@ -27086,7 +27092,7 @@ function ocupRender(opts) {
     const t = new Date();
     OCUP_STATE.currentMonth = new Date(t.getFullYear(), t.getMonth(), 1);
   }
-  if (!opts.cont) { ocupPopulateMonthSelect(); ocupEvtPintar_(); }
+  ocupEvtCss_(); if (!opts.cont) { ocupPopulateMonthSelect(); ocupEvtPintar_(); }
   const month = opts.cont ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : OCUP_STATE.currentMonth;
   const y0 = month.getFullYear(), m0 = month.getMonth();
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -27160,7 +27166,7 @@ function ocupRender(opts) {
     const monthKey = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
     const monthBadge = isFirstOfMonth ? `<div style="position:absolute;top:-22px;left:0;font-size:10px;font-weight:900;color:#3730a3;background:#e0e7ff;border:1px solid #a5b4fc;padding:2px 8px;border-radius:99px;white-space:nowrap;z-index:2;pointer-events:none">${OCUP_MESES[date.getMonth()]} ${date.getFullYear()}</div>` : '';
     const EV = opts.cont ? null : ocupEvtCelda_(isoD(date));
-    html += `<div class="ocup-head-cell ${isToday?'is-today':''} ${isWeekend?'is-weekend':''} ${EV?'has-evt':''}" data-ocup-month="${monthKey}" data-day-idx="${i}" style="position:relative"${EV ? ` data-evt="${esc(EV.tit)}" onclick="ocupEvtVer_(this,'${isoD(date)}')"` : ''}>
+    html += `<div class="ocup-head-cell ${isToday?'is-today':''} ${isWeekend?'is-weekend':''} ${dow === 5 || isWeekend ? 'is-fds' : ''} ${EV?'has-evt':''}" data-ocup-month="${monthKey}" data-day-idx="${i}" style="position:relative"${EV ? ` data-evt="${esc(EV.tit)}" onclick="ocupEvtVer_(this,'${isoD(date)}')"` : ''}>
       ${monthBadge}${EV ? EV.html : ''}
       <div class="ocup-head-dow">${OCUP_DOW[dow]}</div>
       <div class="ocup-head-day">${date.getDate()}</div>
@@ -27239,7 +27245,7 @@ function ocupRender(opts) {
       if (isMid || (arrCnt > 0 && depCnt > 0)) occCls = 'is-occupied';
       else if (arrCnt > 0) occCls = 'is-arrival';
       else if (depCnt > 0) occCls = 'is-departure';
-      html += `<div class="ocup-day-cell ${isToday?'is-today':''} ${isWeekend?'is-weekend':''} ${occCls}"></div>`;
+      html += `<div class="ocup-day-cell ${isToday?'is-today':''} ${isWeekend?'is-weekend':''} ${dow === 5 || isWeekend ? 'is-fds' : ''} ${occCls}"></div>`;
     }
     houseBookings.forEach(b => {
       const arr = ocupParseDate(b.DateArrival);
