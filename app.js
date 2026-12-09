@@ -27588,6 +27588,7 @@ function oeSim_() {
         const base = ocupTarBase_(h, T, k, iso) || T.p[k], v = /pct/.test(r.acc.m) ? Math.min(OE_PCT_MAX, Number(r.acc.v) || 0) : Number(r.acc.v) || 0;
         let nuevo = r.acc.m === 'fijo' ? v : r.acc.m === 'menos_pct' ? base * (1 - v / 100) : r.acc.m === 'menos_monto' ? base - v : r.acc.m === 'mas_pct' ? base * (1 + v / 100) : base + v;
         if (Number(r.piso) > 0) nuevo = Math.max(nuevo, Number(r.piso)); if (Number(r.tope) > 0) nuevo = Math.min(nuevo, Number(r.tope));
+        if (/^menos/.test(r.acc.m)) nuevo = Math.min(nuevo, base); else if (/^mas/.test(r.acc.m)) nuevo = Math.max(nuevo, base); // v2755: el piso no sube una noche en una regla de bajar (ni el tope la baja en una de subir)
         nuevo = Math.round(nuevo); if (!(nuevo >= 1)) continue;
         usada.add(key);
         if (nuevo === T.p[k]) { R.ya++; continue; }
