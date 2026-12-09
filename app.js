@@ -69251,8 +69251,8 @@ function clModoPersonal_() { return !clEsAdmin_(); }
 function adCanonMap_(nombres) { const M = new Map(), C = []; [...new Set(nombres.filter(Boolean))].sort((a, b) => b.length - a.length).forEach(n => { const c = C.find(x => clMisma_(x, n)); M.set(n, c || n); if (!c) C.push(n); }); return M; }
 // v2128: en modo personal, Inventarios / Incidencias / Objetos muestran SOLO lo asignado o reportado por la persona.
 function clSoloMio_(nombres) { return !(typeof clModoPersonal_ === 'function' && clModoPersonal_()) || clEsMio_(nombres); }
-// v2168: Adán ve TODAS las tareas de Operaciones (aunque no tenga asignación); los demás empleados solo las suyas.
-function clVeTodo_(yo) { return clNorm_(yo)[0] === 'adan' || !!clSupDe_(yo).ver; }
+// Ver las cards de todos: Administrador, o Supervisor con la casilla «Ver»; los demás solo las suyas.
+function clVeTodo_(yo) { return !!clSupDe_(yo).ver; } // v2696: sin excepciones por nombre; lo decide el rol (Administrador o Supervisor con «Ver»)
 // v2694 · Rol «Supervisor» (Configuración admin › Bot de Operaciones): en Operaciones es un empleado con funciones extra marcadas por casilla.
 // sup = { ver: cards de todo el personal, asignar: responsables, validar: estados, reprog: cambiar fecha }
 const CL_SUP = [['ver', '👁 Ver las cards de todo el personal', 'Ve todas las cards, tareas, incidencias y objetos de Operaciones, no solo las suyas'], ['asignar', '👥 Asignar o cambiar responsables', 'Puede asignar personal también en las cards que aún no tienen a nadie'], ['validar', '✅ Validar estados', 'Puede validar (o quitar la validación de) un aseo marcado como Terminado'], ['reprog', '📅 Reprogramar', 'Puede cambiar la fecha de un aseo desde la ventana de detalles']];
