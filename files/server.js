@@ -17894,7 +17894,7 @@ app.get("/aseo/urgencias", async (req, res) => {
 app.post("/aseo/urgencia", async (req, res) => {
   if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
   try { const b = req.body || {}, key = String(b.key || "").replace(/[^\w:.\-]/g, "").slice(0, 100), item = String(b.item || "").replace(/[^\w-]/g, "").slice(0, 40), nivel = String(b.nivel || ""), user = String(b.user || "").slice(0, 80);
-    if (!key || !item) return res.status(400).json({ ok: false, error: "Falta el inventario o el campo" }); const k = key + "|" + item, valido = ["alta", "media", "baja", "seg"].includes(nivel);
+    if (!key || !item) return res.status(400).json({ ok: false, error: "Falta el inventario o el campo" }); const k = key + "|" + item, valido = ["alta", "media", "baja", "seg", "res"].includes(nivel); /* res = hallazgo marcado como Resuelto */
     await _aseoMutate(_ASEO_URG_OBJ, "urg", d => { if (valido) d[k] = { n: nivel, by: user, at: new Date().toISOString() }; else delete d[k]; }); _aseo.urgTs = Date.now();
     res.json({ ok: true, k, nivel: valido ? nivel : null });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
