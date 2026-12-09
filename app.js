@@ -70943,7 +70943,7 @@ function adEmpFiltrar_(dr) {
 }
 (function () {
   if (window._adEmpObs) return; window._adEmpObs = true;
-  const st = document.createElement('style'); st.textContent = '#ad-drawer.emp-lim .ad-ft{display:none!important}#ad-drawer.emp-lim.cap-reprog .adx-adm.adx-fecha{display:block!important}html body #module-aseo.cl-emp.cap-asignar .ad-asg{display:inline-block!important;pointer-events:auto!important}html body #module-aseo.cl-emp.cap-prog .ck2-bar .ck2-top{display:flex!important}html body #module-aseo.cl-emp.cap-prog .ck2-bar #aseo-prog-btn{display:inline-flex!important}'; document.head.appendChild(st);
+  const st = document.createElement('style'); st.textContent = '#ad-drawer.emp-lim .ad-ft{display:none!important}#ad-drawer.emp-lim.cap-reprog .adx-adm.adx-fecha{display:block!important}html body #module-aseo.cl-emp.cap-asignar .ad-asg{display:inline-block!important;pointer-events:auto!important}body.cl-emp-u #module-aseo:not(.cap-prog) #aseo-prog-btn,html body #module-aseo.cl-emp:not(.cap-prog) #aseo-prog-btn{display:none!important}html body #module-aseo.cl-emp.cap-prog #aseo-prog-btn{display:inline-flex!important}html body #module-aseo .cl-title #aseo-prog-btn{margin-left:auto;flex:none;height:36px;box-sizing:border-box;align-items:center;gap:7px;padding:0 13px;border-radius:10px;border:1px solid #0f766e;font:600 13px/1 Inter,system-ui,sans-serif;letter-spacing:0;cursor:pointer;white-space:nowrap}html body #module-aseo .cl-title #aseo-prog-btn svg{width:17px;height:17px;flex:none}html body #module-aseo .cl-title #aseo-prog-btn+.ck2-sync{margin-left:8px}'; document.head.appendChild(st);
   let obsDr = null;
   const att = () => { const dr = document.getElementById('ad-drawer'); if (!dr || dr === obsDr) return; obsDr = dr; new MutationObserver(() => adEmpFiltrar_(dr)).observe(dr, { childList: true }); adEmpFiltrar_(dr); };
   new MutationObserver(att).observe(document.body, { childList: true });
@@ -74646,12 +74646,12 @@ function rbTInf_(I, xe, xs, temp, trd) { const x = xe || xs, src = x && typeof _
     solE: xe && temp ? { h: temp.hora || '', ok: !!temp.aceptada } : null, solS: xs && trd ? { h: trd.hora || '', ok: !!trd.aceptada } : null, noSale: !!(I && I.noSale), eId: xe ? String(xe.b.Id) : '', sId: xs ? String(xs.b.Id) : '', hid: I ? I.hid : '' }; }
 // ═══ Tareas de limpieza del día: lista con casillas; «Programar» solo toma las marcadas (Todas / Ninguna) ═══
 function rbTDiaCargar_(dia) { if (RB._tdCarga === dia) return; RB._tdCarga = dia;
-  rbProgramar_(dia, { headless: true, soloT: true }).then(T => { RB.tdia = { dia, T: T || [] }; }).catch(() => { RB.tdia = { dia, T: [] }; }).finally(() => { RB._tdCarga = null; if (!RB.dr) rbRender_(); }); }
+  rbProgramar_(dia, { headless: true, soloT: true }).then(T => { RB.tdia = { dia, T: T || [] }; }).catch(() => { RB.tdia = { dia, T: [] }; }).finally(() => { RB._tdCarga = null; rbRender_(); }); }
 window.rbTSel_ = function (id) { const dia = RB.pdia || aseoHoyIso_(), E = RB.excl = RB.excl || {}, X = E[dia] = E[dia] || new Set(); if (X.has(id)) X.delete(id); else X.add(id); rbRender_(); };
 window.rbTTodas_ = function (on) { const dia = RB.pdia || aseoHoyIso_(), E = RB.excl = RB.excl || {}; E[dia] = new Set(on ? [] : ((RB.tdia && RB.tdia.dia === dia ? RB.tdia.T : []).map(t => t.id))); rbRender_(); };
 // ═══ Programación por pasos (acordeón): 1) Tareas del día · 2) Confirmación de asistencias · 3) Programar ═══
 window.rbPasoTog_ = function (n) { const P = RB.pasos = RB.pasos || new Set([1]); if (P.has(n)) P.delete(n); else P.add(n); rbRender_(); };
-window.rbPasoSig_ = function (n) { RB.pasos = new Set([n]); rbRender_(); setTimeout(() => { const el = document.getElementById('rb-paso-' + n); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); };
+window.rbPasoSig_ = function (n) { RB.pasos = new Set([n]); rbRender_(); setTimeout(() => { const el = (RB.dr && document.querySelector('#ad-drawer #rb-paso-' + n)) || document.getElementById('rb-paso-' + n); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); };
 function rbPasoIni_(n, tit, res) { const ab = (RB.pasos || new Set([1])).has(n);
   return `<div class="rb-paso ${ab ? 'ab' : ''}" id="rb-paso-${n}"><div class="rb-ph" onclick="rbPasoTog_(${n})"><span class="rb-pn">${n}</span><b>Paso ${n} · ${tit}</b>${res ? `<span class="rb-pr">${res}</span>` : ''}<span class="rb-pc">${ab ? '▾' : '▸'}</span></div><div class="rb-pbd" style="${ab ? '' : 'display:none'}">`; }
 function rbPasoFin_(n, sig) { return `${sig ? `<div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" class="rbp-go" onclick="rbPasoSig_(${n + 1})">Continuar → Paso ${n + 1}: ${sig}</button></div>` : ''}</div></div>`; }
@@ -74691,9 +74691,9 @@ window.rbTF_ = function (k) { RB.tdF = k; rbRender_(); };
 window.rbTCol_ = function (p) { const C = RB.tdCol = RB.tdCol || new Set(); if (C.has(p)) C.delete(p); else C.add(p); rbRender_(); };
 window.rbTGrp_ = function (p) { const dia = RB.pdia || aseoHoyIso_(), E = RB.excl = RB.excl || {}, X = E[dia] = E[dia] || new Set(), L = ((RB.tdia || {}).T || []).filter(t => (t.prop || '—') === p), todas = L.every(t => !X.has(t.id)); L.forEach(t => { if (todas) X.add(t.id); else X.delete(t.id); }); rbRender_(); };
 const RB_TD_COL = ['#4f46e5', '#0891b2', '#16a34a', '#d97706', '#db2777', '#7c3aed', '#0d9488', '#dc2626', '#2563eb', '#65a30d'];
-function rbTDiaHtml_() {
+function rbTDiaHtml_(simple) {
   const dia = RB.pdia || aseoHoyIso_(); if (!RB.tdia || RB.tdia.dia !== dia) { setTimeout(() => rbTDiaCargar_(dia), 0); return `<div class="rbtd-load"><i></i><i></i><i></i> Cargando tareas…</div>`; }
-  const T = RB.tdia.T, X = (RB.excl || {})[dia] || new Set(), F = RB.tdF || 'todas', C = RB.tdCol || new Set(), sel = T.filter(t => !X.has(t.id));
+  const T = RB.tdia.T, X = (RB.excl || {})[dia] || new Set(), F = simple ? 'todas' : RB.tdF || 'todas', NC = simple ? 10 : 12, C = RB.tdCol || new Set(), sel = T.filter(t => !X.has(t.id));
   const conAv = t => !!((t.inf || {}).atr || (t.inf || {}).aviso || (t.inf || {}).noSale);
   const FL = [['todas', 'Todas', () => true], ['lim', '🧹 Limpiezas', t => t.tipoT === 'Limpieza'], ['ins', '🔍 Inspecciones', t => t.tipoT === 'Inspección'], ['ent', '↘ Entran hoy', t => t.entra], ['sol', '⏰ Con solicitud', t => !!((t.inf || {}).solE || (t.inf || {}).solS)], ['av', '⚠️ Con aviso', conAv]];
   const fOk = (FL.find(x => x[0] === F) || FL[0])[2];
@@ -74707,14 +74707,14 @@ function rbTDiaHtml_() {
       <td>${f.medio ? `<span class="rbtd-src" style="--c:${f.medio.c}"><i></i>${pcEsc(f.medio.t)}</span>` : nada}</td>
       <td><span class="rbtd-cod">${pcEsc(t.cod || '—')}</span></td><td>${rbAsgHtml_(t, dia)}</td><td>${av}</td><td><div class="rbtd-chips">${det || nada}</div></td>
       <td>${f.prio ? prio4Html_(f.prio) : nada}</td><td><div class="rbtd-chips">${(f.eId || f.sId) ? rbTSolHtml_(f) : nada}</div></td><td>${rbTNoSaleHtml_(f, dia)}</td>
-      <td><span class="rbtd-tt ${ins ? 'ins' : 'lim'}">${ins ? '🔍' : '🧹'} ${pcEsc(t.tipoT)}</span>${t.titulo ? `<small class="rbtd-sub">${pcEsc(t.titulo)}</small>` : ''}</td><td><span class="rbtd-tipo">${pcEsc(t.tipoA)}</span></td>
-      <td><span class="rbtd-dur" style="--w:${Math.min(100, Math.round((t.dur || 0) / 90 * 100))}%"><b>${rbDurTxt_(t.dur)}${t.durEst ? '*' : ''}</b></span></td></tr>`; };
+      <td><span class="rbtd-tt ${ins ? 'ins' : 'lim'}">${ins ? '🔍' : '🧹'} ${pcEsc(t.tipoT)}</span>${t.titulo ? `<small class="rbtd-sub">${pcEsc(t.titulo)}</small>` : ''}</td>${simple ? '' : `<td><span class="rbtd-tipo">${pcEsc(t.tipoA)}</span></td>
+      <td><span class="rbtd-dur" style="--w:${Math.min(100, Math.round((t.dur || 0) / 90 * 100))}%"><b>${rbDurTxt_(t.dur)}${t.durEst ? '*' : ''}</b></span></td>`}</tr>`; };
   const props = [...new Set(T.map(t => t.prop || '—'))].sort((a, b) => a.localeCompare(b, 'es'));
   let nVis = 0;
   const filas = props.map((p, ip) => { const L0 = T.filter(t => (t.prop || '—') === p), L = L0.filter(fOk).sort((a, b) => (a.tipoT === 'Inspección') - (b.tipoT === 'Inspección') || String(a.cod).localeCompare(String(b.cod), 'es', { numeric: true })); if (!L.length) return ''; nVis += L.length;
     const nOn = L0.filter(t => !X.has(t.id)).length, todas = nOn === L0.length, col = RB_TD_COL[ip % RB_TD_COL.length], min = L0.filter(t => !X.has(t.id)).reduce((a, t) => a + (t.dur || 0), 0), pleg = C.has(p);
-    return `<tr class="rbtd-g" style="--g:${col}"><td colspan="12"><div class="rbtd-gh"><span class="rbtd-ck ${todas ? '' : nOn ? 'mid' : 'no'}" onclick="event.stopPropagation();rbTGrp_(${pcEsc(JSON.stringify(p))})" title="${todas ? 'Desmarcar' : 'Marcar'} todas las de ${pcEsc(p)}"><i>${todas ? '✓' : nOn ? '–' : ''}</i></span>
-      <span class="rbtd-gn" onclick="rbTCol_(${pcEsc(JSON.stringify(p))})">${pleg ? '▸' : '▾'} 🏘️ ${pcEsc(p)}</span><span class="rbtd-gc">${nOn}/${L0.length}</span><span class="rbtd-gb"><i style="width:${Math.round(nOn / L0.length * 100)}%"></i></span><span class="rbtd-gm">⏱ ${rbDurTxt_(min) || '0 min'}</span></div></td></tr>${pleg ? '' : L.map(fila).join('')}`; }).join('');
+    return `<tr class="rbtd-g" style="--g:${col}"><td colspan="${NC}"><div class="rbtd-gh"><span class="rbtd-ck ${todas ? '' : nOn ? 'mid' : 'no'}" onclick="event.stopPropagation();rbTGrp_(${pcEsc(JSON.stringify(p))})" title="${todas ? 'Desmarcar' : 'Marcar'} todas las de ${pcEsc(p)}"><i>${todas ? '✓' : nOn ? '–' : ''}</i></span>
+      <span class="rbtd-gn" onclick="rbTCol_(${pcEsc(JSON.stringify(p))})">${pleg ? '▸' : '▾'} 🏘️ ${pcEsc(p)}</span><span class="rbtd-gc">${nOn}/${L0.length}</span><span class="rbtd-gb"><i style="width:${Math.round(nOn / L0.length * 100)}%"></i></span>${simple ? '' : `<span class="rbtd-gm">⏱ ${rbDurTxt_(min) || '0 min'}</span>`}</div></td></tr>${pleg ? '' : L.map(fila).join('')}`; }).join('');
   const kp = (l, v, c) => `<div class="rbtd-k" style="--c:${c}"><b>${v}</b><small>${l}</small></div>`;
   return `<style>
     .rbtd-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0 0 10px}.rbtd-k{position:relative;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:9px 12px 9px 15px;overflow:hidden}.rbtd-k::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}.rbtd-k b{display:block;font-size:19px;color:#0f172a;line-height:1.1}.rbtd-k small{font-size:10.5px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em}
@@ -74732,12 +74732,12 @@ function rbTDiaHtml_() {
     .rbtd-a.ns{border:1px dashed #fca5a5;color:#b91c1c;background:#fff}.rbtd-a.ns.on{color:#fff;background:#dc2626;border-style:solid;animation:rbtdP 1.6s ease-in-out infinite}.rbtd-tt{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:7px;font-size:11.5px;font-weight:700}.rbtd-tt.lim{color:#1d4ed8;background:#dbeafe}.rbtd-tt.ins{color:#7e22ce;background:#f3e8ff}.rbtd-sub{display:block;color:#64748b;font-size:11px;margin-top:2px}.rbtd-tipo{font-size:12px;color:#334155;font-weight:600}
     .rbtd-dur{position:relative;display:inline-block;min-width:74px;padding:3px 8px;border-radius:7px;background:#f1f5f9;overflow:hidden}.rbtd-dur::before{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w);background:linear-gradient(90deg,#c7d2fe,#a5b4fc);opacity:.6}.rbtd-dur b{position:relative;font-size:11.5px;color:#312e81}
     .rbtd-load{display:flex;align-items:center;gap:5px;color:#64748b;font-size:12px;padding:14px 0}.rbtd-load i{width:7px;height:7px;border-radius:50%;background:#818cf8;animation:rbtdL 1s infinite}.rbtd-load i:nth-child(2){animation-delay:.15s}.rbtd-load i:nth-child(3){animation-delay:.3s}@keyframes rbtdL{50%{opacity:.25;transform:translateY(-3px)}}</style>
-    <div class="rb-s">Pendientes de ese día (limpiezas e inspecciones). «Programar limpiezas del día» solo toma las marcadas. Clic en un renglón para marcarlo o desmarcarlo; en la casilla de la propiedad, todas las de ese edificio; en su nombre, se pliega. En «Asignación» puedes fijar a mano quién hace una tarea (📌): el optimizador lo toma como punto de partida y reparte el resto.</div>
-    <div class="rbtd-ks">${kp('Marcadas', `${sel.length}<span style="font-size:12px;color:#94a3b8">/${T.length}</span>`, '#4f46e5')}${kp('Limpiezas', sel.filter(t => t.tipoT === 'Limpieza').length, '#2563eb')}${kp('Inspecciones', sel.filter(t => t.tipoT === 'Inspección').length, '#9333ea')}${kp('Entran hoy', sel.filter(t => t.entra).length, '#16a34a')}${kp('Con aviso', sel.filter(conAv).length, '#dc2626')}${kp('Tiempo total', rbDurTxt_(sel.reduce((a, t) => a + (t.dur || 0), 0)) || '0 min', '#d97706')}</div>
+    ${simple ? '<style>#ad-drawer .rbtd{min-width:860px}#ad-drawer .rbtd-w{max-height:none}</style>' : ''}<div class="rb-s">Pendientes de ese día (limpiezas e inspecciones). «Programar limpiezas del día» solo toma las marcadas. Clic en un renglón para marcarlo o desmarcarlo; en la casilla de la propiedad, todas las de ese edificio; en su nombre, se pliega. En «Asignación» puedes fijar a mano quién hace una tarea (📌): el optimizador lo toma como punto de partida y reparte el resto.</div>
+    ${simple ? `<div class="rbtd-bar"><button type="button" class="rb-tlbtn" style="margin:0;font-size:12px;padding:5px 12px" onclick="rbTTodas_(true)">✓ Todas</button><button type="button" class="rb-tlbtn" style="margin:0;font-size:12px;padding:5px 12px" onclick="rbTTodas_(false)">Ninguna</button><span style="font-size:12px;font-weight:700;color:#475569">${sel.length} de ${T.length} marcadas</span><button type="button" class="rb-tlbtn" style="margin:0 0 0 auto;font-size:12px;padding:5px 10px" onclick="RB.tdia=null;rbRender_()" title="Volver a leer las tareas del día">↻ Actualizar</button></div>` : `<div class="rbtd-ks">${kp('Marcadas', `${sel.length}<span style="font-size:12px;color:#94a3b8">/${T.length}</span>`, '#4f46e5')}${kp('Limpiezas', sel.filter(t => t.tipoT === 'Limpieza').length, '#2563eb')}${kp('Inspecciones', sel.filter(t => t.tipoT === 'Inspección').length, '#9333ea')}${kp('Entran hoy', sel.filter(t => t.entra).length, '#16a34a')}${kp('Con aviso', sel.filter(conAv).length, '#dc2626')}${kp('Tiempo total', rbDurTxt_(sel.reduce((a, t) => a + (t.dur || 0), 0)) || '0 min', '#d97706')}</div>
     <div class="rbtd-bar"><button type="button" class="rb-tlbtn" style="margin:0;font-size:12px;padding:5px 12px" onclick="rbTTodas_(true)">✓ Todas</button><button type="button" class="rb-tlbtn" style="margin:0;font-size:12px;padding:5px 12px" onclick="rbTTodas_(false)">Ninguna</button>
       <div class="rbtd-f">${FL.map(([k, l, fn]) => `<button type="button" class="${F === k ? 'on' : ''}" onclick="rbTF_('${k}')">${l}<em>${T.filter(fn).length}</em></button>`).join('')}</div>
-      <button type="button" class="rb-tlbtn" style="margin:0 0 0 auto;font-size:12px;padding:5px 10px" onclick="RB.tdia=null;rbRender_()" title="Volver a leer las tareas del día">↻ Actualizar</button>${rbAutoHtml_()}<button type="button" class="rb-param" onclick="rbAyuda_()" title="Reglas, condiciones y ponderación de la programación">⚙️ Parámetros</button></div>
-    ${T.length ? `<div class="rbtd-w"><table class="rbtd"><thead><tr><th></th><th>Medio de reserva</th><th>Alojamiento</th><th>Asignación</th><th>Aviso</th><th>Detalles</th><th>Prioridad</th><th>Solicitudes</th><th>No ha salido</th><th>Tarea</th><th>Tipo</th><th>Duración</th></tr></thead><tbody>${filas || `<tr><td colspan="12" class="rbtd-nd" style="padding:18px;text-align:center">Ninguna tarea coincide con el filtro.</td></tr>`}</tbody></table></div>` : '<div class="rb-s">No hay limpiezas ni inspecciones pendientes para ese día.</div>'}`;
+      <button type="button" class="rb-tlbtn" style="margin:0 0 0 auto;font-size:12px;padding:5px 10px" onclick="RB.tdia=null;rbRender_()" title="Volver a leer las tareas del día">↻ Actualizar</button>${rbAutoHtml_()}<button type="button" class="rb-param" onclick="rbAyuda_()" title="Reglas, condiciones y ponderación de la programación">⚙️ Parámetros</button></div>`}
+    ${T.length ? `<div class="rbtd-w"><table class="rbtd"><thead><tr><th></th><th>Medio de reserva</th><th>Alojamiento</th><th>Asignación</th><th>Aviso</th><th>Detalles</th><th>Prioridad</th><th>Solicitudes</th><th>No ha salido</th><th>Tarea</th>${simple ? '' : '<th>Tipo</th><th>Duración</th>'}</tr></thead><tbody>${filas || `<tr><td colspan="${NC}" class="rbtd-nd" style="padding:18px;text-align:center">Ninguna tarea coincide con el filtro.</td></tr>`}</tbody></table></div>` : '<div class="rb-s">No hay limpiezas ni inspecciones pendientes para ese día.</div>'}`;
 }
 window.rbDiaPaso_ = function (d) { const x = tarParseIso_(RB.pdia || aseoHoyIso_()); x.setDate(x.getDate() + d); rbDiaSel_(d ? tarIso_(x) : aseoHoyIso_()); };
 window.rbDiaSel_ = async function (v) {
@@ -75231,7 +75231,7 @@ function rbHeatHtml_(pers, ym, hm) { // mismo diseño que el calendario «Por d�
 window.rbDrAbrir_ = async function () {
   if (typeof atShell_ !== 'function') return;
   if (window.ASEO) ASEO._dr = { form: true, k: 'rbp' }; // como formulario: los refrescos de Tareas no lo re-dibujan
-  RB.dr = true; RB.pdia = aseoHoyIso_(); RB.prog = null; RB.asignado = '';
+  RB.dr = true; RB.pdia = aseoHoyIso_(); RB.prog = null; RB.asignado = ''; RB.pasos = new Set([1]);
   const dr = atShell_(); dr.classList.add('rb-ancho'); dr.innerHTML = '<div class="ad-dh"><div class="r"><b class="ad-ftit">🪄 Programar limpiezas del día</b><button type="button" class="ad-close" onclick="rbDrCerrar_()">✕</button></div></div><div class="ad-db"><div class="rb-s" style="padding:20px">⏳ Cargando personal y asistencia…</div></div>';
   const dim = document.getElementById('ad-dim'); if (dim) dim.onclick = rbDrCerrar_;
   await rbCargar_(); rbDrPintar_();
@@ -75247,7 +75247,8 @@ function rbDrPintar_() {
   const dia = RB.pdia || aseoHoyIso_(), dk = ['D', 'L', 'M', 'Mi', 'J', 'V', 'S'][tarParseIso_(dia).getDay()], L = (RB.reglas || {}).limpieza || {};
   const P = rbPersonal_().filter(r => rbRoles_(rbNomP_(r), r).length); // personal con rol (limpieza y/o chofer)
   const nom = r => (typeof _rhPersonalFullName_ === 'function' ? _rhPersonalFullName_(r) : '') || r.Nombre;
-  const filas = P.map(r => { const n = nom(r), e = rbEstado_(n, dia, rbDias_(r.Dias_trabajo).has(dk)), x = L[n] || {};
+  const EST = [];
+  const filas = P.map(r => { const n = nom(r), e = rbEstado_(n, dia, rbDias_(r.Dias_trabajo).has(dk)), x = L[n] || {}; EST.push(e);
     return `<tr><td class="rb-n"><b>${pcEsc(aseoNombreCorto_(n))}</b><small>${(h => `🕘 ${rbHoraTxt_(h.entrada)}–${rbHoraTxt_(h.salida)}`)(rbHorP_(n))} · ${pcEsc([x.ed1, x.ed2].filter(Boolean).join(' · ') || 'Sin edificio asignado')}</small></td>
       <td style="text-align:right"><span class="rbd-lb">Asistencia</span><button type="button" class="rb-c rbd-${e}" onclick="rbClic_(${pcEsc(JSON.stringify(n))},'${dia}','${e}')" title="Clic: ${RB_EST[RB_EST[e].sig].t}">${RB_EST[e].t}</button></td></tr>`; }).join('');
   const R = RB.prog && RB.prog.dia === dia ? RB.prog : null, nA = R ? R.T.filter(t => t.quienN).length : 0;
@@ -75259,19 +75260,20 @@ function rbDrPintar_() {
         #ad-drawer .rb-t{width:100%;border-collapse:collapse;font-size:12.5px}#ad-drawer .rb-t td{padding:7px 4px;border-bottom:1px solid #f0f1f4}#ad-drawer .rb-n b{display:block}#ad-drawer .rb-n small{color:#94a3b8;font-size:11px}
         #ad-drawer .rbp-it .h{min-width:96px}#ad-drawer .rbp-kpis{grid-template-columns:1fr 1fr}#ad-drawer .rb-sec2{font-size:11px;font-weight:800;color:#4f46e5;text-transform:uppercase;letter-spacing:.06em;margin:16px 0 6px}</style>
       <div style="display:flex;justify-content:flex-end;margin:0 0 6px">${rbAutoHtml_()}</div>
-      <div class="rb-sec2" style="margin-top:0">1) Fecha a programar</div>
-      <input type="date" class="rb-sel" style="min-width:0;width:170px;padding:7px 10px;border:1px solid #e2e8f0;border-radius:8px" value="${dia}" onchange="rbDrDia_(this.value)">
-      <div class="rb-sec2">2) Asistencia del personal de limpieza · ${pcEsc(aseoDiaTxt_(dia))}</div>
+      ${RB_PASO_CSS}${rbDiaCtlHtml_()}
+      ${rbPasoIni_(1, `Tareas de limpieza del día · ${pcEsc(aseoDiaTxt_(dia))}`, RB.tdia && RB.tdia.dia === dia ? `${RB.tdia.T.filter(t => !(((RB.excl || {})[dia]) || new Set()).has(t.id)).length} de ${RB.tdia.T.length} marcadas` : '')}${rbTDiaHtml_(true)}${rbPasoFin_(1, 'Confirmación de asistencias')}
+      ${rbPasoIni_(2, 'Confirmación de asistencias', `${EST.filter(e => e === 'confirmado').length} confirmados · ${EST.filter(e => e === 'tentativo').length} tentativos · ${EST.filter(e => e === 'falta').length} faltas`)}
       <div class="rb-s">En verde quien le toca trabajar ese día. Clic en el estado para cambiarlo (Tentativo → Confirmado → Falta → Sin asignar).</div>
       <table class="rb-t"><tbody>${filas || '<tr><td style="color:#94a3b8">⏳ Cargando personal…</td></tr>'}</tbody></table>
       <div class="rb-s" id="rb-save" style="margin-top:6px"></div>
+      ${rbPasoFin_(2, R && R.aceptada ? 'Re-programar' : 'Programar')}${rbPasoIni_(3, R && R.aceptada ? 'Re-programar' : 'Programar', R && R.aceptada ? `aceptada ${pcEsc(rbAceptTxt_(R.aceptada))}` : R ? 'propuesta lista' : 'sin programar')}
       ${(() => { const ac = R && R.aceptada, btnP = `<div style="margin:12px 0 4px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">${rbEnfHtml_()}${rbReducHtml_()}</div><div style="margin:4px 0 12px;display:flex;gap:8px;align-items:center"><button type="button" class="rbp-go ad-bt pri" style="flex:1;justify-content:center;text-align:center;box-sizing:border-box" onclick="rbProgramar_()">${ac ? '🔄 Re-programar limpiezas del día' : '🪄 Programar'}</button><button type="button" class="rb-param" onclick="rbAyuda_()" title="Reglas, condiciones y ponderación de la programación">⚙️ Parámetros</button></div>`;
         const res = R ? `${ac ? `<div style="margin:6px 0 10px;padding:8px 10px;border-radius:10px;background:#dcfce7;color:#166534;font-size:12.5px;font-weight:700">✅ Programación aceptada · ${pcEsc(rbAceptTxt_(R.aceptada))} · enfoque: ${pcEsc(rbEnfTxt_(R.enfoque))}${Object.keys(R.retrasos || {}).length ? ` · ⏱ ${Object.keys(R.retrasos).length} retraso(s) registrado(s)` : ''}</div>` : ''}${rbProgHtml_()}
           ${ac ? '' : `<div style="position:sticky;bottom:0;background:#fff;padding:10px 0;border-top:1px solid #e2e8f0">
           ${RB.asignado ? `<div class="rb-s" style="margin:0 0 8px;color:${/^⚠️/.test(RB.asignado) ? '#b91c1c' : '#15803d'};font-weight:700">${pcEsc(RB.asignado)}</div>` : ''}
           <div style="margin:0 0 8px">${rbSugAutoHtml_()}</div>
           <button type="button" class="ad-bt pri" id="rbd-asig" style="width:100%;background:#16a34a;border-color:#16a34a" ${nA ? '' : 'disabled'} onclick="rbAsignar_()">✅ Asignar (${nA} tarea${nA === 1 ? '' : 's'})</button></div>`}` : '';
-        return ac ? res + btnP : btnP + res; })()}
+        return ac ? res + btnP : btnP + res; })()}${rbPasoFin_(3, '')}
     </div>`;
   const b = dr.querySelector('.ad-db'); if (b) b.scrollTop = top;
 }
