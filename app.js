@@ -27043,9 +27043,9 @@ function ocupEvtOn_() { try { return localStorage.getItem('ocup-evt') !== '0'; }
 function ocupEvtCss_() {
   if (document.getElementById('ocup-evt-css')) return; const st = document.createElement('style'); st.id = 'ocup-evt-css';
   st.textContent = `.ocup-head-cell.has-evt{cursor:pointer}
-.ocup-head-cell .oc-ev{position:absolute;top:-8px;left:50%;transform:translateX(-50%);max-width:calc(100% - 2px);box-sizing:border-box;padding:1px 4px;border-radius:99px;font:800 8.5px/11px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:3;color:#fff;background:#f59e0b}
+.ocup-head-cell .oc-ev{position:absolute;top:1px;left:50%;transform:translateX(-50%);max-width:calc(100% - 2px);box-sizing:border-box;padding:1px 4px;border-radius:99px;font:800 8.5px/11px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:3;color:#fff;background:#f59e0b}
 .ocup-head-cell .oc-ev.o{background:#dc2626}.ocup-head-cell .oc-ev.f{background:#fde68a;color:#78350f}.ocup-head-cell .oc-ev.v{background:#0ea5e9}
-.ocup-head-cell .oc-ev.m1{top:-4px}
+#ocup-cal-container:not(.oc-evt-off) .ocup-head-cell{padding:13px 6px 1px}
 .ocup-head-cell .oc-vac{position:absolute;left:0;right:0;bottom:0;height:3px;background:#0ea5e9;pointer-events:none}
 .oc-evt-off .oc-ev,.oc-evt-off .oc-vac{display:none}.oc-evt-off .ocup-head-cell.has-evt{cursor:default}
 #ocup-evt-btn{display:inline-flex;align-items:center;gap:7px}
