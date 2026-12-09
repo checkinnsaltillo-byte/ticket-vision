@@ -72188,7 +72188,7 @@ html body #module-aseo .ad-card.bw .bw-r b,html body #module-aseo .ad-card .ad-a
 /* v2654 · ventana de detalles con las mismas piezas del formulario «Crea una tarea» (at-l, ad-steps, at-sec, at-hint, at-in) */
 html body #ad-drawer .adx-db.adx-fmt{background:#fff!important;padding:6px 20px 18px!important}
 html body #ad-drawer:has(.adx-fmt) .ad-dh .code{font-size:16px!important;font-weight:600!important}
-html body #ad-drawer .adx-db.adx-fmt .adx-top{padding:0!important}
+html body #ad-drawer .adx-db.adx-fmt .adx-top{padding:0!important}html body #ad-drawer .adx-db>.adx-top{margin-left:0!important;margin-right:0!important}
 html body #ad-drawer .adx-db.adx-fmt .adx-top>.adx-adm{margin:12px 0 0!important}
 html body #ad-drawer .adx-db.adx-fmt .mv-fecha{background:#f8f9fb!important;border:1px solid #e3e6eb!important;border-radius:8px!important;padding:7px 10px!important;font-size:12.5px!important;font-weight:600!important}
 html body #ad-drawer .adx-db.adx-fmt .ad-steps button[disabled]{opacity:.55;cursor:default}
