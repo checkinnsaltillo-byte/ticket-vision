@@ -69258,9 +69258,18 @@ function clSoloMio_(nombres) { return !(typeof clModoPersonal_ === 'function' &&
 function clVeTodo_(yo) { return !!clSupDe_(yo).ver; } // v2696: sin excepciones por nombre; lo decide el rol (Administrador o Supervisor con «Ver»)
 // v2694 · Rol «Supervisor» (Configuración admin › Bot de Operaciones): en Operaciones es un empleado con funciones extra marcadas por casilla.
 // sup = { ver: cards de todo el personal, asignar: responsables, validar: estados, reprog: cambiar fecha }
-const CL_SUP = [['ver', '👁 Ver las cards de todo el personal', 'Ve todas las cards, tareas, incidencias y objetos de Operaciones, no solo las suyas'], ['asignar', '👥 Asignar o cambiar responsables', 'Puede asignar personal también en las cards que aún no tienen a nadie'], ['validar', '✅ Validar estados', 'Puede validar (o quitar la validación de) un aseo marcado como Terminado'], ['reprog', '📅 Reprogramar', 'Puede cambiar la fecha de un aseo desde la ventana de detalles'], ['programar', '🪄 Programar limpiezas', 'Le aparece el botón «Programar limpiezas del día», con la ventana completa y todas sus funciones']];
+const CL_SUP = [['ver', '👁 Ver las cards de todo el personal', 'Ve las cards y tareas de Limpieza e Inspección de todo el personal, las incidencias ligadas a ellas y todos los objetos olvidados; de lo demás, solo lo suyo'], ['asignar', '👥 Asignar o cambiar responsables', 'Puede asignar personal también en las cards que aún no tienen a nadie'], ['validar', '✅ Validar estados', 'Puede validar (o quitar la validación de) un aseo marcado como Terminado'], ['reprog', '📅 Reprogramar', 'Puede cambiar la fecha de un aseo desde la ventana de detalles'], ['programar', '🪄 Programar limpiezas', 'Le aparece el botón «Programar limpiezas del día», con la ventana completa y todas sus funciones']];
 function clSupDe_(yo) { const P = ((typeof ASEO !== 'undefined' && ASEO.autonotif) || {}).perfiles || {}, k = yo ? Object.keys(P).find(x => clMisma_(x, yo)) : ''; return k && P[k].rol === 'supervisor' ? (P[k].sup || {}) : {}; }
 function clCap_(c) { if (!(typeof clModoPersonal_ === 'function' && clModoPersonal_())) return true; return !!clSupDe_(clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || '')[c]; }
+// v2748: el Supervisor con «Ver» ve de todo el personal solo Limpieza e Inspección; Mantenimiento, Administrativo e Insumos, solo si está etiquetado.
+function clEsMioT_(nombres, tipo) { const yo = clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || ''; return (nombres || []).some(n => clMisma_(n, yo)) || (clVeTodo_(yo) && (tipo === 'limpieza' || tipo === 'inspeccion')); }
+function clTipoT_(t) { return !t ? 'limpieza' : t.rt ? 'mantenimiento' : (t.depto || 'limpieza'); }
+// Tipo de la card por su clave: T<id> tarea, R<id> reporte de mantenimiento, otra = card de limpieza de una reserva.
+function clTipoK_(k) { k = String(k || ''); if (!k) return ''; const A = window.ASEO || {}; if (/^T/.test(k) && (A.tareas || {})[k.slice(1)]) return clTipoT_(A.tareas[k.slice(1)]); if (/^R/.test(k) && (A.rt || []).length && typeof rtTareas_ === 'function' && rtTareas_().some(t => 'R' + t.rtId === k)) return 'mantenimiento'; return /^[TR]/.test(k) ? '' : 'limpieza'; }
+// Incidencias: el Supervisor con «Ver» ve las suyas y las ligadas a una card de Limpieza o Inspección (la que la originó o su tarea correctiva).
+function icVeSup_(x) { const yo = clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || ''; if ([...x.pers, x.rep].some(n => clMisma_(n, yo))) return true; if (!clVeTodo_(yo)) return false;
+  const ks = [String(x.row.Auto_aseo || ''), ...icLigs_(x.row), ...((icVeSup_.idx || {})[x.id] || [])].filter(Boolean); return ks.some(k => ['limpieza', 'inspeccion'].includes(clTipoK_(k))); }
+function icVeSupIdx_() { const E = (window.ASEO && ASEO.extra) || {}, M = {}; Object.keys(E).forEach(k => { const e = E[k] || {}; (Array.isArray(e.incIds) ? e.incIds : e.incId ? [e.incId] : []).forEach(i => { (M[String(i)] = M[String(i)] || []).push(k); }); }); icVeSup_.idx = M; }
 function clEsMio_(nombres) { const yo = clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || ''; return clVeTodo_(yo) || (nombres || []).some(n => clMisma_(n, yo)); }
 function ckVerComoHtml_() {
   if (!clEsAdminReal_()) return '';
@@ -69998,7 +70007,7 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
     }); }
   const MP = clModoPersonal_();
   if (ASEO.simple == null) ASEO.simple = MP; // predeterminada: Simple para empleados, Detalles para administradores
-  if (MP) { const mias = tInfos.filter(I => clEsMio_(I.pA)); tInfos.length = 0; mias.forEach(I => tInfos.push(I)); }
+  if (MP) { const mias = tInfos.filter(I => clEsMioT_(I.pA, clTipoT_(I.t))); tInfos.length = 0; mias.forEach(I => tInfos.push(I)); }
   // Sección «🧽 Aseo»: las tareas de Mantenimiento solo aparecen si están ligadas (por una incidencia) a una limpieza/inspección;
   // las sueltas viven en «🔧 Mantenimiento».
   if (ASEO.sec === 'aseo') {
@@ -70246,7 +70255,7 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
     const dias = Array.from({ length: 7 }, (_, i) => { const d = tarParseIso_(lun); d.setDate(d.getDate() + i); return tarIso_(d); });
     const dA = tarParseIso_(dias[0]), dB = tarParseIso_(dias[6]), mes = d => d.toLocaleDateString('es-MX', { month: 'long' });
     const lbl = dA.getMonth() === dB.getMonth() ? `del ${dA.getDate()} al ${dB.getDate()} de ${mes(dB)}` : `del ${dA.getDate()} de ${mes(dA)} al ${dB.getDate()} de ${mes(dB)}`;
-    const okT = t => clSoloMio_(t.asignados || []) && (ASEO.sec !== 'mant' || t.rt || t.depto === 'mantenimiento');
+    const okT = t => (!clModoPersonal_() || clEsMioT_(t.asignados || [], clTipoT_(t))) && (ASEO.sec !== 'mant' || t.rt || t.depto === 'mantenimiento');
     const ordena = L => L.slice().sort((x, y) => pN0(y) - pN0(x));
     const infosDe = (fn, dia) => ordena(atLista_().filter(t => okT(t) && fn(t)).map(t => atInfo_(t, dia)).filter(I => clSubOk_(fSub, tipoDe(I)) && (!fT.length || fT.includes(tipoDe(I))) && (!fPr.length || fPr.includes(prioDe(I)))));
     const sinF = infosDe(t => !t.rt && !t.fecha, hoyI);
@@ -72456,7 +72465,7 @@ function icRow_(row) {
     cls: /hu[eé]sped/i.test(String(row.Clase || '')) ? 'huesped' : row.Clase ? 'operativa' : (mot.some(m => /^(daños|faltantes|reglamento)$/i.test(m)) ? 'huesped' : 'operativa'),
     arch: /^s[ií]/i.test(String(row.Archivada || '')), desc: String(row.Descripcion || ''), acc: String(row.Acciones || ''), seg: String(row.Seguimiento || ''), fotos: icSplit_(row.Fotos_URLs), upd: String(row.UpdatedAt || '') };
 }
-function icTodas_() { return (typeof INC_STATE !== 'undefined' ? INC_STATE.list || [] : []).filter(r => r && r.ID).map(icRow_).filter(x => clSoloMio_([...x.pers, x.rep])).sort((a, b) => b.fecha.localeCompare(a.fecha)); }
+function icTodas_() { return (typeof INC_STATE !== 'undefined' ? INC_STATE.list || [] : []).filter(r => r && r.ID).map(icRow_).filter((MP => { if (MP) icVeSupIdx_(); return x => !MP || icVeSup_(x); })(typeof clModoPersonal_ === 'function' && clModoPersonal_())).sort((a, b) => b.fecha.localeCompare(a.fecha)); }
 function icHaceDias_(n) { const d = new Date(aseoHoyIso_() + 'T12:00:00'); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); }
 function icPasa_(x, sinPer) {
   const fx = IC.fx;
