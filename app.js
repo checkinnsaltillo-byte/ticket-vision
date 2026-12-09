@@ -74644,7 +74644,7 @@ async function rbPlanAceptado_(dia) {
 // Datos para la lista del día (sin referencias pesadas: se guardan con la programación).
 function rbTInf_(I, xe, xs, temp, trd) { const x = xe || xs, src = x && typeof _botcSrcTxt_ === 'function' ? _botcSrcTxt_(x.b.Source) : null;
   return { prio: I ? I.prio : 'media', medio: src ? { t: src[0], c: src[1] } : null, aviso: I && I.aviso && !I.noSale ? { c: I.aviso.c, t: I.aviso.t.replace(' · cerrar fecha en calendario', '') } : null, atr: I && I.esCopia && I.g.reprogDe ? I.g.reprogDe : '',
-    solE: xe && temp ? { h: temp.hora || '', ok: !!temp.aceptada } : null, solS: xs && trd ? { h: trd.hora || '', ok: !!trd.aceptada } : null, noSale: !!(I && I.noSale), ext: !!(xs && !xe && xs.cambio && xs.cambio.k === 'extendida'), sale: !!(xs && !(xs.cambio && xs.cambio.k === 'extendida') && !(I && I.esCopia)), eId: xe ? String(xe.b.Id) : '', sId: xs ? String(xs.b.Id) : '', hid: I ? I.hid : '' }; }
+    solE: xe && temp ? { h: temp.hora || '', ok: !!temp.aceptada } : null, solS: xs && trd ? { h: trd.hora || '', ok: !!trd.aceptada } : null, noSale: !!(I && I.noSale), ext: !!(xs && !xe && xs.cambio && xs.cambio.k === 'extendida' && /ya NO sale/.test(xs.cambio.t || '')), sale: !!(xs && !(xs.cambio && xs.cambio.k === 'extendida' && /ya NO sale/.test(xs.cambio.t || '')) && !(I && I.esCopia)), eId: xe ? String(xe.b.Id) : '', sId: xs ? String(xs.b.Id) : '', hid: I ? I.hid : '' }; }
 // ═══ Tareas de limpieza del día: lista con casillas; «Programar» solo toma las marcadas (Todas / Ninguna) ═══
 function rbTDiaCargar_(dia) { if (RB._tdCarga === dia) return; RB._tdCarga = dia;
   rbProgramar_(dia, { headless: true, soloT: true }).then(T => { RB.tdia = { dia, T: T || [] }; const E = RB.excl = RB.excl || {}, X = E[dia] = E[dia] || new Set(), A = RB.exclAuto = RB.exclAuto || {}, H = A[dia] = A[dia] || new Set(); (T || []).forEach(t => { if ((t.inf || {}).ext && !H.has(t.id)) { H.add(t.id); X.add(t.id); } }); }).catch(() => { RB.tdia = { dia, T: [] }; }).finally(() => { RB._tdCarga = null; rbRender_(); }); }
@@ -75268,14 +75268,13 @@ function rbDrPintar_() {
       <div class="rb-s">En verde quien le toca trabajar ese día. Clic en el estado para cambiarlo (Tentativo → Confirmado → Falta → Sin asignar).</div>
       <table class="rb-t"><tbody>${filas || '<tr><td style="color:#94a3b8">⏳ Cargando personal…</td></tr>'}</tbody></table>
       <div class="rb-s" id="rb-save" style="margin-top:6px"></div>
-      ${rbPasoFin_(2, R && R.aceptada ? 'Re-programar' : 'Programar')}${rbPasoIni_(3, R && R.aceptada ? 'Re-programar' : 'Programar', R && R.aceptada ? `aceptada ${pcEsc(rbAceptTxt_(R.aceptada))}` : R ? 'propuesta lista' : 'sin programar')}
       ${(() => { const ac = R && R.aceptada, btnP = `<div style="margin:12px 0 4px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">${rbEnfHtml_()}${rbReducHtml_()}</div><div style="margin:4px 0 12px;display:flex;gap:8px;align-items:center"><button type="button" class="rbp-go ad-bt pri" style="flex:1;justify-content:center;text-align:center;box-sizing:border-box" onclick="rbProgramar_()">${ac ? '🔄 Re-programar limpiezas del día' : '🪄 Programar'}</button><button type="button" class="rb-param"${rbSup_() ? ' style="display:none"' : ''} onclick="rbAyuda_()" title="Reglas, condiciones y ponderación de la programación">⚙️ Parámetros</button></div>`;
         const res = R ? `${ac ? `<div style="margin:6px 0 10px;padding:8px 10px;border-radius:10px;background:#dcfce7;color:#166534;font-size:12.5px;font-weight:700">✅ Programación aceptada · ${pcEsc(rbAceptTxt_(R.aceptada))} · enfoque: ${pcEsc(rbEnfTxt_(R.enfoque))}${Object.keys(R.retrasos || {}).length ? ` · ⏱ ${Object.keys(R.retrasos).length} retraso(s) registrado(s)` : ''}</div>` : ''}${rbProgHtml_()}
           ${ac ? '' : `<div style="position:sticky;bottom:0;background:#fff;padding:10px 0;border-top:1px solid #e2e8f0">
           ${RB.asignado ? `<div class="rb-s" style="margin:0 0 8px;color:${/^⚠️/.test(RB.asignado) ? '#b91c1c' : '#15803d'};font-weight:700">${pcEsc(RB.asignado)}</div>` : ''}
           <div style="margin:0 0 8px">${rbSugAutoHtml_()}</div>
           <button type="button" class="ad-bt pri" id="rbd-asig" style="width:100%;background:#16a34a;border-color:#16a34a" ${nA ? '' : 'disabled'} onclick="rbAsignar_()">✅ Asignar (${nA} tarea${nA === 1 ? '' : 's'})</button></div>`}` : '';
-        return ac ? res + btnP : btnP + res; })()}${rbPasoFin_(3, '')}
+        return ac ? res + btnP : btnP + res; })()}${rbPasoFin_(2, '')}
     </div>`;
   const b = dr.querySelector('.ad-db'); if (b) b.scrollTop = top;
 }
