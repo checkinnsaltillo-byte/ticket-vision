@@ -9817,7 +9817,7 @@ app.post("/config/reglas-bot", async (req, res) => {
   if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
   try {
     const b = (req.body || {}).limpieza || {}, txt = v => String(v || "").trim().slice(0, 80), lim = {};
-    Object.keys(b).slice(0, 100).forEach(n => { const x = b[n] || {}; lim[txt(n)] = { ed1: txt(x.ed1), ed2: txt(x.ed2) }; if (Array.isArray(x.roles)) lim[txt(n)].roles = x.roles.map(String).filter(v => ["chofer", "limpieza"].includes(v)); /* roles: chofer / limpieza */ if (x.hor && typeof x.hor === "object") { const h = {}; ["entrada", "salida"].forEach(k => { if (/^\d{2}:\d{2}$/.test(String(x.hor[k] || ""))) h[k] = x.hor[k]; }); lim[txt(n)].hor = h; } /* horario laboral por persona */ if (Number(x.maxT) > 0) lim[txt(n)].maxT = Math.min(30, Math.round(Number(x.maxT))); /* máximo de tareas al día */ });
+    Object.keys(b).slice(0, 100).forEach(n => { const x = b[n] || {}; lim[txt(n)] = { ed1: txt(x.ed1), ed2: txt(x.ed2) }; if (Array.isArray(x.roles)) lim[txt(n)].roles = x.roles.map(String).filter(v => ["chofer", "limpieza", "apto_chofer"].includes(v)); /* roles: chofer / limpieza */ if (x.hor && typeof x.hor === "object") { const h = {}; ["entrada", "salida"].forEach(k => { if (/^\d{2}:\d{2}$/.test(String(x.hor[k] || ""))) h[k] = x.hor[k]; }); lim[txt(n)].hor = h; } /* horario laboral por persona */ if (Number(x.maxT) > 0) lim[txt(n)].maxT = Math.min(30, Math.round(Number(x.maxT))); /* máximo de tareas al día */ });
     // Asistencia por día marcada a mano (tentativo · confirmado · falta · sin): { asist: { <persona>: { <YYYY-MM-DD>: estado } } }
     const A = (req.body || {}).asist || {}, ES = ["tentativo", "confirmado", "falta", "sin", ""];
     let claimed = null;
