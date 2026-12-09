@@ -68762,7 +68762,7 @@ function aseoEnsureCss_() {
   #ad-drawer .ad-dh .r{display:flex;align-items:center;gap:10px}
   #ad-drawer .code{font:600 15px ui-monospace,"JetBrains Mono",SFMono-Regular,Menlo,monospace}
   #ad-drawer .ad-dh .t{color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ad-close{all:unset;cursor:pointer;margin-left:auto;color:#9aa1ad;font-size:15px;padding:2px 6px;border-radius:6px}.ad-close:hover{background:#f3f4f6;color:#0f1729}
+  .ad-close{all:unset;cursor:pointer;margin-left:auto;box-sizing:border-box;flex:none;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#f1f5f9;border:1px solid #e2e8f0;color:#334155;font-size:15px;font-weight:800;line-height:1;transition:background .15s,color .15s,transform .1s}.ad-close:active{transform:scale(.94)}.ad-close:hover{background:#fee2e2;border-color:#fecaca;color:#b91c1c}
   .ad-sub{display:flex;align-items:center;gap:6px;color:#6b7280;font-size:11.5px;margin-top:4px}.ad-sub i{width:7px;height:7px;border-radius:50%;display:inline-block}
   .ad-badge{display:inline-flex;align-items:center;gap:7px;margin-top:9px;padding:5px 10px;border-radius:8px;background:#fafafa;border:1px solid #eceef2;font-weight:600;font-size:11.5px}
   .ad-badge.red{background:#fef2f2;border-color:#fecaca}.ad-badge.orange{background:#fff7ed;border-color:#fed7aa}.ad-badge.violet{background:#f5f3ff;border-color:#ddd6fe}
@@ -70134,7 +70134,7 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   })();
   const kpis = `<div class="ad-kpis">
     <div class="ad-krow">${kpi(esHoy ? 'Entran hoy' : 'Entran', ent, temp ? `${temp} temprano` : '', '', 'ent', vivos.filter(I => I.g.ent.length))}
-    ${kpi('Pendientes', n('pendiente'), '', 'k-pend', 'pend', kv.filter(I => eK(I) === 'pendiente'))}${kpi('En proceso', n('en_proceso'), '', 'k-proc', 'proc', kv.filter(I => eK(I) === 'en_proceso'))}${kpi('Terminados', n('terminado'), `${pct}%${porV ? ` · ${porV} por validar` : ''}`, 'k-term', 'term', kv.filter(I => eK(I) === 'terminado'))}
+    ${kpi('Pendientes', n('pendiente'), '', 'k-pend', 'pend', kv.filter(I => eK(I) === 'pendiente'))}${kpi('En proceso', n('en_proceso'), '', 'k-proc', 'proc', kv.filter(I => eK(I) === 'en_proceso'))}${kpi('Terminados', `${n('terminado')}<span style="margin-left:7px;font-size:13px;font-weight:700;color:#047857;letter-spacing:0" title="Avance ${esHoy ? 'del día' : ''}: ${pct}% terminado">${pct}%</span>`, porV ? `${porV} por validar` : '', 'k-term', 'term', kv.filter(I => eK(I) === 'terminado'))}
     ${kpi('Alertas', aL.length, [aInc.length ? `${aInc.length} incidencia${aInc.length === 1 ? '' : 's'}` : '', aCorr.length ? `${aCorr.length} correctiva${aCorr.length === 1 ? '' : 's'}` : '', aNs.length ? `${aNs.length} sin desalojar` : ''].filter(Boolean).join(' · '), 'k-al', 'alert', aL)}</div>
   </div>`;
   // Barra de avance por columna (mismos colores que el KPI de arriba).
