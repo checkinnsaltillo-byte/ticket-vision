@@ -75295,7 +75295,7 @@ function rbDrPintar_() {
       <table class="rb-t"><tbody>${filas || '<tr><td style="color:#94a3b8">⏳ Cargando personal…</td></tr>'}</tbody></table>
       <div class="rb-s" id="rb-save" style="margin-top:6px"></div>${rbPasoFin_(1, 'Tareas de limpieza del día')}
       ${rbPasoIni_(2, `Tareas de limpieza del día · ${pcEsc(aseoDiaTxt_(dia))}`, RB.tdia && RB.tdia.dia === dia ? `${RB.tdia.T.filter(t => !(((RB.excl || {})[dia]) || new Set()).has(t.id)).length} de ${RB.tdia.T.length} marcadas` : '')}${rbTDiaHtml_(true)}
-      ${(() => { const ac = R && R.aceptada, btnP = `<div style="margin:12px 0 4px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">${rbEnfHtml_()}${rbReducHtml_()}</div><div style="margin:4px 0 12px;display:flex;gap:8px;align-items:center"><button type="button" class="rbp-go ad-bt pri" style="flex:1;justify-content:center;text-align:center;box-sizing:border-box" onclick="rbProgramar_()">${ac ? '🔄 Re-programar limpiezas del día' : '🪄 Programar'}</button></div>`;
+      ${(() => { const ac = R && R.aceptada, btnP = `<div style="margin:12px 0 4px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">${rbEnfHtml_()}${rbReducHtml_()}</div><div style="margin:4px 0 12px;display:flex;gap:8px;align-items:center"><button type="button" class="ad-bt pri" id="rbd-man" style="flex:1;justify-content:center;text-align:center;box-sizing:border-box;background:#16a34a;border-color:#16a34a" title="Asigna las tareas marcadas a la persona elegida en la columna «Asignación» y regresa a Tareas › Limpieza" onclick="rbAsignarMan_()">✅ Asignar tareas${(n => n ? ` (${n})` : '')(rbManSel_().length)}</button><button type="button" class="rbp-go ad-bt pri" style="flex:1;justify-content:center;text-align:center;box-sizing:border-box" onclick="rbProgramar_()">${ac ? '🔄 Re-programar limpiezas del día' : '🪄 Programación automática'}</button></div>`;
         const res = R ? `${ac ? `<div style="margin:6px 0 10px;padding:8px 10px;border-radius:10px;background:#dcfce7;color:#166534;font-size:12.5px;font-weight:700">✅ Programación aceptada · ${pcEsc(rbAceptTxt_(R.aceptada))} · enfoque: ${pcEsc(rbEnfTxt_(R.enfoque))}${Object.keys(R.retrasos || {}).length ? ` · ⏱ ${Object.keys(R.retrasos).length} retraso(s) registrado(s)` : ''}</div>` : ''}${rbProgHtml_()}
           ${ac ? '' : `<div style="position:sticky;bottom:0;background:#fff;padding:10px 0;border-top:1px solid #e2e8f0">
           ${RB.asignado ? `<div class="rb-s" style="margin:0 0 8px;color:${/^⚠️/.test(RB.asignado) ? '#b91c1c' : '#15803d'};font-weight:700">${pcEsc(RB.asignado)}</div>` : ''}
@@ -75308,7 +75308,7 @@ function rbDrPintar_() {
 // Asigna a las cards de reservas (personal de aseo o de inspección) y a las tareas manuales lo que propuso la programación.
 // Asigna lo que propuso la programación. pend = asignación automática (queda «por confirmar» con «?» y contorno punteado);
 // soloVacias = no toca tareas que ya tienen personal en ese rol.
-async function rbAsignarR_(R, pend, soloVacias) {
+async function rbAsignarR_(R, pend, soloVacias, soloAsig) {
   const M = new Map(), TM = new Map();
   R.T.forEach(t => { if (!t.quienN) return;
     if (t.tid) { const k = String(t.tid), tt = (ASEO.tareas || {})[k]; if (soloVacias && tt && (tt.asignados || []).length) return; TM.set(k, [...new Set([...(TM.get(k) || []), t.quienN])]); return; }
@@ -75321,6 +75321,7 @@ async function rbAsignarR_(R, pend, soloVacias) {
     ...[...TM.entries()].map(([id, per]) => { const t = (ASEO.tareas || {})[id]; if (!t) { err++; return null; }
       return fetch(`${BACKEND}/aseo/tarea`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tarea: Object.assign({}, t, { asignados: per }), user }) }).then(r => r.json()).then(j => { if (j.ok) { ok++; t.asignados = per; per.forEach(n => { P[`T${id}|${n}`] = pend ? R.dia : null; }); } else err++; }).catch(() => { err++; }); })]);
   if (Object.keys(P).length) await rbPost_({ pend: P }).catch(() => {});
+  if (soloAsig) return { ok, err, n: M.size + TM.size }; // v2733: asignación manual, sin guardar programación
   if (ok && !pend) { if (!R.aceptada) R.aceptada = { at: new Date().toISOString(), by: (typeof currentUser !== 'undefined' && currentUser) || '' }; await rbGuardarFull_(R); }
   if (ok) await rbPost_({ prog: { dia: R.dia, enfoque: R.enfoque || 'param', acept: (R.aceptada && R.aceptada.at) || new Date().toISOString(), retrasos: R.retrasos || {}, tareas: R.T.filter(t => t.quienN).map(t => ({ id: t.id, asigId: t.asigId || '', tid: t.tid || '', hid: t.hid, cod: t.cod, quienN: t.quienN, rol: t.tipoT === 'Inspección' ? 'inspeccion' : 'aseo', ini: t.ini, fin: t.fin, tipoT: t.tipoT, prop: t.prop })) } }).catch(() => {}); // copia del plan: se vigila contra extensiones/cancelaciones
   return { ok, err, n: M.size + TM.size };
@@ -75376,6 +75377,19 @@ async function rbPost_(body) {
   const j = await fetch(`${BACKEND}/config/reglas-bot`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ user: (typeof currentUser !== 'undefined' && currentUser) || '' }, body)) }).then(r => r.json());
   if (!j.ok) throw new Error(j.error || 'Error'); RB.reglas = j.reglas; return j;
 }
+// v2733 · «Asignar tareas»: asigna a la persona elegida en «Asignación» (📌) las tareas marcadas y vuelve a Tareas › Limpieza
+function rbManSel_() { const dia = RB.pdia || aseoHoyIso_(), pre = rbPre_(dia), X = (RB.excl || {})[dia] || new Set(); return ((RB.tdia && RB.tdia.dia === dia && RB.tdia.T) || []).filter(t => pre[t.id] && !X.has(t.id)).map(t => Object.assign({}, t, { quienN: pre[t.id] })); }
+window.rbAsignarMan_ = async function () {
+  const dia = RB.pdia || aseoHoyIso_(), T = rbManSel_();
+  if (!T.length) return alert('Aún no has elegido a nadie.\nEn la columna «Asignación» elige a la persona de cada tarea (o usa «✓ Validar» para confirmar a la sugerida 💡) y vuelve a oprimir «Asignar tareas».');
+  if (!confirm(`¿Asignar ${T.length} tarea${T.length === 1 ? '' : 's'} del ${aseoDiaTxt_(dia)} a la persona elegida?\nReemplaza a quien esté asignado en esas tareas.`)) return;
+  const btn = document.getElementById('rbd-man'); if (btn) { btn.disabled = true; btn.textContent = '⏳ Asignando…'; }
+  const x = await rbAsignarR_({ dia, T }, false, false, true);
+  if (!x.ok) { alert('No se pudieron guardar las asignaciones. Intenta de nuevo.'); return rbDrPintar_(); }
+  if (x.err) alert(`Se asignaron ${x.ok}; ${x.err} no se pudieron guardar.`);
+  rbDrCerrar_();
+  try { if (typeof aseoRefresh_ === 'function') await aseoRefresh_(true); ASEO.calSig = ''; clSubIr_('limpieza'); } catch (_) {}
+};
 window.rbAsignar_ = async function () {
   const R = RB.prog; if (!R) return;
   const n = new Set(R.T.filter(t => t.quienN).map(t => t.tid ? 'T' + t.tid : t.asigId + (t.tipoT === 'Inspección' ? 'i' : 'a'))).size; if (!n) return;
