@@ -60277,7 +60277,7 @@ function tdRender_() {
       <button type="button" class="aseo-btn ck-ib" onclick="tarOpenClasifManager()" title="Clasificaciones">⚙️</button>
       ${TAR_STATE.sub === 'rec' ? `<button type="button" class="aseo-btn ck-pri" onclick="tarOpenPanel(null,'','Recordatorio')">＋ Recordatorio</button>`
         : `<button type="button" class="aseo-btn ck-pri" onclick="tarOpenPanel(null,'','IG')" title="Inventario de varios alojamientos con una plantilla">＋ Inventario</button>`}</div>${TAR_STATE.cal ? `<div class="ck-bar" style="margin-top:-4px">${tarPerNavHtml_(ym)}${tarCalSegHtml_()}</div>` : ''}`; // mes con flechitas + Por día/semana/mes: solo con el botón Calendario activo
-  const mio = r => typeof clSoloMio_ !== 'function' || clSoloMio_(tarPersonalList_(r)); const nRec = TAR_STATE.list.filter(r => tarEsRec_(r) && mio(r)).length, nIG = TAR_STATE.list.filter(r => tdEsIG_(r) && mio(r)).length;
+  const mio = r => typeof clSoloEtiq_ !== 'function' || clSoloEtiq_(tarPersonalList_(r)); const nRec = TAR_STATE.list.filter(r => tarEsRec_(r) && mio(r)).length, nIG = TAR_STATE.list.filter(r => tdEsIG_(r) && mio(r)).length;
   const nav = `<div class="cl-nav-slot" data-act="tareas">${typeof clNavHtml_ === 'function' ? clNavHtml_('tareas') : ''}</div>
     <div class="cl-sub">${[['ig', '📝 Inventarios', nIG, AT_DEPTO.inspeccion.c], ['rec', '📌 Recordatorios', nRec, '#d97706']].map(([k, t, n, c]) => `<button type="button" class="cl-sb ${(TAR_STATE.sub || 'ig') === k ? 'on' : ''}" style="--c:${c}" onclick="TAR_STATE.sub='${k}';tdRender_()">${t} · ${n}</button>`).join('')}</div>`;
   const head = `<div class="cl-title">🛠️ Operaciones</div>`;
@@ -60331,7 +60331,7 @@ function tdOcMes_(ym, filtrar) {
   return out;
 }
 function tdKpisOc_(O, ym) {
-  if (typeof clSoloMio_ === 'function') O = O.filter(x => clSoloMio_(tarPersonalList_(x.r))); // modo personal: solo lo asignado a la persona
+  if (typeof clSoloEtiq_ === 'function') O = O.filter(x => clSoloEtiq_(tarPersonalList_(x.r))); // modo personal: solo lo asignado a la persona
   const est = x => tdEst_(x.r, x.iso), vivos = O.filter(x => est(x) !== 'Cancelado'), n = k => O.filter(x => est(x) === k).length;
   const res = n('Resuelto'), pct = vivos.length ? Math.round(res / vivos.length * 100) : 0, abierta = x => !['Resuelto', 'Cancelado'].includes(est(x));
   const recs = O.filter(x => tarEsRec_(x.r) && abierta(x)).length, urg = O.filter(x => ['Crítico', 'Alto'].includes(tdPrioEf_(x.r, x.iso)) && abierta(x)).length;
@@ -60828,7 +60828,7 @@ TAR_STATE.fx = TAR_STATE.fx || { tipo: '', clas: new Set(), sub: new Set(), prio
 const TAR_SIN = '(Sin clasificación)', TAR_SIN_PERS = '(Sin asignar)';
 function tarPasaFiltro_(r) {
   const fx = TAR_STATE.fx;
-  if (typeof clSoloMio_ === 'function' && !clSoloMio_(tarPersonalList_(r))) return false; // modo personal: solo lo asignado a la persona
+  if (typeof clSoloEtiq_ === 'function' && !clSoloEtiq_(tarPersonalList_(r))) return false; // modo personal: solo lo asignado a la persona
   if (TAR_STATE.sub === 'rec' ? !tarEsRec_(r) : !tdEsIG_(r)) return false; // subsección: 📝 Inventarios | 📌 Recordatorios
   if (TAR_STATE.q) { const pl = r.Plantilla && typeof ASEO !== 'undefined' && ASEO.pl.lista ? ASEO.pl.lista[r.Plantilla] : null;
     if (!ckBusca_(TAR_STATE.q, [r.Nombre, r.Clasificacion, r.Subclasificacion, r.Personal, r.Comentarios, r.Mensaje, r.Programacion_texto, pl && pl.titulo, tdEsIG_(r) ? tdIGAlojs_(r).map(ckAlojTxt_) : '', r.Prioridad, r.Tipo])) return false; }
@@ -69251,6 +69251,8 @@ function clModoPersonal_() { return !clEsAdmin_(); }
 // v2129: «Sandra Sánchez» y «Sandra Sánchez Rojas» son la misma persona → un solo renglón (se queda el nombre más completo).
 function adCanonMap_(nombres) { const M = new Map(), C = []; [...new Set(nombres.filter(Boolean))].sort((a, b) => b.length - a.length).forEach(n => { const c = C.find(x => clMisma_(x, n)); M.set(n, c || n); if (!c) C.push(n); }); return M; }
 // v2128: en modo personal, Inventarios / Incidencias / Objetos muestran SOLO lo asignado o reportado por la persona.
+// v2745: Inventarios — todo el que no es Administrador (también el Supervisor con «Ver») ve solo donde está etiquetado.
+function clSoloEtiq_(nombres) { if (!(typeof clModoPersonal_ === 'function' && clModoPersonal_())) return true; const yo = clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || ''; return (nombres || []).some(n => clMisma_(n, yo)); }
 function clSoloMio_(nombres) { return !(typeof clModoPersonal_ === 'function' && clModoPersonal_()) || clEsMio_(nombres); }
 // Ver las cards de todos: Administrador, o Supervisor con la casilla «Ver»; los demás solo las suyas.
 function clVeTodo_(yo) { return !!clSupDe_(yo).ver; } // v2696: sin excepciones por nombre; lo decide el rol (Administrador o Supervisor con «Ver»)
