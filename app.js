@@ -62759,7 +62759,7 @@ function pcMovCambio_(b, hoy) {
   const lstExt = (PAGOS_STATE.extById && PAGOS_STATE.extById.get(id)) || [];
   const eraHoy = lstExt.some(e => e.antes === hoy) || log.some(c => c.tipo === 'extendida' && c.antes && c.antes.dep === hoy);
   const antes = eraHoy ? hoy : (ult && ult.tipo === 'extendida') ? ult.antes.dep : (ext && ext.antes) || '';
-  if (antes && dep && dep > antes) return { k: 'extendida', ico: '🔁', t: antes === hoy ? 'EXTENDIÓ · ya NO sale hoy' : 'Estancia EXTENDIDA', d: `salía ${pcFmtDiaC_(antes)} → ahora sale ${pcFmtDiaC_(dep)}`, c: '#ea580c' };
+  if (antes && dep && dep > antes) return { k: 'extendida', ico: '🔁', t: antes === hoy ? 'EXTENDIÓ' : 'Estancia EXTENDIDA', d: `salía ${pcFmtDiaC_(antes)} → ahora sale ${pcFmtDiaC_(dep)}`, c: '#f59e0b' };
   return null;
 }
 // Columnas del día. Incluye, con su aviso, las reservas que IBAN a salir/llegar
@@ -74644,7 +74644,7 @@ async function rbPlanAceptado_(dia) {
 // Datos para la lista del día (sin referencias pesadas: se guardan con la programación).
 function rbTInf_(I, xe, xs, temp, trd) { const x = xe || xs, src = x && typeof _botcSrcTxt_ === 'function' ? _botcSrcTxt_(x.b.Source) : null;
   return { prio: I ? I.prio : 'media', medio: src ? { t: src[0], c: src[1] } : null, aviso: I && I.aviso && !I.noSale ? { c: I.aviso.c, t: I.aviso.t.replace(' · cerrar fecha en calendario', '') } : null, atr: I && I.esCopia && I.g.reprogDe ? I.g.reprogDe : '',
-    solE: xe && temp ? { h: temp.hora || '', ok: !!temp.aceptada } : null, solS: xs && trd ? { h: trd.hora || '', ok: !!trd.aceptada } : null, noSale: !!(I && I.noSale), ext: !!(xs && !xe && xs.cambio && xs.cambio.k === 'extendida' && /ya NO sale/.test(xs.cambio.t || '')), sale: !!(xs && !(xs.cambio && xs.cambio.k === 'extendida' && /ya NO sale/.test(xs.cambio.t || '')) && !(I && I.esCopia)), eId: xe ? String(xe.b.Id) : '', sId: xs ? String(xs.b.Id) : '', hid: I ? I.hid : '' }; }
+    solE: xe && temp ? { h: temp.hora || '', ok: !!temp.aceptada } : null, solS: xs && trd ? { h: trd.hora || '', ok: !!trd.aceptada } : null, noSale: !!(I && I.noSale), ext: !!(xs && !xe && xs.ext && xs.cambio), sale: !!(xs && !(xs.ext && xs.cambio) && !(I && I.esCopia)), eId: xe ? String(xe.b.Id) : '', sId: xs ? String(xs.b.Id) : '', hid: I ? I.hid : '' }; }
 // ═══ Tareas de limpieza del día: lista con casillas; «Programar» solo toma las marcadas (Todas / Ninguna) ═══
 function rbTDiaCargar_(dia) { if (RB._tdCarga === dia) return; RB._tdCarga = dia;
   rbProgramar_(dia, { headless: true, soloT: true }).then(T => { RB.tdia = { dia, T: T || [] }; const E = RB.excl = RB.excl || {}, X = E[dia] = E[dia] || new Set(), A = RB.exclAuto = RB.exclAuto || {}, H = A[dia] = A[dia] || new Set(); (T || []).forEach(t => { if ((t.inf || {}).ext && !H.has(t.id)) { H.add(t.id); X.add(t.id); } }); }).catch(() => { RB.tdia = { dia, T: [] }; }).finally(() => { RB._tdCarga = null; rbRender_(); }); }
