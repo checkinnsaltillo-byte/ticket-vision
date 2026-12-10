@@ -17741,8 +17741,8 @@ app.post("/ocup/estrategias", async (req, res) => {
     if ((!hayR && !hayA && !hayG) || (hayR && b.reglas.length > 200)) return res.status(400).json({ ok: false, error: "Lista de reglas inválida" });
     const d0 = await _rhdGetJson(_EST_OBJ).catch(() => null); if (!d0) return res.status(503).json({ ok: false, error: "No se pudo leer lo guardado; no se cambió nada." });
     const num = x => { const n = Math.round(Number(x)); return n >= 1 && n <= 1_000_000 ? n : 0; }, aloj = {};
-    if (hayA) Object.keys(b.aloj).slice(0, 400).forEach(h => { const k = String(h).replace(/\D/g, ""), x = b.aloj[h] || {}, r = { base: num(x.base), min: num(x.min), max: num(x.max) }; if (k && (r.base || r.min || r.max)) aloj[k] = r; });
-    const grp = {}; if (hayG) Object.keys(b.grp).slice(0, 400).forEach(h => { const k = String(h).slice(0, 80), x = b.grp[h] || {}, r = { base: num(x.base), min: num(x.min), max: num(x.max) }; if (k && k !== "__proto__" && (r.base || r.min || r.max)) grp[k] = r; });
+    if (hayA) Object.keys(b.aloj).slice(0, 400).forEach(h => { const k = String(h).replace(/\D/g, ""), x = b.aloj[h] || {}, r = { base: num(x.base), fds: num(x.fds), min: num(x.min), max: num(x.max) }; if (k && (r.base || r.fds || r.min || r.max)) aloj[k] = r; });
+    const grp = {}; if (hayG) Object.keys(b.grp).slice(0, 400).forEach(h => { const k = String(h).slice(0, 80), x = b.grp[h] || {}, r = { base: num(x.base), fds: num(x.fds), min: num(x.min), max: num(x.max) }; if (k && k !== "__proto__" && (r.base || r.fds || r.min || r.max)) grp[k] = r; });
     const txt = JSON.stringify({ reglas: hayR ? b.reglas : (Array.isArray(d0.reglas) ? d0.reglas : []), aloj: hayA ? aloj : (d0.aloj || {}), grp: hayG ? grp : (d0.grp || {}), by: String(b.user || "").slice(0, 80), at: new Date().toISOString() });
     if (txt.length > 400_000) return res.status(400).json({ ok: false, error: "Demasiadas reglas" });
     await _rhdPut(_EST_OBJ, txt, "application/json");

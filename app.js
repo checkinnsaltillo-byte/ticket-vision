@@ -27708,12 +27708,14 @@ function oeTipoMap_() { const R = (typeof ALOJ_STATE !== 'undefined' && ALOJ_STA
 function oeGrpKey_(h) { const M = oeTipoMap_(); if (!OE._gk || !Object.keys(OE._gk).length) { OE._gk = {}; oeAlojs_().forEach(a => { OE._gk[a.hid] = a.g + '|' + ((M[a.hid] || {}).t || ''); }); } return OE._gk[h] || ''; }
 function oeN_(v) { return Number(v) > 0 ? Math.round(Number(v)) : 0; }
 // Precios vigentes de un alojamiento: el manual si existe; si no, el de su grupo. man = qué campos son manuales.
-function oeAlEf_(h, src) { const S = src || OE, m = (S.aloj || {})[h] || {}, g = (S.grp || {})[oeGrpKey_(h)] || {}; return { base: oeN_(m.base) || oeN_(g.base), min: oeN_(m.min) || oeN_(g.min), max: oeN_(m.max) || oeN_(g.max), man: { base: oeN_(m.base) > 0, min: oeN_(m.min) > 0, max: oeN_(m.max) > 0 }, grp: { base: oeN_(g.base), min: oeN_(g.min), max: oeN_(g.max) } }; }
+function oeAlEf_(h, src) { const S = src || OE, m = (S.aloj || {})[h] || {}, g = (S.grp || {})[oeGrpKey_(h)] || {}; return { base: oeN_(m.base) || oeN_(g.base), fds: oeN_(m.fds) || oeN_(g.fds), min: oeN_(m.min) || oeN_(g.min), max: oeN_(m.max) || oeN_(g.max), man: { base: oeN_(m.base) > 0, fds: oeN_(m.fds) > 0, min: oeN_(m.min) > 0, max: oeN_(m.max) > 0 }, grp: { base: oeN_(g.base), fds: oeN_(g.fds), min: oeN_(g.min), max: oeN_(g.max) } }; }
 function oeAl_(h) { return oeAlEf_(h); }
 function oeLodBase_(h) { const T = OCUP_TAR.t && OCUP_TAR.t[h]; if (!T) return null; ocupTarBase_(h, T, 0, ''); const m = T._m || [], moda = L => { const c = new Map(); L.filter(x => x > 0).forEach(x => c.set(x, (c.get(x) || 0) + 1)); let b = 0, n = 0; c.forEach((v, p) => { if (v > n) { n = v; b = p; } }); return b; }; return { sem: moda([m[0], m[1], m[2], m[3], m[4]]), fds: moda([m[5], m[6]]) }; }
 // Precio base de una noche para las estrategias: el de Lodgify, o el definido aquí (conservando la diferencia de fin de semana de Lodgify).
-function oeBaseNoche_(h, T, k, iso) { const lod = ocupTarBase_(h, T, k, iso) || T.p[k], b = Number(oeAl_(h).base) || 0; if (!(b > 0)) return lod; const L = oeLodBase_(h); return L && L.sem > 0 ? Math.max(1, Math.round(b + (lod - L.sem))) : b; }
-function oeResCanon_(O) { return JSON.stringify(Object.keys(O || {}).sort().map(k => [k, oeN_(O[k].base), oeN_(O[k].min), oeN_(O[k].max)]).filter(x => x[1] || x[2] || x[3])); }
+function oeBaseNoche_(h, T, k, iso) { const lod = ocupTarBase_(h, T, k, iso) || T.p[k], E = oeAl_(h), b = E.base || 0;
+  if (E.fds > 0 && iso) { const dw = new Date(iso + 'T12:00:00').getDay(); if (dw === 5 || dw === 6) return E.fds; } // v2767: Precio FDS = noches de viernes y sábado
+  if (!(b > 0)) return lod; const L = oeLodBase_(h); return L && L.sem > 0 ? Math.max(1, Math.round(b + (lod - L.sem))) : b; }
+function oeResCanon_(O) { return JSON.stringify(Object.keys(O || {}).sort().map(k => [k, oeN_(O[k].base), oeN_(O[k].min), oeN_(O[k].max), oeN_(O[k].fds)]).filter(x => x[1] || x[2] || x[3] || x[4])); }
 function oeResCambios_() { const T = OE.resTmp; return !!T && (oeResCanon_(T.aloj) !== oeResCanon_(OE.aloj) || oeResCanon_(T.grp) !== oeResCanon_(OE.grp)); }
 function oeResBar_() { const b = document.querySelector('#oe-pan [data-oe="resbar"]'); if (!b) return; const ed = !!OE.resEd, cam = ed && oeResCambios_();
   b.innerHTML = !ed ? '<button type="button" class="oe-lk" onclick="oeResEditar_()">✏️ Editar precios</button>' : `${cam ? '<span style="font-size:12px;color:#b45309;font-weight:600">Hay cambios sin guardar</span><button type="button" class="oe-pri" onclick="oeResGuardar_(this)">Guardar cambios</button>' : '<span style="font-size:12px;color:#64748b">Sin cambios</span>'}<button type="button" class="oe-c" onclick="oeResSalir_()">Salir</button>`; }
@@ -27725,42 +27727,44 @@ window.oeResIn_ = function (inp) { const T = OE.resTmp; if (!T) return; const sc
   oeResBar_(); };
 window.oeResSalir_ = function () { if (oeResCambios_() && !confirm('Hay cambios sin guardar. ¿Salir sin guardarlos?')) return; OE.resEd = false; OE.resTmp = null; oeRender_(); };
 window.oeResGuardar_ = async function (btn) {
-  const T = OE.resTmp || { aloj: {}, grp: {} }, lim = O => { const o = {}; Object.keys(O || {}).forEach(k => { const r = { base: oeN_(O[k].base), min: oeN_(O[k].min), max: oeN_(O[k].max) }; if (r.base || r.min || r.max) o[k] = r; }); return o; };
+  const T = OE.resTmp || { aloj: {}, grp: {} }, lim = O => { const o = {}; Object.keys(O || {}).forEach(k => { const r = { base: oeN_(O[k].base), fds: oeN_(O[k].fds), min: oeN_(O[k].min), max: oeN_(O[k].max) }; if (r.base || r.fds || r.min || r.max) o[k] = r; }); return o; };
   const aloj = lim(T.aloj), grp = lim(T.grp), S = { aloj, grp };
   for (const a of oeAlojs_()) { const r = oeAlEf_(a.hid, S);
     if (r.min && r.max && r.min > r.max) return alert(`${a.n}: el precio mínimo (${ocupTarFmt_(r.min)}) no puede ser mayor que el máximo (${ocupTarFmt_(r.max)}).`);
-    if (r.base && ((r.min && r.base < r.min) || (r.max && r.base > r.max))) return alert(`${a.n}: el precio base (${ocupTarFmt_(r.base)}) debe quedar entre el mínimo y el máximo.`); }
+    if (r.base && ((r.min && r.base < r.min) || (r.max && r.base > r.max))) return alert(`${a.n}: el precio base (${ocupTarFmt_(r.base)}) debe quedar entre el mínimo y el máximo.`);
+    if (r.fds && ((r.min && r.fds < r.min) || (r.max && r.fds > r.max))) return alert(`${a.n}: el precio de fin de semana (${ocupTarFmt_(r.fds)}) debe quedar entre el mínimo y el máximo.`); }
   if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
   try { const r = await fetch(`${BACKEND}/ocup/estrategias`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aloj, grp, user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
     if (!r.ok) throw new Error(r.error || 'Error'); OE.aloj = aloj; OE.grp = grp; OE.resEd = false; OE.resTmp = null; OE.sim = oeSim_(); oeRender_(); }
   catch (e) { if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; } alert('No se pudieron guardar los precios: ' + (e.message || e)); }
 };
 function oeResHtml_() {
-  const act = OE.reglas.filter(r => r.on), A = oeAlojs_(), ed = !!OE.resEd, T = OE.resTmp || { aloj: {}, grp: {} }, M = oeTipoMap_(), F = ['base', 'min', 'max'];
+  const act = OE.reglas.filter(r => r.on), A = oeAlojs_(), ed = !!OE.resEd, T = OE.resTmp || { aloj: {}, grp: {} }, M = oeTipoMap_(), F = ['base', 'fds', 'min', 'max'];
   const sets = act.map(r => new Set(oeHids_(r))), sim = id => ((OE.sim && OE.sim.porRegla[id]) || {}).h || {};
   const G = {}; A.forEach(a => (G[a.g] = G[a.g] || []).push(a)); const gs = Object.keys(G).sort();
   const tipoTd = t => `<td style="text-align:left;color:#475569;white-space:nowrap">${t ? esc(t) : '<span class="no">Sin tipo</span>'}</td>`;
+  const lodDe = (h, f) => { const L = oeLodBase_(h); return L ? (f === 'fds' ? L.fds : L.sem) || 0 : 0; };
   const grupo = (g, cols) => { const p = (M[(G[g][0] || {}).hid] || {}).p || ''; return `<tr class="g"><td>${esc(g)}</td><td colspan="${cols - 1}">${esc(p)}${p ? ' · ' : ''}${G[g].length} alojamiento${G[g].length === 1 ? '' : 's'}</td></tr>`; };
   const inp = (sc, key, f, v, ph, extra) => `<td><input type="number" class="oe-in oe-rin${sc === 'aloj' && v ? ' man' : ''}" min="0" step="1" inputmode="numeric" value="${v || ''}" placeholder="${ph}" data-sc="${sc}" data-k="${esc(key)}" data-f="${f}"${extra || ''} oninput="oeResIn_(this)"></td>`;
   const lodTxt = L => L && L.sem ? `${ocupTarFmt_(L.sem)}${L.fds && L.fds !== L.sem ? ' · fds ' + ocupTarFmt_(L.fds) : ''}` : '';
   // ── Arriba: por propiedad + tipo ──
   const filas1 = gs.map(g => { const porT = new Map(); G[g].forEach(a => { const t = (M[a.hid] || {}).t || ''; (porT.get(t) || porT.set(t, []).get(t)).push(a); });
-    return grupo(g, 5) + [...porT.keys()].sort().map(t => { const key = g + '|' + t, gv = (ed ? T.grp : (OE.grp || {}))[key] || {};
-      return `<tr><td class="oe-lst">${porT.get(t).map(a => esc(a.n)).join(', ')}</td>${tipoTd(t)}${F.map(f => { const v = oeN_(gv[f]); return ed ? inp('grp', key, f, v, f === 'base' ? 'Lodgify' : '—') : `<td>${v ? `<b style="color:#111827">${ocupTarFmt_(v)}</b>` : f === 'base' ? '<span style="color:#94a3b8">Lodgify</span>' : '<span class="no">—</span>'}</td>`; }).join('')}</tr>`; }).join(''); }).join('');
+    return grupo(g, 6) + [...porT.keys()].sort().map(t => { const key = g + '|' + t, gv = (ed ? T.grp : (OE.grp || {}))[key] || {};
+      return `<tr><td class="oe-lst">${porT.get(t).map(a => esc(a.n)).join(', ')}</td>${tipoTd(t)}${F.map(f => { const v = oeN_(gv[f]); return ed ? inp('grp', key, f, v, f === 'base' || f === 'fds' ? 'Lodgify' : '—') : `<td>${v ? `<b style="color:#111827">${ocupTarFmt_(v)}</b>` : f === 'base' || f === 'fds' ? '<span style="color:#94a3b8">Lodgify</span>' : '<span class="no">—</span>'}</td>`; }).join('')}</tr>`; }).join(''); }).join('');
   // ── Abajo: por alojamiento (hereda del grupo; el precio manual se resalta) ──
-  const celda2 = (a, f) => { const E = oeAlEf_(a.hid, ed ? T : OE), L = f === 'base' ? oeLodBase_(a.hid) : null, ph0 = f === 'base' ? (L && L.sem ? L.sem : 'Lodgify') : '—';
+  const celda2 = (a, f) => { const E = oeAlEf_(a.hid, ed ? T : OE), esP = f === 'base' || f === 'fds', lod = esP ? lodDe(a.hid, f) : 0, ph0 = esP ? (lod || 'Lodgify') : '—';
     if (ed) return inp('aloj', a.hid, f, E.man[f] ? E[f] : 0, E.grp[f] || ph0, ` data-g="${esc(oeGrpKey_(a.hid))}" data-ph0="${ph0}"`);
     if (E.man[f]) return `<td><b class="oe-man" title="Precio manual de este alojamiento${E.grp[f] ? ' (su grupo tiene ' + ocupTarFmt_(E.grp[f]) + ')' : ''}">${ocupTarFmt_(E[f])}</b></td>`;
     if (E[f]) return `<td><b style="color:#111827" title="Definido arriba para su propiedad y tipo">${ocupTarFmt_(E[f])}</b></td>`;
-    return `<td>${f === 'base' && lodTxt(L) ? `<span style="color:#64748b" title="Precio de Lodgify (entre semana · fin de semana)">${lodTxt(L)}</span>` : '<span class="no">—</span>'}</td>`; };
-  const head2 = `<tr><th>Alojamiento</th><th>Tipo</th><th>Precio base</th><th>Precio mínimo</th><th>Precio máximo</th>${act.map((r, i) => `<th title="${esc(oeSum_(r))}">${i + 1}º · ${esc(r.nombre)}<small>${esc(oeAccTxt_(r.acc))}</small></th>`).join('')}<th>Estrategias activas</th></tr>`;
-  const body2 = gs.map(g => grupo(g, act.length + 6) + G[g].map(a => { let n = 0;
+    return `<td>${lod ? `<span style="color:#64748b" title="Precio actual en Lodgify">${ocupTarFmt_(lod)}</span>` : '<span class="no">—</span>'}</td>`; };
+  const head2 = `<tr><th>Alojamiento</th><th>Tipo</th><th>Precio base</th><th>Precio FDS</th><th>Precio mínimo</th><th>Precio máximo</th>${act.map((r, i) => `<th title="${esc(oeSum_(r))}">${i + 1}º · ${esc(r.nombre)}<small>${esc(oeAccTxt_(r.acc))}</small></th>`).join('')}<th>Estrategias activas</th></tr>`;
+  const body2 = gs.map(g => grupo(g, act.length + 7) + G[g].map(a => { let n = 0;
     const tds = act.map((r, i) => { const si = sets[i].has(a.hid); if (si) n++; const k = sim(r.id)[a.hid] || 0; return `<td class="${si ? 'si' : 'no'}">${si ? '✓' + (k ? `<small title="Noches que cambiaría hoy">${k}</small>` : '') : '·'}</td>`; }).join('');
     return `<tr><td>${esc(a.n)}</td>${tipoTd((M[a.hid] || {}).t)}${F.map(f => celda2(a, f)).join('')}${tds}<td>${n || '—'}</td></tr>`; }).join('')).join('');
   setTimeout(oeResBar_, 0);
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:4px"><h4 class="oe-sec" style="margin:0">Definir precios base</h4><div data-oe="resbar" style="display:flex;align-items:center;gap:10px;min-height:36px"></div></div>
-  <p class="oe-nota" style="margin-top:4px">Un renglón por <b>propiedad y tipo de alojamiento</b>: lo que definas aquí aplica a todos los alojamientos de ese renglón. <b>Precio base</b>: el precio entre semana que usan las estrategias para calcular; vacío = el que tiene cada uno en Lodgify (el fin de semana conserva su diferencia). <b>Mínimo</b> y <b>máximo</b>: ninguna estrategia puede dejar una noche fuera de esos límites. Estos datos son de las estrategias: <b>no cambian precios en Lodgify</b>.</p>
-  <div class="oe-tw oe-tw2">${`<table class="oe-tb"><thead><tr><th>Alojamientos</th><th>Tipo</th><th>Precio base</th><th>Precio mínimo</th><th>Precio máximo</th></tr></thead><tbody>${filas1}</tbody></table>`}</div>
+  <p class="oe-nota" style="margin-top:4px">Un renglón por <b>propiedad y tipo de alojamiento</b>: lo que definas aquí aplica a todos los alojamientos de ese renglón. <b>Precio base</b>: el precio entre semana que usan las estrategias para calcular; vacío = el que tiene cada uno en Lodgify. <b>Precio FDS</b>: el precio base de fin de semana (noches de viernes y sábado); vacío = el de Lodgify, o el precio base más la diferencia de fin de semana de Lodgify si definiste precio base. <b>Mínimo</b> y <b>máximo</b>: ninguna estrategia puede dejar una noche fuera de esos límites. Estos datos son de las estrategias: <b>no cambian precios en Lodgify</b>.</p>
+  <div class="oe-tw oe-tw2">${`<table class="oe-tb"><thead><tr><th>Alojamientos</th><th>Tipo</th><th>Precio base</th><th>Precio FDS</th><th>Precio mínimo</th><th>Precio máximo</th></tr></thead><tbody>${filas1}</tbody></table>`}</div>
   <h4 class="oe-sec" style="margin:22px 0 0">Tabla resumen</h4>
   <p class="oe-nota" style="margin-top:4px">Cada alojamiento con los precios que le tocan y sus estrategias activas. ${ed ? 'Escribe aquí un precio para fijarlo <b>solo en ese alojamiento</b>; déjalo vacío para que use el de arriba (se muestra en gris).' : 'Con «Editar precios» también puedes fijar aquí un precio solo para un alojamiento.'} <b class="oe-man">En naranja</b> = precio manual de ese alojamiento, distinto de lo definido arriba. <b>Las estrategias no se combinan:</b> cada noche libre recibe el ajuste de <b>una sola</b> regla; si varias aplican, gana la de mayor prioridad (la columna más a la izquierda). ${act.length ? '✓ = la estrategia incluye ese alojamiento; el número azul son las noches que cambiaría hoy.' : 'No hay estrategias activas; enciende alguna en «Estrategias».'}</p>
   <div class="oe-tw oe-tw2"><table class="oe-tb"><thead>${head2}</thead><tbody>${body2}</tbody></table></div>`;
