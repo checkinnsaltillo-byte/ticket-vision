@@ -27551,6 +27551,8 @@ function oeCss_() {
   document.head.appendChild(st);
 }
 function oeAlojs_() { return ocupGetAlojamientos().filter(a => a.houseId).map(a => ({ hid: a.houseId, n: String(a.corto || a.tag || a.nombre || a.houseId).toUpperCase(), g: String(a.corto || a.tag || '').toUpperCase().replace(/\d.*$/, '') || 'OTROS' })); }
+// v2774: en Precios base y Análisis no aparecen los alojamientos con Status «Inactivo» (Guías › Identidad del alojamiento).
+function oeAlojsV_() { const M = oeTipoMap_(); return oeAlojs_().filter(a => !(M[a.hid] || {}).off); }
 function oeHids_(r) { const A = oeAlojs_().map(a => a.hid); return r.hids === '*' || !Array.isArray(r.hids) ? A : r.hids.filter(h => A.includes(h)); }
 function oeAccTxt_(a) { const v = Number(a.v) || 0; return a.m === 'fijo' ? `precio fijo ${ocupTarFmt_(v)}` : a.m === 'menos_pct' ? `baja ${v}%` : a.m === 'menos_monto' ? `baja ${ocupTarFmt_(v)}` : a.m === 'mas_pct' ? `sube ${v}%` : `sube ${ocupTarFmt_(v)}`; }
 function oeCondTxt_(c) { return c.t === 'semana_baja' ? `semana ≤ ${c.pct}% ocupada` : c.t === 'sin_ocupar' ? `${c.n}+ noches sin ocuparse` : c.t === 'salida_dia' ? 'sale una reserva ese día' : c.t === 'hueco' ? `hueco de hasta ${c.n} noche${c.n == 1 ? '' : 's'} entre reservas` : c.t === 'ultimo' ? `faltan ≤ ${c.n} días` : c.t === 'hoy_hora' ? `noche de hoy desde las ${c.hora || '…'}` : c.t === 'anticipada' ? `faltan ≥ ${c.n} días` : c.t === 'ocup_alta' ? `ocupación ≥ ${c.pct}%` : c.t === 'fechas' ? `del ${c.desde || '…'} al ${c.hasta || '…'}` : 'noche libre'; }
@@ -27724,7 +27726,7 @@ window.oeMover_ = async function (id, d) {
 // Arriba «Definir precios base»: un renglón por propiedad + tipo de alojamiento (OE.grp, clave "BC|Loft") con base / mínimo / máximo.
 // Abajo «Tabla resumen»: cada alojamiento hereda los de su grupo; ahí se puede escribir un precio manual (OE.aloj[hid]) que manda sobre el del grupo y se resalta.
 // Todo se guarda en ocup/estrategias.json (aloj, grp). Solo afecta a las estrategias: no cambia precios en Lodgify.
-function oeTipoMap_() { const R = (typeof ALOJ_STATE !== 'undefined' && ALOJ_STATE.rows) || []; if (OE._tpR === R && OE._tpN === R.length && OE._tp) return OE._tp; const m = {}; R.forEach(r => { const h = String(r['HouseId'] || r['id_lodgify'] || '').replace(/[^\d]/g, ''); if (h) m[h] = { t: String(r.tipo || '').trim(), p: String(r['Propiedad'] || '').trim() }; }); OE._tpR = R; OE._tpN = R.length; OE._gk = null; return OE._tp = m; }
+function oeTipoMap_() { const R = (typeof ALOJ_STATE !== 'undefined' && ALOJ_STATE.rows) || []; if (OE._tpR === R && OE._tpN === R.length && OE._tp) return OE._tp; const m = {}; R.forEach(r => { const h = String(r['HouseId'] || r['id_lodgify'] || '').replace(/[^\d]/g, ''); if (h) m[h] = { t: String(r.tipo || '').trim(), p: String(r['Propiedad'] || '').trim(), off: /^inactiv/i.test(String(r['Status'] || '').trim()) }; }); OE._tpR = R; OE._tpN = R.length; OE._gk = null; return OE._tp = m; }
 function oeGrpKey_(h) { const M = oeTipoMap_(); if (!OE._gk || !Object.keys(OE._gk).length) { OE._gk = {}; oeAlojs_().forEach(a => { OE._gk[a.hid] = a.g + '|' + ((M[a.hid] || {}).t || ''); }); } return OE._gk[h] || ''; }
 function oeN_(v) { return Number(v) > 0 ? Math.round(Number(v)) : 0; }
 // Precios vigentes de un alojamiento: el manual si existe; si no, el de su grupo. man = qué campos son manuales.
@@ -27782,7 +27784,7 @@ window.oeAbPop_ = function (el, h) {
 };
 window.oeAbPopX_ = function () { const d = document.getElementById('oe-ab-pop'); if (d) d.remove(); };
 function oeResHtml_() {
-  const act = OE.reglas.filter(r => r.on), A = oeAlojs_(), ed = !!OE.resEd, T = OE.resTmp || { aloj: {}, grp: {} }, M = oeTipoMap_(), F = ['base', 'fds', 'min', 'max'];
+  const act = OE.reglas.filter(r => r.on), A = oeAlojsV_(), ed = !!OE.resEd, T = OE.resTmp || { aloj: {}, grp: {} }, M = oeTipoMap_(), F = ['base', 'fds', 'min', 'max'];
   const sets = act.map(r => new Set(oeHids_(r))), sim = id => ((OE.sim && OE.sim.porRegla[id]) || {}).h || {};
   const G = {}; A.forEach(a => (G[a.g] = G[a.g] || []).push(a)); const gs = Object.keys(G).sort();
   const tipoTd = t => `<td style="text-align:left;color:#475569;white-space:nowrap">${t ? esc(t) : '<span class="no">Sin tipo</span>'}</td>`;
@@ -27824,13 +27826,13 @@ const OE_ANA_EST = {
   hoy: { n: 'Análisis · Mismo día por la tarde', d: 'baja 20% la noche de hoy si sigue libre a las 4 pm', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 1, piso: 480, cond: { t: 'hoy_hora', hora: '16:00' }, acc: { m: 'menos_pct', v: 20 } } },
   sube: { n: 'Análisis · Muy ocupado: subir precio', d: 'sube 8% las noches libres de los próximos 60 días', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 60, piso: '', cond: { t: 'siempre' }, acc: { m: 'mas_pct', v: 8 } } },
 };
-function oeAnaSt_() { if (!OE.ana) { const h = new Date(); h.setDate(h.getDate() - 1); const d = new Date(h); d.setDate(d.getDate() - 29); OE.ana = { hids: new Set(oeAlojs_().map(a => a.hid)), desde: ocupTarIso_(d), hasta: ocupTarIso_(h), res: null }; } return OE.ana; }
-function oeAnaLbl_() { const S = oeAnaSt_(), t = oeAlojs_().length; return `Alojamientos · ${S.hids.size === t ? 'todos (' + t + ')' : S.hids.size + ' de ' + t}`; }
+function oeAnaSt_() { if (!OE.ana) { const h = new Date(); h.setDate(h.getDate() - 1); const d = new Date(h); d.setDate(d.getDate() - 29); OE.ana = { hids: new Set(oeAlojsV_().map(a => a.hid)), desde: ocupTarIso_(d), hasta: ocupTarIso_(h), res: null }; } return OE.ana; }
+function oeAnaLbl_() { const S = oeAnaSt_(), t = oeAlojsV_().length; return `Alojamientos · ${S.hids.size === t ? 'todos (' + t + ')' : S.hids.size + ' de ' + t}`; }
 function oeAnaPopCerrar_() { const p = document.getElementById('oe-ana-pop'); if (p) p.remove(); document.removeEventListener('mousedown', oeAnaFuera_, true); }
 function oeAnaFuera_(e) { const p = document.getElementById('oe-ana-pop'); if (p && !p.contains(e.target) && !(e.target.closest && e.target.closest('#oe-ana-msb'))) oeAnaPopCerrar_(); }
 window.oeAnaPop_ = function (btn) {
   if (document.getElementById('oe-ana-pop')) return oeAnaPopCerrar_();
-  const S = oeAnaSt_(), A = oeAlojs_(), G = {}; A.forEach(a => (G[a.g] = G[a.g] || []).push(a));
+  const S = oeAnaSt_(), A = oeAlojsV_(), G = {}; A.forEach(a => (G[a.g] = G[a.g] || []).push(a));
   const p = document.createElement('div'); p.id = 'oe-ana-pop';
   p.innerHTML = `<div class="it g ${S.hids.size === A.length ? 'on' : ''}" data-k="*"><span class="ck">✓</span>Todos</div>` + Object.keys(G).sort().map(g => `<div class="it g ${G[g].every(a => S.hids.has(a.hid)) ? 'on' : ''}" data-k="g:${esc(g)}"><span class="ck">✓</span>${esc(g)}</div>` + G[g].map(a => `<div class="it ${S.hids.has(a.hid) ? 'on' : ''}" data-k="${a.hid}" data-g="${esc(g)}" style="padding-left:22px"><span class="ck">✓</span>${esc(a.n)}</div>`).join('')).join('');
   document.body.appendChild(p); const r = btn.getBoundingClientRect(); p.style.left = Math.max(8, Math.min(r.left, innerWidth - 310)) + 'px'; p.style.top = (r.bottom + 6) + 'px';
@@ -27851,7 +27853,7 @@ window.oeAnaRun_ = function () {
   oeRender_();
 };
 function oeAnaCalc_(S) {
-  const A = oeAlojs_().filter(a => S.hids.has(a.hid)), d0 = ocupTarDate_(S.desde), d1 = ocupTarDate_(S.hasta), N = Math.round((d1 - d0) / 86400000) + 1;
+  const A = oeAlojsV_().filter(a => S.hids.has(a.hid)), d0 = ocupTarDate_(S.desde), d1 = ocupTarDate_(S.hasta), N = Math.round((d1 - d0) / 86400000) + 1;
   if (!(N >= 7)) throw new Error('el periodo debe tener al menos 7 días'); if (N > 400) throw new Error('el periodo es demasiado largo (máximo 400 días)');
   const dias = Array.from({ length: N }, (_, i) => new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i)), dow = dias.map(d => d.getDay()), fds = dow.map(w => w === 5 || w === 6);
   const idx = new Map(A.map((a, i) => [a.hid, i])), occ = A.map(() => new Uint8Array(N)), ing = A.map(() => 0), nres = A.map(() => 0), nts = A.map(() => 0), lead = A.map(() => []), canal = A.map(() => ({}));
