@@ -27043,6 +27043,11 @@ function ocupEvtOn_() { try { return localStorage.getItem('ocup-evt') !== '0'; }
 function ocupEvtCss_() {
   if (document.getElementById('ocup-evt-css')) return; const st = document.createElement('style'); st.id = 'ocup-evt-css';
   st.textContent = `.ocup-head-cell.has-evt{cursor:pointer}
+/* v2761: botones de la barra del Calendario — apagado = blanco con borde; panel abierto = índigo sólido. Se cargan desde el inicio (antes solo al abrir el panel). */
+.oe-btn{background:#fff!important;color:#0f172a!important;border:1px solid #cbd5e1!important;margin-right:8px;box-shadow:none!important}
+.oe-btn:hover{background:#f8fafc!important}
+.oe-btn.on{background:#4338ca!important;border-color:#4338ca!important;color:#fff!important}
+#ocup-evt-btn,#ocup-evt-btn.on{background:#fff!important;color:#0f172a!important;border:1px solid #cbd5e1!important}
 /* v2753: viernes, sábado y domingo con fondo gris claro en toda la columna */
 .ocup-head-cell.is-fds:not(.is-today){background:#eef1f5}
 .ocup-day-cell.is-fds{background:#eef1f5}
@@ -27542,8 +27547,7 @@ function oeCss_() {
 #oe-pan .oe-f span{flex:1;font-size:12px;color:#64748b}
 #oe-pan .oe-pri{height:36px;padding:0 16px;border:0;border-radius:10px;background:#4338ca;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
 #oe-pan .oe-pri:disabled{background:#cbd5e1;cursor:default}
-.oe-btn{background:#fff!important;color:#0f172a!important;border:1px solid #e2e8f0!important;margin-right:8px}
-.oe-btn.on{background:#eef2ff!important;border-color:#c7d2fe!important;color:#4338ca!important}`;
+`;
   document.head.appendChild(st);
 }
 function oeAlojs_() { return ocupGetAlojamientos().filter(a => a.houseId).map(a => ({ hid: a.houseId, n: String(a.corto || a.tag || a.nombre || a.houseId).toUpperCase(), g: String(a.corto || a.tag || '').toUpperCase().replace(/\d.*$/, '') || 'OTROS' })); }
