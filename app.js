@@ -70689,8 +70689,12 @@ function bwAvisoFlag_(I, simple) {
   if (simple ? !/^Reprogramada/.test(A.t) : (I.noSale && /desaloj/i.test(A.t))) return '';
   return `<div class="flag ${A.c}"><i></i>${pcEsc(A.t)}</div>`;
 }
+// v2757: el huésped hospedado se muestra con el mismo formato que «Sale» / «Entra» (nombre · medio 👥 🌙), sea cual sea el medio de reserva.
 function bwEvHtml_(I) {
-  try { const L = adEvsBuild_(I, (cls, h, tit, sub) => cls === 'c' ? `<div class="bw-ev"><b>${tit}</b>${sub ? `<small> · ${sub}</small>` : ''}</div>` : ''); return L.join(''); } catch (_) { return ''; }
+  try { const L = I.g.cur || []; if (!L.length) return '';
+    return `<div class="bw-mv"><div class="bw-b c"><b>🏠 Hospedado</b>${L.map(x => { const b = x.b || {}, n = Number(b.NumberOfGuests) || (Number(b.Adults) || 0) + (Number(b.Children) || 0);
+      return `<div class="bw-l">${pcEsc(b.GuestName || 'Sin nombre')}${b.Source ? ' · ' + pcEsc(b.Source) : ''} · hasta ${pcFmtDiaC_(x.dep)}${n ? `<span class="bw-i" title="Personas">👥 ${n}</span>` : ''}${x.noches ? `<span class="bw-i" title="Noches">🌙 ${x.noches}</span>` : ''}</div>`; }).join('')}</div></div>`;
+  } catch (_) { return ''; }
 }
 function adEv_(cls, h, tit, sub, ex) { return `<div class="ev ${cls}"><span class="h">${h}</span><div><b>${tit}</b>${sub ? `<small>${sub}</small>` : ''}${ex || ''}</div></div>`; }
 function adxCss_() { if (document.getElementById('adx-css')) return; const st = document.createElement('style'); st.id = 'adx-css';
@@ -72150,6 +72154,7 @@ html body .ad-card.bw.alert{border-color:#fca5a5 #fca5a5 #fca5a5 var(--tc)!impor
 .ad-card.bw .bw-b b{display:block;font-size:11px;font-weight:600;line-height:1.3;letter-spacing:.02em}
 .ad-card.bw .bw-b.s{background:#fef2f2;border-color:#fecaca;color:#7f1d1d}.ad-card.bw .bw-b.s b{color:#dc2626}
 .ad-card.bw .bw-b.e{background:#f0fdf4;border-color:#bbf7d0;color:#14532d}.ad-card.bw .bw-b.e b{color:#16a34a}
+.ad-card.bw .bw-b.c{background:#f8fafc;border-color:#e2e8f0;color:#334155}.ad-card.bw .bw-b.c b{color:#475569}
 .ad-card.bw .bw-l{overflow-wrap:anywhere}
 html body .ad-card.bw .bw-b .flag{margin:6px 0 0;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#dc2626!important;font-weight:700!important}html body .ad-card.bw .bw-b .flag i{background:#dc2626!important;box-shadow:none!important}
 .ad-card.bw .bw-i{display:inline-block;margin-left:8px;white-space:nowrap;font-size:12px;font-weight:600;opacity:.9}
