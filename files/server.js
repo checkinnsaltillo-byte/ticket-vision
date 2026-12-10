@@ -10528,7 +10528,10 @@ async function _aseoResumenHoy(opts) {
   booked.filter(b => b.dep === hoy).forEach(b => { const c = casa(b.hid); c.sal = b; c.estId = b.id; });
   booked.filter(b => b.arr === hoy).forEach(b => { const c = casa(b.hid); if (!c.ent) c.ent = b; });
   const turnover = hid => { let u = null; booked.forEach(b => { if (b.hid === hid && b.dep && b.dep <= hoy && (!u || b.dep > u.dep)) u = b; }); return u ? u.id : "H" + hid; };
-  casas.forEach(c => { if (!c.estId) c.estId = turnover(c.hid); });
+  // v2756: inspección de una entrada sin salida hoy → card propia «E<reserva>» si la limpieza de la última salida ya se terminó en un día anterior (igual que app.js).
+  casas.forEach(c => { if (c.estId) return; const t = turnover(c.hid); c.estId = t; if (!c.ent || hoy < "2026-12-09") return;
+    const eid = "E" + c.ent.id, E = _aseo.estados || {}, r = E[t], d = r && r.at ? new Date(r.at) : null, dMx = d && !isNaN(d) ? d.toLocaleDateString("en-CA", { timeZone: "America/Monterrey" }) : "";
+    if (E[eid] || (_aseo.asig || {})[eid] || (r && ["terminado", "inspeccionado"].includes(r.estado) && dMx && dMx < hoy)) c.estId = eid; });
   // Fecha de aseo editada en la card: fuera las movidas a otro día; dentro las movidas a hoy.
   await _aseoReprogLoad();
   const RP = _aseo.reprog || {};

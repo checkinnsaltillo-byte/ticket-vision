@@ -63107,11 +63107,16 @@ function pcMovAlojGrupos_(cols, dia) {
     bookedE.forEach(b => { if (String(b.HouseId) !== hid) return; const d = _pagosDateIso(b.DateDeparture); if (d && d <= hoyE && (!u || d > u.d)) u = { id: String(b.Id), d }; });
     return u ? u.id : 'H' + hid;
   };
+  // v2756: si la limpieza de la última salida ya se terminó en un día anterior, la inspección de la entrada es una card nueva
+  // («E<reserva que entra>»): nace Pendiente y sin personal, en vez de heredar el estado y el personal de aquella limpieza. Igual en el servidor.
+  const inspId = (hid, x) => { const t = turnoverId(hid); if (hoyE < '2026-12-09' || !x || !x.b || !x.b.Id) return t;
+    const eid = 'E' + String(x.b.Id), A = window.ASEO || {}, E = A.estados || {}, r = E[t], d = r && r.at ? new Date(r.at) : null, dMx = d && !isNaN(d) ? d.toLocaleDateString('en-CA', { timeZone: 'America/Monterrey' }) : '';
+    return E[eid] || (A.asig || {})[eid] || (r && ['terminado', 'inspeccionado'].includes(r.estado) && dMx && dMx < hoyE) ? eid : t; };
   cols[1].list.forEach(x => {
     const g = m.get(key(x));
     if (g) { g.ent.push(x); return; }
     const k = key(x), hid = String(x.b.HouseId || '');
-    if (!m.has(k)) m.set(k, { k, aloj: x.aloj, hid, sal: [], ent: [], estId: hid ? turnoverId(hid) : '', soloEnt: true });
+    if (!m.has(k)) m.set(k, { k, aloj: x.aloj, hid, sal: [], ent: [], estId: hid ? inspId(hid, x) : '', soloEnt: true });
     m.get(k).ent.push(x);
   });
   // Alojamientos SIN salida hoy cuyo estado de aseo se actualizó hoy (bot o sistema):
