@@ -17602,7 +17602,11 @@ async function _tarCasa(pid, ini, fin, H, fresco) {
   // «Editado» en Lodgify = noche con un solo precio cuando el alojamiento maneja varios tramos por duración de estancia (así quedan los precios cambiados a mano por noche).
   const tramos = dias.some(d => { const it = T.de(d); return it && it.prices.length > 1; });
   dias.forEach((d, i) => { const it = T.de(d), pr = it && it.prices[0] ? Number(it.prices[0].price_per_day) || 0 : 0; p.push(Math.round(pr)); if (it && !it.def && tramos && it.prices.length === 1) x.push(i); if (L) { const n = _tarNoche(L, d); if (n && n.a === 0 && !n.res) cc.push(i); } });
-  const val = { p, x, c: cc }; _tar.cache.set(pid, { ini, fin, ts: Date.now(), val }); return val;
+  // v2769: tarifa de limpieza (cargos fijos por estancia) e impuesto (%) de la configuración del alojamiento, para estimar el precio en Airbnb
+  const rs = (T.crudo && T.crudo.rate_settings) || {}; let fee = 0, tax = 0;
+  (rs.fees || []).forEach(f => { const pr = f.price || {}; if (pr.rate_type === "Fixed" && f.frequency === "PerStay") fee += Number(pr.amount) || 0; });
+  (rs.taxes || []).forEach(f => { const pr = f.price || {}; if (pr.rate_type === "Percentage") tax += Number(pr.percentage) || 0; });
+  const val = { p, x, c: cc, fee, tax }; _tar.cache.set(pid, { ini, fin, ts: Date.now(), val }); return val;
 }
 // Solo lectura: tarifas de los alojamientos pedidos (hids=a,b,c) entre desde y hasta (máx. 200 noches).
 app.get("/ocup/tarifas", async (req, res) => {

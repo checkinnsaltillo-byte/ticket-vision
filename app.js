@@ -27661,6 +27661,17 @@ function oeCss2_() {
 /* v2765: dos tablas en «Precios base»; primera columna fija al desplazar a los lados; renglón de la propiedad resaltado */
 #oe-pan .oe-tw2{max-height:52vh;max-width:100%}
 #oe-pan .oe-man{color:#c2410c}
+#oe-pan .oe-tb td.oe-ab{background:#fff1f2;color:#be123c;font-weight:700}
+#oe-pan .oe-tb thead th.oe-ab{background:#ffe4e6;color:#9f1239}
+#oe-pan .oe-tb td.oe-ab span{cursor:help;border-bottom:1px dotted #fda4af}
+#oe-ab-pop{position:fixed;z-index:100000;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:12px 14px;font-size:12.5px;color:#111827;max-width:380px;pointer-events:none}
+#oe-ab-pop table{border-collapse:collapse;margin-top:8px;width:100%}
+#oe-ab-pop th{font-size:10.5px;font-weight:600;color:#64748b;text-align:right;padding:3px 0 3px 14px;text-transform:uppercase;letter-spacing:.04em}
+#oe-ab-pop td{padding:4px 0 4px 14px;text-align:right;border-top:1px solid #f1f5f9;white-space:nowrap}
+#oe-ab-pop td:first-child{text-align:left;padding-left:0;color:#475569}
+#oe-ab-pop tr.t td{font-weight:700;color:#be123c;border-top:1px solid #fda4af}
+#oe-ab-pop tr.t2 td{font-weight:700;color:#111827;border-top:1px solid #cbd5e1}
+#oe-ab-pop small{display:block;margin-top:8px;color:#94a3b8;font-size:11px;line-height:1.35;white-space:normal}
 #oe-pan .oe-rin.man{color:#c2410c;font-weight:700;border-color:#fdba74;background:#fff7ed}
 #oe-pan .oe-tb td.oe-lst{white-space:normal;min-width:120px;max-width:170px;font-weight:600;line-height:1.35}
 #oe-pan .oe-sec{font-size:14px;font-weight:700;color:#111827}
@@ -27739,6 +27750,28 @@ window.oeResGuardar_ = async function (btn) {
     if (!r.ok) throw new Error(r.error || 'Error'); OE.aloj = aloj; OE.grp = grp; OE.resEd = false; OE.resTmp = null; OE.sim = oeSim_(); oeRender_(); }
   catch (e) { if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; } alert('No se pudieron guardar los precios: ' + (e.message || e)); }
 };
+// ── v2769 · Precio Airbnb (estimado para 1 noche) ──
+// Lo que Airbnb muestra como «1 noche» = precio de la noche + recargo del canal + limpieza; encima Airbnb cobra sus impuestos.
+// Limpieza e impuesto salen de la configuración de Lodgify de cada alojamiento (T.fee / T.tax); el recargo del canal no viene en la API: se usa OE_AB_REC.
+const OE_AB_REC = 16;
+function oeAbCalc_(h) {
+  const E = oeAlEf_(h), L = oeLodBase_(h), T = (OCUP_TAR.t && OCUP_TAR.t[h]) || {}, sem = E.base || (L && L.sem) || 0, fds = E.fds || (E.base && L && L.sem ? Math.max(1, E.base + ((L.fds || L.sem) - L.sem)) : (L && L.fds) || 0);
+  if (!sem) return null;
+  const lim = T.fee != null ? Number(T.fee) || 0 : 100, imp = T.tax != null ? Number(T.tax) || 0 : 16, r2 = x => Math.round(x * 100) / 100;
+  const uno = b => { if (!b) return null; const rec = r2(b * OE_AB_REC / 100), noche = r2(b + rec + lim), tx = r2(noche * imp / 100); return { b, rec, lim, noche, tx, tot: r2(noche + tx) }; };
+  return { sem: uno(sem), fds: uno(fds), imp, estLim: T.fee == null, estImp: T.tax == null };
+}
+window.oeAbPop_ = function (el, h) {
+  oeAbPopX_(); const C = oeAbCalc_(h); if (!C) return; const a = oeAlojs_().find(x => x.hid === h) || {}, m = v => '$' + Number(v).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), F = C.fds && C.fds.b !== C.sem.b ? C.fds : null;
+  const fila = (l, k, cls) => `<tr class="${cls || ''}"><td>${l}</td><td>${m(C.sem[k])}</td>${F ? `<td>${m(F[k])}</td>` : ''}</tr>`;
+  const d = document.createElement('div'); d.id = 'oe-ab-pop';
+  d.innerHTML = `<b>${esc(a.n || '')} · Precio en Airbnb por 1 noche</b><table><thead><tr><th></th><th>${F ? 'Entre semana' : 'Por noche'}</th>${F ? '<th>Fin de semana</th>' : ''}</tr></thead><tbody>
+  ${fila('Precio base de la noche', 'b')}${fila(`Recargo Airbnb +${OE_AB_REC}%`, 'rec')}${fila('Tarifa de limpieza', 'lim')}${fila('Airbnb muestra «1 noche»', 'noche', 't')}${fila(`Impuestos de Airbnb ${C.imp}%`, 'tx')}${fila('Total que paga el huésped', 'tot', 't2')}</tbody></table>
+  <small>Estimado. Recargo de ${OE_AB_REC}% según tu configuración de Lodgify para Airbnb${C.estLim || C.estImp ? '; limpieza e impuesto supuestos ($100 y 16%)' : '; limpieza e impuesto leídos de Lodgify'}. No incluye el extra por estancia de 1 noche ni promociones.</small>`;
+  document.body.appendChild(d); const r = el.getBoundingClientRect(), w = d.offsetWidth, hh = d.offsetHeight;
+  d.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px'; d.style.top = (r.bottom + hh + 10 > window.innerHeight ? Math.max(8, r.top - hh - 6) : r.bottom + 6) + 'px';
+};
+window.oeAbPopX_ = function () { const d = document.getElementById('oe-ab-pop'); if (d) d.remove(); };
 function oeResHtml_() {
   const act = OE.reglas.filter(r => r.on), A = oeAlojs_(), ed = !!OE.resEd, T = OE.resTmp || { aloj: {}, grp: {} }, M = oeTipoMap_(), F = ['base', 'fds', 'min', 'max'];
   const sets = act.map(r => new Set(oeHids_(r))), sim = id => ((OE.sim && OE.sim.porRegla[id]) || {}).h || {};
@@ -27758,16 +27791,17 @@ function oeResHtml_() {
     if (E.man[f]) return `<td><b class="oe-man" title="Precio manual de este alojamiento${E.grp[f] ? ' (su grupo tiene ' + ocupTarFmt_(E.grp[f]) + ')' : ''}">${ocupTarFmt_(E[f])}</b></td>`;
     if (E[f]) return `<td><b style="color:#111827" title="Definido arriba para su propiedad y tipo">${ocupTarFmt_(E[f])}</b></td>`;
     return `<td>${lod ? `<span style="color:#64748b" title="Precio actual en Lodgify">${ocupTarFmt_(lod)}</span>` : '<span class="no">—</span>'}</td>`; };
-  const head2 = `<tr><th>Alojamiento</th><th>Tipo</th><th>Precio base</th><th>Precio FDS</th><th>Precio mínimo</th><th>Precio máximo</th>${act.map((r, i) => `<th title="${esc(oeSum_(r))}">${i + 1}º · ${esc(r.nombre)}<small>${esc(oeAccTxt_(r.acc))}</small></th>`).join('')}<th>Estrategias activas</th></tr>`;
-  const body2 = gs.map(g => grupo(g, act.length + 7) + G[g].map(a => { let n = 0;
+  const abTd = a => { const C = oeAbCalc_(a.hid); return `<td class="oe-ab">${C ? `<span onmouseenter="oeAbPop_(this,'${a.hid}')" onmouseleave="oeAbPopX_()">${ocupTarFmt_(Math.round(C.sem.noche))}</span>` : '<span class="no">—</span>'}</td>`; };
+  const head2 = `<tr><th>Alojamiento</th><th>Tipo</th><th>Precio base</th><th>Precio FDS</th><th>Precio mínimo</th><th>Precio máximo</th><th class="oe-ab" title="Estimado de lo que Airbnb muestra por 1 noche entre semana">Precio Airbnb</th>${act.map((r, i) => `<th title="${esc(oeSum_(r))}">${i + 1}º · ${esc(r.nombre)}<small>${esc(oeAccTxt_(r.acc))}</small></th>`).join('')}<th>Estrategias activas</th></tr>`;
+  const body2 = gs.map(g => grupo(g, act.length + 8) + G[g].map(a => { let n = 0;
     const tds = act.map((r, i) => { const si = sets[i].has(a.hid); if (si) n++; const k = sim(r.id)[a.hid] || 0; return `<td class="${si ? 'si' : 'no'}">${si ? '✓' + (k ? `<small title="Noches que cambiaría hoy">${k}</small>` : '') : '·'}</td>`; }).join('');
-    return `<tr><td>${esc(a.n)}</td>${tipoTd((M[a.hid] || {}).t)}${F.map(f => celda2(a, f)).join('')}${tds}<td>${n || '—'}</td></tr>`; }).join('')).join('');
+    return `<tr><td>${esc(a.n)}</td>${tipoTd((M[a.hid] || {}).t)}${F.map(f => celda2(a, f)).join('')}${abTd(a)}${tds}<td>${n || '—'}</td></tr>`; }).join('')).join('');
   setTimeout(oeResBar_, 0);
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:4px"><h4 class="oe-sec" style="margin:0">Definir precios base</h4><div data-oe="resbar" style="display:flex;align-items:center;gap:10px;min-height:36px"></div></div>
   <p class="oe-nota" style="margin-top:4px">Un renglón por <b>propiedad y tipo de alojamiento</b>: lo que definas aquí aplica a todos los alojamientos de ese renglón. <b>Precio base</b>: el precio entre semana que usan las estrategias para calcular; vacío = el que tiene cada uno en Lodgify. <b>Precio FDS</b>: el precio base de fin de semana (noches de viernes y sábado); vacío = el de Lodgify, o el precio base más la diferencia de fin de semana de Lodgify si definiste precio base. <b>Mínimo</b> y <b>máximo</b>: ninguna estrategia puede dejar una noche fuera de esos límites. Estos datos son de las estrategias: <b>no cambian precios en Lodgify</b>.</p>
   <div class="oe-tw oe-tw2">${`<table class="oe-tb"><thead><tr><th>Alojamientos</th><th>Tipo</th><th>Precio base</th><th>Precio FDS</th><th>Precio mínimo</th><th>Precio máximo</th></tr></thead><tbody>${filas1}</tbody></table>`}</div>
   <h4 class="oe-sec" style="margin:22px 0 0">Tabla resumen</h4>
-  <p class="oe-nota" style="margin-top:4px">Cada alojamiento con los precios que le tocan y sus estrategias activas. ${ed ? 'Escribe aquí un precio para fijarlo <b>solo en ese alojamiento</b>; déjalo vacío para que use el de arriba (se muestra en gris).' : 'Con «Editar precios» también puedes fijar aquí un precio solo para un alojamiento.'} <b class="oe-man">En naranja</b> = precio manual de ese alojamiento, distinto de lo definido arriba. <b>Las estrategias no se combinan:</b> cada noche libre recibe el ajuste de <b>una sola</b> regla; si varias aplican, gana la de mayor prioridad (la columna más a la izquierda). ${act.length ? '✓ = la estrategia incluye ese alojamiento; el número azul son las noches que cambiaría hoy.' : 'No hay estrategias activas; enciende alguna en «Estrategias».'}</p>
+  <p class="oe-nota" style="margin-top:4px">Cada alojamiento con los precios que le tocan y sus estrategias activas. ${ed ? 'Escribe aquí un precio para fijarlo <b>solo en ese alojamiento</b>; déjalo vacío para que use el de arriba (se muestra en gris).' : 'Con «Editar precios» también puedes fijar aquí un precio solo para un alojamiento.'} <b class="oe-man">En naranja</b> = precio manual de ese alojamiento, distinto de lo definido arriba. <b style="color:#be123c">Precio Airbnb</b> = estimado de lo que Airbnb muestra por 1 noche entre semana; pon el cursor sobre el monto para ver el desglose. <b>Las estrategias no se combinan:</b> cada noche libre recibe el ajuste de <b>una sola</b> regla; si varias aplican, gana la de mayor prioridad (la columna más a la izquierda). ${act.length ? '✓ = la estrategia incluye ese alojamiento; el número azul son las noches que cambiaría hoy.' : 'No hay estrategias activas; enciende alguna en «Estrategias».'}</p>
   <div class="oe-tw oe-tw2"><table class="oe-tb"><thead>${head2}</thead><tbody>${body2}</tbody></table></div>`;
 }
 // ── Análisis ──
