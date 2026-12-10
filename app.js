@@ -27708,7 +27708,7 @@ function oeTipoMap_() { const R = (typeof ALOJ_STATE !== 'undefined' && ALOJ_STA
 function oeGrpKey_(h) { const M = oeTipoMap_(); if (!OE._gk || !Object.keys(OE._gk).length) { OE._gk = {}; oeAlojs_().forEach(a => { OE._gk[a.hid] = a.g + '|' + ((M[a.hid] || {}).t || ''); }); } return OE._gk[h] || ''; }
 function oeN_(v) { return Number(v) > 0 ? Math.round(Number(v)) : 0; }
 // Precios vigentes de un alojamiento: el manual si existe; si no, el de su grupo. man = qué campos son manuales.
-function oeAlEf_(h, src) { const S = src || OE, m = (S.aloj || {})[h] || {}, g = (S.grp || {})[oeGrpKey_(h)] || {}; return { base: oeN_(m.base) || oeN_(g.base), fds: oeN_(m.fds) || oeN_(g.fds), min: oeN_(m.min) || oeN_(g.min), max: oeN_(m.max) || oeN_(g.max), man: { base: oeN_(m.base) > 0, fds: oeN_(m.fds) > 0, min: oeN_(m.min) > 0, max: oeN_(m.max) > 0 }, grp: { base: oeN_(g.base), fds: oeN_(g.fds), min: oeN_(g.min), max: oeN_(g.max) } }; }
+function oeAlEf_(h, src) { const S = src || OE, m = (S.aloj || {})[h] || {}, g = (S.grp || {})[oeGrpKey_(h)] || {}; return { base: oeN_(m.base) || oeN_(g.base), fds: oeN_(m.fds) || oeN_(g.fds), min: oeN_(m.min) || oeN_(g.min), max: oeN_(m.max) || oeN_(g.max), man: { base: oeN_(m.base) > 0 && oeN_(m.base) !== oeN_(g.base), fds: oeN_(m.fds) > 0 && oeN_(m.fds) !== oeN_(g.fds), min: oeN_(m.min) > 0 && oeN_(m.min) !== oeN_(g.min), max: oeN_(m.max) > 0 && oeN_(m.max) !== oeN_(g.max) }, grp: { base: oeN_(g.base), fds: oeN_(g.fds), min: oeN_(g.min), max: oeN_(g.max) } }; }
 function oeAl_(h) { return oeAlEf_(h); }
 function oeLodBase_(h) { const T = OCUP_TAR.t && OCUP_TAR.t[h]; if (!T) return null; ocupTarBase_(h, T, 0, ''); const m = T._m || [], moda = L => { const c = new Map(); L.filter(x => x > 0).forEach(x => c.set(x, (c.get(x) || 0) + 1)); let b = 0, n = 0; c.forEach((v, p) => { if (v > n) { n = v; b = p; } }); return b; }; return { sem: moda([m[0], m[1], m[2], m[3], m[4]]), fds: moda([m[5], m[6]]) }; }
 // Precio base de una noche para las estrategias: el de Lodgify, o el definido aquí (conservando la diferencia de fin de semana de Lodgify).
@@ -27722,13 +27722,14 @@ function oeResBar_() { const b = document.querySelector('#oe-pan [data-oe="resba
 window.oeResEditar_ = function () { OE.resEd = true; OE.resTmp = { aloj: JSON.parse(JSON.stringify(OE.aloj || {})), grp: JSON.parse(JSON.stringify(OE.grp || {})) }; oeRender_(); };
 // Al escribir no se redibuja la tabla: solo la barra de botones, el color del precio manual y, si cambia un grupo, la referencia gris de sus alojamientos.
 window.oeResIn_ = function (inp) { const T = OE.resTmp; if (!T) return; const sc = inp.dataset.sc, key = inp.dataset.k, f = inp.dataset.f; (T[sc][key] = T[sc][key] || {})[f] = inp.value === '' ? '' : Number(inp.value);
-  if (sc === 'aloj') inp.classList.toggle('man', oeN_(inp.value) > 0);
+  if (sc === 'aloj') inp.classList.toggle('man', oeN_(inp.value) > 0 && oeN_(inp.value) !== oeN_(((T.grp || {})[inp.dataset.g] || {})[f]));
   else document.querySelectorAll('#oe-pan .oe-rin[data-sc="aloj"]').forEach(x => { if (x.dataset.g === key && x.dataset.f === f) x.placeholder = oeN_(inp.value) || x.dataset.ph0 || '—'; });
   oeResBar_(); };
 window.oeResSalir_ = function () { if (oeResCambios_() && !confirm('Hay cambios sin guardar. ¿Salir sin guardarlos?')) return; OE.resEd = false; OE.resTmp = null; oeRender_(); };
 window.oeResGuardar_ = async function (btn) {
   const T = OE.resTmp || { aloj: {}, grp: {} }, lim = O => { const o = {}; Object.keys(O || {}).forEach(k => { const r = { base: oeN_(O[k].base), fds: oeN_(O[k].fds), min: oeN_(O[k].min), max: oeN_(O[k].max) }; if (r.base || r.fds || r.min || r.max) o[k] = r; }); return o; };
   const aloj = lim(T.aloj), grp = lim(T.grp), S = { aloj, grp };
+  Object.keys(aloj).forEach(h => { const gv = grp[oeGrpKey_(h)] || {}, r = aloj[h]; ['base', 'fds', 'min', 'max'].forEach(f => { if (r[f] && r[f] === gv[f]) r[f] = 0; }); if (!(r.base || r.fds || r.min || r.max)) delete aloj[h]; }); // v2768: lo que coincide con el grupo deja de guardarse como manual
   for (const a of oeAlojs_()) { const r = oeAlEf_(a.hid, S);
     if (r.min && r.max && r.min > r.max) return alert(`${a.n}: el precio mínimo (${ocupTarFmt_(r.min)}) no puede ser mayor que el máximo (${ocupTarFmt_(r.max)}).`);
     if (r.base && ((r.min && r.base < r.min) || (r.max && r.base > r.max))) return alert(`${a.n}: el precio base (${ocupTarFmt_(r.base)}) debe quedar entre el mínimo y el máximo.`);
