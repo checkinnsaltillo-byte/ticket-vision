@@ -27562,6 +27562,47 @@ function oeSum_(r) {
   return `${dd} · ${oeCondTxt_(r.cond)} → ${oeAccTxt_(r.acc)} · ${r.hids === '*' || nh === tot ? 'todos los alojamientos' : nh + ' alojamiento' + (nh === 1 ? '' : 's')} · próximos ${r.horiz} días`;
 }
 // Simulación (solo lectura): qué noches libres cambiaría cada regla activa. La primera regla de la lista que aplica a una noche gana.
+// ── v2776 · Seguridad de precios ──
+// Envío único de todo guardado: agrega usuario y nombres/grupos (para validar y para la bitácora). Si el servidor detecta cambios de más de 30 %, pide confirmarlos aparte.
+async function oePost_(body, ruta) {
+  const gk = {}; oeAlojs_().forEach(a => { gk[a.hid] = { g: oeGrpKey_(a.hid), n: a.n }; });
+  const manda = async extra => { const x = await fetch(`${BACKEND}/ocup/estrategias${ruta || ''}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, body, { gk, user: (typeof currentUser !== 'undefined' && currentUser) || '' }, extra || {})) }); return x.json(); };
+  let r = await manda();
+  if (!r.ok && Array.isArray(r.grandes) && r.grandes.length) {
+    const L = r.grandes.slice(0, 15).map(g => `• ${g.n}: ${g.f} ${ocupTarFmt_(g.antes)} → ${ocupTarFmt_(g.ahora)} (${g.ahora > g.antes ? '+' : '−'}${Math.round(Math.abs(g.ahora - g.antes) / g.antes * 100)} %)`).join('\n');
+    if (!confirm(`⚠️ CAMBIOS DE MÁS DE 30 %\n\n${L}${r.grandes.length > 15 ? `\n… y ${r.grandes.length - 15} más` : ''}\n\nRevisa que no sea un error de captura.\n¿Confirmas estos precios?`)) throw new Error('Cancelado: no se guardó nada.');
+    r = await manda({ confirmaGrandes: true });
+  }
+  if (!r.ok) throw new Error(r.error || 'Error');
+  OE.his = null; return r;
+}
+// Un alojamiento solo entra a las estrategias si tiene precio mínimo y máximo definidos.
+function oeLimOk_(h) { const L = oeAl_(h); return L.min > 0 && L.max > 0; }
+function oeSinLim_(r) { const M = oeTipoMap_(); return oeHids_(r).filter(h => !(M[h] || {}).off && !oeLimOk_(h)); }
+function oeSoloLect_() { return OE.puede === false ? '<p class="oe-nota" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;border-radius:10px;padding:9px 11px">🔒 <b>Solo lectura.</b> Únicamente el personal de Administración puede cambiar precios y estrategias.</p>' : ''; }
+// Precios nuevos (sin valor anterior) que se alejan más de 30 % del promedio de su tipo de alojamiento.
+function oeResRaros_(S) {
+  const M = oeTipoMap_(), A = oeAlojsV_(), out = [], F = { base: 'precio base', fds: 'precio de fin de semana', min: 'precio mínimo', max: 'precio máximo' };
+  Object.keys(F).forEach(f => { const T = {}; A.forEach(a => { const t = (M[a.hid] || {}).t || '', v = oeAlEf_(a.hid)[f]; if (v > 0) (T[t] = T[t] || []).push(v); });
+    A.forEach(a => { const t = (M[a.hid] || {}).t || '', v0 = oeAlEf_(a.hid)[f], v1 = oeAlEf_(a.hid, S)[f], L = T[t] || []; if (v0 > 0 || !(v1 > 0) || L.length < 3) return; const p = L.reduce((x, y) => x + y, 0) / L.length;
+      if (Math.abs(v1 - p) / p > 0.3) out.push(`• ${a.n}: ${F[f]} ${ocupTarFmt_(v1)} (los de tipo «${t || 'sin tipo'}» promedian ${ocupTarFmt_(Math.round(p))})`); }); });
+  return out;
+}
+// Pestaña Historial: quién cambió qué y cuándo, con opción de restaurar lo anterior.
+function oeHisHtml_() {
+  if (!OE.his) { if (!OE._hisC) { OE._hisC = true; fetch(`${BACKEND}/ocup/estrategias/historial`).then(r => r.json()).then(r => { OE.his = r.ok ? (r.hist || []) : []; OE._hisE = r.ok ? '' : (r.error || 'Error'); }).catch(e => { OE.his = []; OE._hisE = e.message || String(e); }).finally(() => { OE._hisC = false; if (OE.tab === 'his') oeRender_(); }); } return '<p class="oe-nota">Cargando historial…</p>'; }
+  if (OE._hisE) return `<p class="oe-nota">No se pudo leer el historial: ${esc(OE._hisE)}</p>`;
+  const f = i => { const d = new Date(i); return isNaN(d) ? '' : d.toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  return `${oeSoloLect_()}<p class="oe-nota">Cada cambio de precios base, límites o reglas queda registrado aquí. «Restaurar» deja todo como estaba <b>antes</b> de ese cambio.</p>` +
+    (OE.his.length ? OE.his.map(x => `<div style="padding:11px 0;border-bottom:1px solid #eef0f4"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:13px;color:#0f172a">${esc(f(x.at))}</b><span style="font-size:12px;color:#64748b">· ${esc(x.by || 'sin usuario')}</span><span style="flex:1"></span>${OE.puede === false ? '' : `<button type="button" class="oe-lk" onclick="oeHisRest_('${esc(x.id)}', this)">↩ Restaurar lo anterior</button>`}</div><ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#334155;line-height:1.5">${x.cambios.map(c => `<li>${esc(c)}</li>`).join('')}${x.mas ? `<li>… y ${x.mas} cambios más</li>` : ''}</ul></div>`).join('') : '<p class="oe-nota">Todavía no hay cambios registrados.</p>');
+}
+window.oeHisRest_ = async function (id, btn) {
+  const x = (OE.his || []).find(h => h.id === id); if (!x) return;
+  if (!confirm(`¿Restaurar los precios y reglas como estaban ANTES de este cambio?\n\nSe desharán este cambio y todos los posteriores. La restauración también queda en el historial.`)) return;
+  if (btn) { btn.disabled = true; btn.textContent = 'Restaurando…'; }
+  try { const r = await oePost_({ id }, '/restaurar'); OE.reglas = Array.isArray(r.reglas) ? r.reglas : []; OE.aloj = r.aloj || {}; OE.grp = r.grp || {}; OE.guard = new Map(OE.reglas.map(q => [q.id, JSON.stringify(q)])); OE.ana = null; oeRender_(); }
+  catch (e) { if (btn) { btn.disabled = false; btn.textContent = '↩ Restaurar lo anterior'; } alert('No se pudo restaurar: ' + (e.message || e)); }
+};
 function oeSim_() {
   const out = { porRegla: {}, total: 0 }; if (!OCUP_TAR.t) return out;
   const dT = ocupTarDate_(OCUP_TAR.desde), isoK = k => ocupTarIso_(new Date(dT.getFullYear(), dT.getMonth(), dT.getDate() + k));
@@ -27577,7 +27618,7 @@ function oeSim_() {
   OE.reglas.forEach(r => {
     const R = out.porRegla[r.id] = { n: 0, ya: 0, lista: [], h: {} }; if (!r.on) return;
     const hs = oeHids_(r).filter(h => OCUP_TAR.t[h]), c = r.cond || {}, vac = {}, memoS = {}, memoO = {};
-    hs.forEach(h => { const T = OCUP_TAR.t[h], N = Math.min(Number(r.horiz) || 0, T.p.length);
+    hs.forEach(h => { if (!oeLimOk_(h)) return; const T = OCUP_TAR.t[h], N = Math.min(Number(r.horiz) || 0, T.p.length); // v2776: sin mínimo y máximo no entra
       for (let k = 0; k < N; k++) { const iso = isoK(k), key = h + '|' + iso; if (!T.p[k] || usada.has(key) || !libre(h, iso)) continue;
         const dow = (dT.getDay() + k) % 7; if (!r.dias.includes(dow)) continue;
         let ok = true;
@@ -27604,7 +27645,7 @@ function oeSim_() {
   });
   return out;
 }
-function oeBadge_(r) { const S = (OE.sim && OE.sim.porRegla[r.id]) || { n: 0, ya: 0 }; return !r.on ? '<span class="oe-n z">Apagada</span>' : !OCUP_TAR.t ? '<span class="oe-n z">Cargando tarifas…</span>' : `<span class="oe-n ${S.n ? '' : 'z'}" title="${S.ya ? S.ya + ' noche(s) ya tienen ese precio' : ''}">${S.n} noche${S.n === 1 ? '' : 's'}</span>`; }
+function oeBadge_(r) { const S = (OE.sim && OE.sim.porRegla[r.id]) || { n: 0, ya: 0 }; const sl = r.on ? oeSinLim_(r).length : 0, av = sl ? `<span class="oe-n" style="background:#fef3c7;color:#92400e" title="Estos alojamientos no tienen precio mínimo y máximo: la regla no se les aplica. Defínelos en Precios base.">⚠ ${sl} sin límites</span> ` : ''; return !r.on ? '<span class="oe-n z">Apagada</span>' : !OCUP_TAR.t ? av + '<span class="oe-n z">Cargando tarifas…</span>' : `${av}<span class="oe-n ${S.n ? '' : 'z'}" title="${S.ya ? S.ya + ' noche(s) ya tienen ese precio' : ''}">${S.n} noche${S.n === 1 ? '' : 's'}</span>`; }
 function oePrev_(r) {
   const S = (OE.sim && OE.sim.porRegla[r.id]) || { n: 0, ya: 0, lista: [] }, nom = Object.fromEntries(oeAlojs_().map(a => [a.hid, a.n]));
   if (!r.on) return 'La regla está apagada: no cambiaría ninguna noche.';
@@ -27639,7 +27680,7 @@ function oeEditor_(r) {
   <div class="oe-ft"><button type="button" class="oe-pri" data-oe="gr" onclick="oeGuardarRegla_('${id}')" ${oeSucia_(r) ? '' : 'disabled'}>Guardar regla</button><button type="button" class="oe-del" style="margin-left:auto" onclick="oeBorrar_('${id}')">Eliminar regla</button></div>`;
 }
 // ─── v2760 · Estrategias de precio: pestañas Estrategias / Resumen / Análisis ───
-function oeTabs_() { const t = OE.tab || 'est'; return `<div class="oe-tabs" role="tablist">${[['est', 'Estrategias'], ['res', 'Precios base'], ['ana', 'Análisis']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${t === k}" class="${t === k ? 'on' : ''}" onclick="oeTab_('${k}')">${l}</button>`).join('')}</div>`; }
+function oeTabs_() { const t = OE.tab || 'est'; return `<div class="oe-tabs" role="tablist">${[['est', 'Estrategias'], ['res', 'Precios base'], ['ana', 'Análisis'], ['his', 'Historial']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${t === k}" class="${t === k ? 'on' : ''}" onclick="oeTab_('${k}')">${l}</button>`).join('')}</div>`; }
 window.oeTab_ = function (k) { if (OE.resEd && k !== 'res') { if (oeResCambios_() && !confirm('Hay cambios sin guardar en Precios base. ¿Salir sin guardarlos?')) return; OE.resEd = false; OE.resTmp = null; } OE.tab = k; oeAnaPopCerrar_(); oeRender_(); const b = document.querySelector('#oe-pan .oe-b'); if (b) b.scrollTop = 0; };
 function oeCss2_() {
   if (document.getElementById('oe-css2')) return; const st = document.createElement('style'); st.id = 'oe-css2';
@@ -27741,7 +27782,7 @@ function oeResCanon_(O) { return JSON.stringify(Object.keys(O || {}).sort().map(
 function oeResCambios_() { const T = OE.resTmp; return !!T && (oeResCanon_(T.aloj) !== oeResCanon_(OE.aloj) || oeResCanon_(T.grp) !== oeResCanon_(OE.grp)); }
 function oeResBar_() { const b = document.querySelector('#oe-pan [data-oe="resbar"]'); if (!b) return; const ed = !!OE.resEd, cam = ed && oeResCambios_();
   b.innerHTML = !ed ? '<button type="button" class="oe-lk" onclick="oeResEditar_()">✏️ Editar precios</button>' : `${cam ? '<span style="font-size:12px;color:#b45309;font-weight:600">Hay cambios sin guardar</span><button type="button" class="oe-pri" onclick="oeResGuardar_(this)">Guardar cambios</button>' : '<span style="font-size:12px;color:#64748b">Sin cambios</span>'}<button type="button" class="oe-c" onclick="oeResSalir_()">Salir</button>`; }
-window.oeResEditar_ = function () { OE.resEd = true; OE.resTmp = { aloj: JSON.parse(JSON.stringify(OE.aloj || {})), grp: JSON.parse(JSON.stringify(OE.grp || {})) }; oeRender_(); };
+window.oeResEditar_ = function () { if (OE.puede === false) return alert('Solo el personal de Administración puede cambiar precios.'); OE.resEd = true; OE.resTmp = { aloj: JSON.parse(JSON.stringify(OE.aloj || {})), grp: JSON.parse(JSON.stringify(OE.grp || {})) }; oeRender_(); };
 // Al escribir no se redibuja la tabla: solo la barra de botones, el color del precio manual y, si cambia un grupo, la referencia gris de sus alojamientos.
 window.oeResIn_ = function (inp) { const T = OE.resTmp; if (!T) return; const sc = inp.dataset.sc, key = inp.dataset.k, f = inp.dataset.f; (T[sc][key] = T[sc][key] || {})[f] = inp.value === '' ? '' : Number(inp.value);
   if (sc === 'aloj') inp.classList.toggle('man', oeN_(inp.value) > 0 && oeN_(inp.value) !== oeN_(((T.grp || {})[inp.dataset.g] || {})[f]));
@@ -27756,9 +27797,9 @@ window.oeResGuardar_ = async function (btn) {
     if (r.min && r.max && r.min > r.max) return alert(`${a.n}: el precio mínimo (${ocupTarFmt_(r.min)}) no puede ser mayor que el máximo (${ocupTarFmt_(r.max)}).`);
     if (r.base && ((r.min && r.base < r.min) || (r.max && r.base > r.max))) return alert(`${a.n}: el precio base (${ocupTarFmt_(r.base)}) debe quedar entre el mínimo y el máximo.`);
     if (r.fds && ((r.min && r.fds < r.min) || (r.max && r.fds > r.max))) return alert(`${a.n}: el precio de fin de semana (${ocupTarFmt_(r.fds)}) debe quedar entre el mínimo y el máximo.`); }
+  { const raros = oeResRaros_(S); if (raros.length && !confirm(`⚠️ PRECIOS FUERA DE LO HABITUAL\n\n${raros.slice(0, 15).join('\n')}${raros.length > 15 ? `\n… y ${raros.length - 15} más` : ''}\n\nDifieren más de 30 % del promedio de su tipo. Revisa que no sea un error de captura.\n¿Confirmas estos precios?`)) return; }
   if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
-  try { const r = await fetch(`${BACKEND}/ocup/estrategias`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aloj, grp, user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
-    if (!r.ok) throw new Error(r.error || 'Error'); OE.aloj = aloj; OE.grp = grp; OE.resEd = false; OE.resTmp = null; OE.sim = oeSim_(); oeRender_(); }
+  try { await oePost_({ aloj, grp }); OE.aloj = aloj; OE.grp = grp; OE.resEd = false; OE.resTmp = null; OE.sim = oeSim_(); oeRender_(); }
   catch (e) { if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; } alert('No se pudieron guardar los precios: ' + (e.message || e)); }
 };
 // ── v2769 · Precio Airbnb (estimado para 1 noche) ──
@@ -27953,7 +27994,7 @@ function oeAnaHtml_() {
 function oeRender_() {
   const p = document.getElementById('oe-pan'); if (!p) return; oeCss2_();
   OE.sim = oeSim_();
-  if (OE.tab === 'res' || OE.tab === 'ana') { p.querySelector('.oe-b').innerHTML = oeTabs_() + (OE.tab === 'res' ? oeResHtml_() : oeAnaHtml_()); oeFoot_(); return; }
+  if (OE.tab === 'res' || OE.tab === 'ana' || OE.tab === 'his') { p.querySelector('.oe-b').innerHTML = oeTabs_() + (OE.tab === 'res' ? oeSoloLect_() + oeResHtml_() : OE.tab === 'his' ? oeHisHtml_() : oeSoloLect_() + oeAnaHtml_()); oeFoot_(); return; }
   // v2752: las reglas de fechas se separan — las que caen de hoy a 30 días van arriba como sugeridas (con aviso); las más lejanas o ya pasadas, en «Otras estrategias del año».
   const hoyI = ocupTarIso_(new Date()), en30 = (() => { const d = new Date(); d.setDate(d.getDate() + 30); return ocupTarIso_(d); })();
   const cls = r => { const c = r.cond || {}; if (c.t !== 'fechas' || !c.desde || !c.hasta) return 'n'; return c.hasta >= hoyI && c.desde <= en30 ? 'p' : 'o'; };
@@ -27968,7 +28009,8 @@ function oeRender_() {
   const apag = prox.filter(r => !r.on), otrasAb = OE._otras || otras.some(r => r.id === OE.abierta);
   const avisoP = prox.length ? `<div class="oe-sec"><span>⭐ Sugeridas para estas fechas · ${prox.length}</span></div><p class="oe-nota" style="margin-top:0;background:#fef3c7;border:1px solid #fcd34d;color:#78350f;border-radius:10px;padding:9px 11px"><b>⚠️ Importante:</b> ${prox.map(r => `<b>${esc(r.nombre)}</b> (${fF(r.cond.desde)} – ${fF(r.cond.hasta)})`).join(', ')} ${prox.length === 1 ? 'cae' : 'caen'} dentro de los próximos 30 días. ${apag.length ? `${apag.length === 1 ? 'Está apagada' : apag.length === prox.length ? 'Están apagadas' : apag.length + ' están apagadas'}: revísala${apag.length === 1 ? '' : 's'} y enciéndela${apag.length === 1 ? '' : 's'} para que se considere${apag.length === 1 ? '' : 'n'}.` : 'Ya están encendidas.'}</p>${prox.map(fila).join('')}` : '';
   const otrasH = otras.length ? `<details class="oe-otras" ${otrasAb ? 'open' : ''} ontoggle="OE._otras=this.open"><summary class="oe-sec" style="cursor:pointer;list-style:none"><span>▸ Otras estrategias del año · ${otras.length}</span><small style="font-weight:500;color:#64748b">fechas a más de 30 días o ya pasadas</small></summary>${otras.map(fila).join('')}</details>` : '';
-  p.querySelector('.oe-b').innerHTML = `${oeTabs_()}<p class="oe-nota">Cada regla revisa las noches libres y propone un precio. Las reglas <b>no se combinan</b>: si dos aplican a la misma noche, solo se usa la que está más arriba en la lista (el número es su prioridad; cámbiala con ▲▼). Por ahora las reglas se guardan y se simulan con el calendario actual: <b>todavía no cambian precios en Lodgify</b>.</p>
+  const nSL = new Set(OE.reglas.filter(r => r.on).flatMap(r => oeSinLim_(r))).size, avSL = nSL ? `<p class="oe-nota" style="background:#fef3c7;border:1px solid #fcd34d;color:#78350f;border-radius:10px;padding:9px 11px">⚠️ <b>${nSL} alojamiento${nSL === 1 ? '' : 's'}</b> de tus reglas activas no ${nSL === 1 ? 'tiene' : 'tienen'} precio mínimo y máximo: las estrategias <b>no se ${nSL === 1 ? 'le' : 'les'} aplican</b> hasta definirlos en «Precios base».</p>` : '';
+  p.querySelector('.oe-b').innerHTML = `${oeTabs_()}${oeSoloLect_()}${avSL}<p class="oe-nota">Cada regla revisa las noches libres y propone un precio. Las reglas <b>no se combinan</b>: si dos aplican a la misma noche, solo se usa la que está más arriba en la lista (el número es su prioridad; cámbiala con ▲▼). Por ahora las reglas se guardan y se simulan con el calendario actual: <b>todavía no cambian precios en Lodgify</b>.</p>
     ${avisoP}<div class="oe-sec"><span>Mis reglas · ${norm.length}</span><button type="button" class="oe-lk" onclick="oeNueva_()">＋ Regla en blanco</button></div>
     ${reglas || (OE.reglas.length ? '' : '<p class="oe-nota" style="margin-top:0">Aún no tienes reglas. Empieza con una de las estrategias sugeridas de abajo.</p>')}${otrasH}
     <div class="oe-sec"><span>Estrategias sugeridas</span></div>
@@ -27991,8 +28033,7 @@ function oeR_(id) { return OE.reglas.find(r => r.id === id); }
 function oeSucia_(r) { return !OE.guard || OE.guard.get(r.id) !== JSON.stringify(r); }
 async function oeEnviar_() { // envía la lista tal como quedó guardada (las reglas con cambios sin guardar van en su última versión guardada)
   const lista = OE.reglas.map(x => OE.guard.has(x.id) ? JSON.parse(OE.guard.get(x.id)) : null).filter(Boolean);
-  const r = await fetch(`${BACKEND}/ocup/estrategias`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reglas: lista, user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
-  if (!r.ok) throw new Error(r.error || 'Error');
+  await oePost_({ reglas: lista });
 }
 window.oeGuardarRegla_ = async function (id) {
   const r = oeR_(id); if (!r) return; const antes = OE.guard.get(id), b = document.querySelector(`#oe-pan [data-oe-r="${id}"] [data-oe="gr"]`);
@@ -28037,8 +28078,7 @@ window.oeBorrar_ = async function (id) { const r = oeR_(id); if (!r || !confirm(
   if (estaba === undefined) return; try { await oeEnviar_(); } catch (e) { OE.reglas.splice(i, 0, r); OE.guard.set(id, estaba); oeRender_(); alert('No se pudo eliminar la regla: ' + (e.message || e)); } };
 window.oeGuardar_ = async function () {
   const b = document.querySelector('#oe-pan .oe-f button'); b.disabled = true; b.textContent = 'Guardando…';
-  try { const r = await fetch(`${BACKEND}/ocup/estrategias`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reglas: OE.reglas, user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
-    if (!r.ok) throw new Error(r.error || 'Error'); OE.dirty = false; }
+  try { await oePost_({ reglas: OE.reglas }); OE.dirty = false; }
   catch (e) { alert('No se pudieron guardar las reglas: ' + (e.message || e)); }
   b.textContent = 'Guardar reglas'; oeFoot_();
 };
@@ -28050,7 +28090,8 @@ window.oeToggle_ = async function () {
   p.innerHTML = `<div class="oe-h"><h3>Estrategias de precio</h3><button type="button" class="oe-x" title="Cerrar" onclick="oeCerrar_()">✕</button></div><div class="oe-b"><p class="oe-nota">Cargando reglas…</p></div><div class="oe-f"><span></span></div>`;
   { const g = document.getElementById('user-greeting'), y = g ? Math.max(0, Math.round(g.getBoundingClientRect().bottom)) : 0; p.style.top = y + 'px'; } // v2682: debajo del encabezado fijo del sitio
   document.body.appendChild(p); document.getElementById('module-ocupacion').classList.add('oe-on'); document.querySelectorAll('.oe-btn').forEach(b => b.classList.add('on'));
-  if (!OE.loaded) { try { const r = await fetch(`${BACKEND}/ocup/estrategias`).then(r => r.json()); if (!r.ok) throw new Error(r.error || 'Error'); OE.reglas = Array.isArray(r.reglas) ? r.reglas : []; OE.aloj = r.aloj && typeof r.aloj === 'object' ? r.aloj : {}; OE.grp = r.grp && typeof r.grp === 'object' ? r.grp : {}; OE.guard = new Map(OE.reglas.map(x => [x.id, JSON.stringify(x)])); OE.loaded = true; }
+  if (!OE.loaded) { try { const r = await fetch(`${BACKEND}/ocup/estrategias`).then(r => r.json()); if (!r.ok) throw new Error(r.error || 'Error'); OE.reglas = Array.isArray(r.reglas) ? r.reglas : []; OE.aloj = r.aloj && typeof r.aloj === 'object' ? r.aloj : {}; OE.grp = r.grp && typeof r.grp === 'object' ? r.grp : {}; OE.guard = new Map(OE.reglas.map(x => [x.id, JSON.stringify(x)])); OE.loaded = true;
+      try { const q = await fetch(`${BACKEND}/ocup/estrategias/permiso`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(x => x.json()); if (q.ok) OE.puede = !!q.puede; } catch (_) {} }
     catch (e) { p.querySelector('.oe-b').innerHTML = `<p class="oe-nota">No se pudieron leer las reglas: ${esc(e.message || String(e))}</p>`; return; } }
   oeRender_();
 };

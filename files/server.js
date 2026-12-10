@@ -17737,9 +17737,101 @@ app.get("/ocup/estrategias", async (req, res) => {
   try { const d = await _rhdGetJson(_EST_OBJ); res.json({ ok: true, reglas: Array.isArray(d.reglas) ? d.reglas : [], aloj: d.aloj && typeof d.aloj === "object" ? d.aloj : {}, grp: d.grp && typeof d.grp === "object" ? d.grp : {}, by: d.by || "", at: d.at || "" }); }
   catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
-app.post("/ocup/estrategias", async (req, res) => {
+// ─── v2776 · Seguridad de precios: solo Administración guarda, validación en servidor, aviso de cambios > 30 % y bitácora con restaurar ───
+const _EST_HIST = "ocup/estrategias-hist.json", _EST_PCT_AVISO = 30, _EST_PCT_REGLA = 25;
+const _estNorm = x => String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+// ¿El usuario tiene Puesto «Administración» y está activo? (Personal o la lista anterior de usuarios). Si no se pueden leer las listas, nadie guarda.
+async function _estPuede(user) {
+  const n = _estNorm(user); if (!n) return false;
+  const adm = r => /^administraci[oó]n$/i.test(String(r.Puesto || "").trim());
+  const act = r => { const k = Object.keys(r).find(k => ["status", "estado", "estatus"].includes(k.trim().toLowerCase())), e = k ? String(r[k] || "").trim().toLowerCase() : ""; return !e || e === "activo"; };
+  const [per, su] = await Promise.all([_sisLeer("per").catch(() => ({ rows: [] })), _sisLeer("su").catch(() => ({ rows: [] }))]);
+  return [...per.rows, ...su.rows].some(r => _estNorm(r.Nombre) === n && adm(r) && act(r));
+}
+let _estCola = Promise.resolve(); // las escrituras van en serie
+const _estSerie = fn => { const p = _estCola.then(fn, fn); _estCola = p.catch(() => {}); return p; };
+const _estF = { base: "precio base", fds: "precio de fin de semana", min: "precio mínimo", max: "precio máximo" };
+const _estGk = b => { const o = {}; if (b && typeof b === "object" && !Array.isArray(b)) Object.keys(b).slice(0, 600).forEach(h => { const k = String(h).replace(/\D/g, ""), x = b[h] || {}; if (k) o[k] = { g: String(x.g || "").slice(0, 80), n: String(x.n || "").slice(0, 40) }; }); return o; };
+const _estEf = (aloj, grp, gk, h) => { const m = aloj[h] || {}, g = grp[(gk[h] || {}).g] || {}, o = {}; Object.keys(_estF).forEach(f => { o[f] = m[f] || g[f] || 0; }); return o; };
+function _estValidaPrecios(aloj, grp, gk) {
+  const chk = (lbl, r) => { if (r.min && r.max && r.min > r.max) return `${lbl}: el precio mínimo ($${r.min}) no puede ser mayor que el máximo ($${r.max}).`;
+    for (const f of ["base", "fds"]) if (r[f] && ((r.min && r[f] < r.min) || (r.max && r[f] > r.max))) return `${lbl}: el ${_estF[f]} ($${r[f]}) debe quedar entre el mínimo y el máximo.`; return ""; };
+  for (const k of Object.keys(grp)) { const e = chk(k.replace("|", " · "), grp[k]); if (e) return e; }
+  for (const h of new Set([...Object.keys(aloj), ...Object.keys(gk)])) { const e = chk((gk[h] || {}).n || h, _estEf(aloj, grp, gk, h)); if (e) return e; }
+  return "";
+}
+function _estValidaReglas(L) {
+  const M = ["menos_pct", "mas_pct", "menos_monto", "mas_monto", "fijo"], nn = v => v === "" || v === null || v === undefined || (Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 1_000_000);
+  for (const r of L) {
+    if (!r || typeof r !== "object" || Array.isArray(r) || typeof r.id !== "string" || !r.id || r.id.length > 60) return "Hay una regla con formato inválido.";
+    const nom = `Regla «${String(r.nombre || r.id).slice(0, 80)}»`, a = r.acc || {};
+    if (!M.includes(a.m) || !Number.isFinite(Number(a.v)) || Number(a.v) < 0 || Number(a.v) > 1_000_000) return `${nom}: el ajuste de precio no es válido.`;
+    if (/pct/.test(a.m) && Number(a.v) > _EST_PCT_REGLA) return `${nom}: el ajuste no puede pasar de ${_EST_PCT_REGLA} %.`;
+    if (!nn(r.piso) || !nn(r.tope)) return `${nom}: el piso o el tope no son válidos.`;
+    if (Number(r.piso) > 0 && Number(r.tope) > 0 && Number(r.piso) > Number(r.tope)) return `${nom}: el piso ($${r.piso}) no puede ser mayor que el tope ($${r.tope}).`;
+    if (!Number.isFinite(Number(r.horiz)) || Number(r.horiz) < 0 || Number(r.horiz) > 400) return `${nom}: el número de días hacia adelante no es válido.`;
+    if (!Array.isArray(r.dias) || r.dias.some(d => !(Number.isInteger(d) && d >= 0 && d <= 6))) return `${nom}: los días de la semana no son válidos.`;
+    if (r.hids !== "*" && !(Array.isArray(r.hids) && r.hids.every(h => typeof h === "string" && h.length < 20))) return `${nom}: la lista de alojamientos no es válida.`;
+  }
+  if (new Set(L.map(r => r.id)).size !== L.length) return "Hay reglas repetidas.";
+  return "";
+}
+// Cambios de precio de más de 30 % respecto al valor anterior (solo donde había un valor previo).
+function _estGrandes(A0, G0, A1, G1, gk) {
+  const out = [], pasa = (a, b) => a > 0 && b > 0 && Math.abs(b - a) / a * 100 > _EST_PCT_AVISO;
+  new Set([...Object.keys(G0), ...Object.keys(G1)]).forEach(k => Object.keys(_estF).forEach(f => { const a = (G0[k] || {})[f] || 0, b = (G1[k] || {})[f] || 0; if (pasa(a, b)) out.push({ n: k.replace("|", " · "), f: _estF[f], antes: a, ahora: b }); }));
+  new Set([...Object.keys(A0), ...Object.keys(A1)]).forEach(h => Object.keys(_estF).forEach(f => { if (((A0[h] || {})[f] || 0) === ((A1[h] || {})[f] || 0)) return; const a = _estEf(A0, G0, gk, h)[f], b = _estEf(A1, G1, gk, h)[f]; if (pasa(a, b)) out.push({ n: (gk[h] || {}).n || h, f: _estF[f], antes: a, ahora: b }); }));
+  return out.slice(0, 80);
+}
+function _estCambios(d0, d1, gk) {
+  const out = [], m = v => v ? "$" + v : "sin definir";
+  new Set([...Object.keys(d0.grp), ...Object.keys(d1.grp)]).forEach(k => Object.keys(_estF).forEach(f => { const a = (d0.grp[k] || {})[f] || 0, b = (d1.grp[k] || {})[f] || 0; if (a !== b) out.push(`${k.replace("|", " · ")}: ${_estF[f]} ${m(a)} → ${m(b)}`); }));
+  new Set([...Object.keys(d0.aloj), ...Object.keys(d1.aloj)]).forEach(h => Object.keys(_estF).forEach(f => { const a = (d0.aloj[h] || {})[f] || 0, b = (d1.aloj[h] || {})[f] || 0; if (a !== b) out.push(`${(gk[h] || {}).n || h}: ${_estF[f]} manual ${m(a)} → ${m(b)}`); }));
+  const R0 = new Map(d0.reglas.map(r => [r.id, r])), R1 = new Map(d1.reglas.map(r => [r.id, r])), nom = r => `Regla «${String(r.nombre || r.id).slice(0, 80)}»`;
+  d1.reglas.forEach(r => { const a = R0.get(r.id); if (!a) return out.push(`${nom(r)}: creada${r.on ? " y encendida" : ""}`);
+    if (!!a.on !== !!r.on) out.push(`${nom(r)}: ${r.on ? "encendida" : "apagada"}`);
+    const s = x => JSON.stringify(Object.assign({}, x, { on: 0 })); if (s(a) !== s(r)) { const d = []; if (JSON.stringify(a.acc) !== JSON.stringify(r.acc)) { const t = c => { const x = c || {}; return x.m === 'menos_pct' ? `baja ${x.v} %` : x.m === 'mas_pct' ? `sube ${x.v} %` : x.m === 'menos_monto' ? `baja $${x.v}` : x.m === 'mas_monto' ? `sube $${x.v}` : `precio fijo $${x.v}`; }; d.push(`ajuste ${t(a.acc)} → ${t(r.acc)}`); } if (String(a.piso) !== String(r.piso)) d.push(`piso ${m(Number(a.piso) || 0)} → ${m(Number(r.piso) || 0)}`); if (String(a.tope) !== String(r.tope)) d.push(`tope ${m(Number(a.tope) || 0)} → ${m(Number(r.tope) || 0)}`); if (JSON.stringify(a.hids) !== JSON.stringify(r.hids)) d.push("alojamientos"); out.push(`${nom(r)}: modificada${d.length ? " (" + d.join(", ") + ")" : ""}`); } });
+  d0.reglas.forEach(r => { if (!R1.has(r.id)) out.push(`${nom(r)}: eliminada`); });
+  const o0 = d0.reglas.filter(r => R1.has(r.id)).map(r => r.id).join(), o1 = d1.reglas.filter(r => R0.has(r.id)).map(r => r.id).join(); if (o0 !== o1) out.push("Cambió el orden de prioridad de las reglas");
+  return out;
+}
+const _estEstado = d => ({ reglas: Array.isArray(d.reglas) ? d.reglas : [], aloj: d.aloj && typeof d.aloj === "object" ? d.aloj : {}, grp: d.grp && typeof d.grp === "object" ? d.grp : {} });
+async function _estBitacora(by, cambios, antes) {
+  if (!cambios.length) return;
+  try { const h = await _rhdGetJson(_EST_HIST); const L = Array.isArray(h.hist) ? h.hist : [];
+    L.unshift({ id: Date.now().toString(36), at: new Date().toISOString(), by, cambios: cambios.slice(0, 60), mas: Math.max(0, cambios.length - 60), antes });
+    await _rhdPut(_EST_HIST, JSON.stringify({ hist: L.slice(0, 80) }), "application/json"); }
+  catch (e) { console.warn("[estrategias] bitácora falló:", e.message); }
+}
+app.post("/ocup/estrategias/permiso", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try { res.json({ ok: true, puede: await _estPuede((req.body || {}).user) }); } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+app.get("/ocup/estrategias/historial", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try { const h = await _rhdGetJson(_EST_HIST); res.json({ ok: true, hist: (Array.isArray(h.hist) ? h.hist : []).map(x => ({ id: x.id, at: x.at, by: x.by, cambios: x.cambios || [], mas: x.mas || 0 })) }); }
+  catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+// Restaura lo que había ANTES del cambio indicado (reglas, precios por alojamiento y por grupo).
+app.post("/ocup/estrategias/restaurar", (req, res) => _estSerie(async () => {
   if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
   try {
+    const b = req.body || {}, user = String(b.user || "").slice(0, 80);
+    if (!(await _estPuede(user))) return res.status(403).json({ ok: false, error: "Solo el personal de Administración puede cambiar precios y estrategias." });
+    const h = await _rhdGetJson(_EST_HIST), e = (Array.isArray(h.hist) ? h.hist : []).find(x => x.id === String(b.id || ""));
+    if (!e || !e.antes) return res.status(404).json({ ok: false, error: "No se encontró esa versión." });
+    const d0 = await _rhdGetJson(_EST_OBJ).catch(() => null); if (!d0) return res.status(503).json({ ok: false, error: "No se pudo leer lo guardado; no se cambió nada." });
+    const s0 = _estEstado(d0), s1 = _estEstado(e.antes), gk = _estGk(b.gk);
+    await _rhdPut(_EST_OBJ, JSON.stringify({ ...s1, by: user, at: new Date().toISOString() }), "application/json");
+    await _estBitacora(user, [`Se restauró la versión anterior al cambio del ${String(e.at).slice(0, 16).replace("T", " ")} UTC`, ..._estCambios(s0, s1, gk)], s0);
+    console.info(`[estrategias] restaurar ${e.id} por ${user}`);
+    res.json({ ok: true, ...s1 });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+}));
+app.post("/ocup/estrategias", (req, res) => _estSerie(async () => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try {
+    if (!(await _estPuede((req.body || {}).user))) return res.status(403).json({ ok: false, error: "Solo el personal de Administración puede cambiar precios y estrategias." });
     // v2762: se puede enviar la lista de reglas, los precios por alojamiento (aloj = { hid: { base, min, max } }) o ambos; lo que no se envía se conserva.
     const b = req.body || {}, hayR = Array.isArray(b.reglas), hayA = b.aloj && typeof b.aloj === "object" && !Array.isArray(b.aloj), hayG = b.grp && typeof b.grp === "object" && !Array.isArray(b.grp); // v2766: grp = precios por propiedad + tipo (clave "BC|Loft")
     if ((!hayR && !hayA && !hayG) || (hayR && b.reglas.length > 200)) return res.status(400).json({ ok: false, error: "Lista de reglas inválida" });
@@ -17747,12 +17839,18 @@ app.post("/ocup/estrategias", async (req, res) => {
     const num = x => { const n = Math.round(Number(x)); return n >= 1 && n <= 1_000_000 ? n : 0; }, aloj = {};
     if (hayA) Object.keys(b.aloj).slice(0, 400).forEach(h => { const k = String(h).replace(/\D/g, ""), x = b.aloj[h] || {}, r = { base: num(x.base), fds: num(x.fds), min: num(x.min), max: num(x.max) }; if (k && (r.base || r.fds || r.min || r.max)) aloj[k] = r; });
     const grp = {}; if (hayG) Object.keys(b.grp).slice(0, 400).forEach(h => { const k = String(h).slice(0, 80), x = b.grp[h] || {}, r = { base: num(x.base), fds: num(x.fds), min: num(x.min), max: num(x.max) }; if (k && k !== "__proto__" && (r.base || r.fds || r.min || r.max)) grp[k] = r; });
-    const txt = JSON.stringify({ reglas: hayR ? b.reglas : (Array.isArray(d0.reglas) ? d0.reglas : []), aloj: hayA ? aloj : (d0.aloj || {}), grp: hayG ? grp : (d0.grp || {}), by: String(b.user || "").slice(0, 80), at: new Date().toISOString() });
+    // v2776: validación en servidor + aviso de cambios grandes + bitácora
+    const s0 = _estEstado(d0), s1 = { reglas: hayR ? b.reglas : s0.reglas, aloj: hayA ? aloj : s0.aloj, grp: hayG ? grp : s0.grp }, gk = _estGk(b.gk), user = String(b.user || "").slice(0, 80);
+    if (hayR) { const e = _estValidaReglas(s1.reglas); if (e) return res.status(400).json({ ok: false, error: e }); }
+    if (hayA || hayG) { const e = _estValidaPrecios(s1.aloj, s1.grp, gk); if (e) return res.status(400).json({ ok: false, error: e });
+      const G = _estGrandes(s0.aloj, s0.grp, s1.aloj, s1.grp, gk); if (G.length && b.confirmaGrandes !== true) return res.status(409).json({ ok: false, grandes: G, error: "Hay cambios de más de 30 % que requieren confirmación." }); }
+    const txt = JSON.stringify({ ...s1, by: user, at: new Date().toISOString() });
     if (txt.length > 400_000) return res.status(400).json({ ok: false, error: "Demasiadas reglas" });
     await _rhdPut(_EST_OBJ, txt, "application/json");
+    await _estBitacora(user, _estCambios(s0, s1, gk), s0);
     res.json({ ok: true, n: hayR ? b.reglas.length : undefined, aloj: hayA ? Object.keys(aloj).length : undefined });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-});
+}));
 // Noches cerradas por limpieza pendiente · aseo/noches.json = { cfg:{hid:{on,by,at}}, bloq:{hid:{fecha,at,by,fin,antes,auto}}, libre:{hid:fecha} }
 const _ASEO_NOCHES_OBJ = "aseo/noches.json";
 async function _aseoNochesLoad() { if (!_aseo.noches || Date.now() - (_aseo.nochesTs || 0) > 15_000) { _aseo.noches = await _rhdGetJson(_ASEO_NOCHES_OBJ).catch(() => _aseo.noches || {}); _aseo.nochesTs = Date.now(); } return _aseo.noches || {}; }
