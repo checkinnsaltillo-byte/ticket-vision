@@ -70661,7 +70661,7 @@ function adEvsBuild_(I, adEv_, ex) { // ex(x, tipo): detalle de la reserva bajo 
     const t = (ASEO.temprana || {})[String(x.b.Id)], canc = x.cambio && x.cambio.k === 'cancelada';
     evs.push(adEv_('e', t && t.on ? aseoHoraTxt_(t.hora || '12:00') : 'Entra', `${canc ? 'Cancelada · ' : 'Entra '}${pcEsc(x.b.GuestName || 'Sin nombre')}`, [nNo(x), nHu(x), fch(x)].concat(ex ? [] : [x.b.Source, x.tier ? x.tier.label : (x.stats && x.stats.visitas <= (HU_REGLAS.primera_max_visitas ?? 1) ? '1ª visita' : ''), x.larga === 'mensual' ? 'estancia mensual' : x.larga ? 'estancia larga' : ''], [t && t.on && !ex ? `entrada temprana ${t.aceptada ? 'aceptada' : 'pendiente'}` : '']).filter(Boolean).map(pcEsc).join(' · '), ex ? ex(x, 'ent') : ''));
   });
-  (I.g.cur || []).forEach(x => evs.push(adEv_('c', '—', `Hospedado ${pcEsc(x.b.GuestName || '')}`, `hasta ${pcFmtDiaC_(x.dep)}`, ex ? ex(x, 'cur') : '')));
+  (I.g.cur || []).forEach(x => evs.push(adEv_('c', '—', `Hospedado ${pcEsc(x.b.GuestName || '')}`, ex ? [nNo(x), nHu(x), fch(x)].filter(Boolean).map(pcEsc).join(' · ') : `hasta ${pcFmtDiaC_(x.dep)}`, ex ? ex(x, 'cur') : '')));
   return evs;
 }
 // «Sale» / «Entra» como dos cuadros (rojo / verde) con los datos de la Línea del día: nombre, noches, medio de reserva y clasificación.
@@ -70671,10 +70671,10 @@ function bwMov_(I, mov) {
     const E = adEvsBuild_(I, (cls, h, tit, sub) => ({ cls, tit, sub }));
     const ix = { s: 0, e: 0 };
     E.forEach(e => { if (e.cls === 's' || e.cls === 'e') { const x = (e.cls === 's' ? I.g.sal : I.g.ent)[ix[e.cls]++]; if (x) { const b = x.b || {}, n = Number(b.NumberOfGuests) || (Number(b.Adults) || 0) + (Number(b.Children) || 0);
-      e.sub = String(e.sub || '').replace(/^\d+ noches?( · )?/, ''); e.ic = (n ? `<span class="bw-i" title="Personas">👥 ${n}</span>` : '') + (x.noches ? `<span class="bw-i" title="Noches">🌙 ${x.noches}</span>` : ''); } } });
+      e.sub = String(e.sub || '').replace(/^\d+ noches?( · )?/, ''); if (b.Source) { const P = e.sub.split(' · '), i = P.indexOf(pcEsc(b.Source)); if (i >= 0) P.splice(i, 1); e.sub = P.join(' · '); e.chip = bwSrcChip_(b.Source); } e.ic = (n ? `<span class="bw-i" title="Personas">👥 ${n}</span>` : '') + (x.noches ? `<span class="bw-i" title="Noches">🌙 ${x.noches}</span>` : ''); } } });
     const quita = t => String(t).replace(/^(Sale|Entra) /, '');
     const ex = adExtraInsumos_(I), exE = !!I.xe; let exPuesto = false;
-    const caja = (cls, rot, evs) => { const aqui = ex && ((cls === 'e') === exE); if (aqui) exPuesto = true; return `<div class="bw-b ${cls}"><b>${rot}</b>${evs.map(e => `<div class="bw-l">${quita(e.tit)}${e.sub ? ' · ' + e.sub : ''}${e.ic || ''}</div>`).join('')}${aqui ? ex : ''}</div>`; };
+    const caja = (cls, rot, evs) => { const aqui = ex && ((cls === 'e') === exE); if (aqui) exPuesto = true; return `<div class="bw-b ${cls}"><b>${rot}</b>${evs.map(e => `<div class="bw-l">${quita(e.tit)}${e.chip || ''}${e.sub ? (e.chip ? ' ' : ' · ') + e.sub : ''}${e.ic || ''}</div>`).join('')}${aqui ? ex : ''}</div>`; };
     const S = E.filter(e => e.cls === 's' || e.cls === 'a'), N = E.filter(e => e.cls === 'e');
     const rotS = I.esCopia && I.xs ? `Salida hace ${I.diasSal} día${I.diasSal === 1 ? '' : 's'}` : '↗ Sale', uTxt = ((String(mov).match(/<span class="u"[^>]*>(.*?)<\/span>/) || [])[1] || '').trim(), u = '';
     if (uTxt) S.push({ cls: 'u', tit: uTxt, sub: '' }); // «Salida hace N días» → dentro del recuadro rojo de Sale
@@ -70690,10 +70690,11 @@ function bwAvisoFlag_(I, simple) {
   return `<div class="flag ${A.c}"><i></i>${pcEsc(A.t)}</div>`;
 }
 // v2757: el huésped hospedado se muestra con el mismo formato que «Sale» / «Entra» (nombre · medio 👥 🌙), sea cual sea el medio de reserva.
+function bwSrcChip_(src) { try { return ` <span class="bw-src">${lgSourceChipMini(src)}</span>`; } catch (_) { return ' · ' + pcEsc(src); } }
 function bwEvHtml_(I) {
   try { const L = I.g.cur || []; if (!L.length) return '';
     return `<div class="bw-mv"><div class="bw-b c"><b>🏠 Hospedado</b>${L.map(x => { const b = x.b || {}, n = Number(b.NumberOfGuests) || (Number(b.Adults) || 0) + (Number(b.Children) || 0);
-      return `<div class="bw-l">${pcEsc(b.GuestName || 'Sin nombre')}${b.Source ? ' · ' + pcEsc(b.Source) : ''} · hasta ${pcFmtDiaC_(x.dep)}${n ? `<span class="bw-i" title="Personas">👥 ${n}</span>` : ''}${x.noches ? `<span class="bw-i" title="Noches">🌙 ${x.noches}</span>` : ''}</div>`; }).join('')}</div></div>`;
+      return `<div class="bw-l">${pcEsc(b.GuestName || 'Sin nombre')}${b.Source ? bwSrcChip_(b.Source) : ' ·'} hasta ${pcFmtDiaC_(x.dep)}${n ? `<span class="bw-i" title="Personas">👥 ${n}</span>` : ''}${x.noches ? `<span class="bw-i" title="Noches">🌙 ${x.noches}</span>` : ''}</div>`; }).join('')}</div></div>`;
   } catch (_) { return ''; }
 }
 function adEv_(cls, h, tit, sub, ex) { return `<div class="ev ${cls}"><span class="h">${h}</span><div><b>${tit}</b>${sub ? `<small>${sub}</small>` : ''}${ex || ''}</div></div>`; }
@@ -72154,6 +72155,7 @@ html body .ad-card.bw.alert{border-color:#fca5a5 #fca5a5 #fca5a5 var(--tc)!impor
 .ad-card.bw .bw-b b{display:block;font-size:11px;font-weight:600;line-height:1.3;letter-spacing:.02em}
 .ad-card.bw .bw-b.s{background:#fef2f2;border-color:#fecaca;color:#7f1d1d}.ad-card.bw .bw-b.s b{color:#dc2626}
 .ad-card.bw .bw-b.e{background:#f0fdf4;border-color:#bbf7d0;color:#14532d}.ad-card.bw .bw-b.e b{color:#16a34a}
+.ad-card.bw .bw-src{display:inline-block;vertical-align:middle;margin:0 2px;line-height:1}.ad-card.bw .bw-src>*{font-size:10.5px!important;padding:1px 7px!important;font-weight:600!important}
 .ad-card.bw .bw-b.c{background:#f8fafc;border-color:#e2e8f0;color:#334155}.ad-card.bw .bw-b.c b{color:#475569}
 .ad-card.bw .bw-l{overflow-wrap:anywhere}
 html body .ad-card.bw .bw-b .flag{margin:6px 0 0;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#dc2626!important;font-weight:700!important}html body .ad-card.bw .bw-b .flag i{background:#dc2626!important;box-shadow:none!important}
