@@ -70661,7 +70661,7 @@ function adEvsBuild_(I, adEv_, ex) { // ex(x, tipo): detalle de la reserva bajo 
     const t = (ASEO.temprana || {})[String(x.b.Id)], canc = x.cambio && x.cambio.k === 'cancelada';
     evs.push(adEv_('e', t && t.on ? aseoHoraTxt_(t.hora || '12:00') : 'Entra', `${canc ? 'Cancelada · ' : 'Entra '}${pcEsc(x.b.GuestName || 'Sin nombre')}`, [nNo(x), nHu(x), fch(x)].concat(ex ? [] : [x.b.Source, x.tier ? x.tier.label : (x.stats && x.stats.visitas <= (HU_REGLAS.primera_max_visitas ?? 1) ? '1ª visita' : ''), x.larga === 'mensual' ? 'estancia mensual' : x.larga ? 'estancia larga' : ''], [t && t.on && !ex ? `entrada temprana ${t.aceptada ? 'aceptada' : 'pendiente'}` : '']).filter(Boolean).map(pcEsc).join(' · '), ex ? ex(x, 'ent') : ''));
   });
-  (I.g.cur || []).forEach(x => evs.push(adEv_('c', '—', `Hospedado ${pcEsc(x.b.GuestName || '')}`, ex ? [nNo(x), nHu(x), fch(x)].filter(Boolean).map(pcEsc).join(' · ') : `hasta ${pcFmtDiaC_(x.dep)}`, ex ? ex(x, 'cur') : '')));
+  (I.g.cur || []).forEach(x => evs.push(adEv_('c', '—', `En curso · ${pcEsc(x.b.GuestName || '')}`, ex ? [nNo(x), nHu(x), fch(x)].filter(Boolean).map(pcEsc).join(' · ') : `hasta ${pcFmtDiaC_(x.dep)}`, ex ? ex(x, 'cur') : '')));
   return evs;
 }
 // «Sale» / «Entra» como dos cuadros (rojo / verde) con los datos de la Línea del día: nombre, noches, medio de reserva y clasificación.
@@ -70693,7 +70693,7 @@ function bwAvisoFlag_(I, simple) {
 function bwSrcChip_(src) { try { return ` <span class="bw-src">${lgSourceChipMini(src)}</span>`; } catch (_) { return ' · ' + pcEsc(src); } }
 function bwEvHtml_(I) {
   try { const L = I.g.cur || []; if (!L.length) return '';
-    return `<div class="bw-mv"><div class="bw-b c"><b>🏠 Hospedado</b>${L.map(x => { const b = x.b || {}, n = Number(b.NumberOfGuests) || (Number(b.Adults) || 0) + (Number(b.Children) || 0);
+    return `<div class="bw-mv"><div class="bw-b c"><b>🏠 En curso</b>${L.map(x => { const b = x.b || {}, n = Number(b.NumberOfGuests) || (Number(b.Adults) || 0) + (Number(b.Children) || 0);
       return `<div class="bw-l">${pcEsc(b.GuestName || 'Sin nombre')}${b.Source ? bwSrcChip_(b.Source) : ' ·'} hasta ${pcFmtDiaC_(x.dep)}${n ? `<span class="bw-i" title="Personas">👥 ${n}</span>` : ''}${x.noches ? `<span class="bw-i" title="Noches">🌙 ${x.noches}</span>` : ''}</div>`; }).join('')}</div></div>`;
   } catch (_) { return ''; }
 }
