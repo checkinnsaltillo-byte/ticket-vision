@@ -27569,7 +27569,7 @@ function oeSim_() {
   const vacias = h => { let n = 0; for (let i = 1; i <= 40; i++) { if (libre(h, isoK(-i))) n++; else break; } return n; };
   const hueco = (h, k) => { let a = k, z = k; while (k - a < 30 && libre(h, isoK(a - 1))) a--; while (z - k < 30 && libre(h, isoK(z + 1))) z++; return (k - a < 30 && z - k < 30) ? z - a + 1 : 99; };
   OE.reglas.forEach(r => {
-    const R = out.porRegla[r.id] = { n: 0, ya: 0, lista: [] }; if (!r.on) return;
+    const R = out.porRegla[r.id] = { n: 0, ya: 0, lista: [], h: {} }; if (!r.on) return;
     const hs = oeHids_(r).filter(h => OCUP_TAR.t[h]), c = r.cond || {}, vac = {}, memoS = {}, memoO = {};
     hs.forEach(h => { const T = OCUP_TAR.t[h], N = Math.min(Number(r.horiz) || 0, T.p.length);
       for (let k = 0; k < N; k++) { const iso = isoK(k), key = h + '|' + iso; if (!T.p[k] || usada.has(key) || !libre(h, iso)) continue;
@@ -27592,7 +27592,7 @@ function oeSim_() {
         nuevo = Math.round(nuevo); if (!(nuevo >= 1)) continue;
         usada.add(key);
         if (nuevo === T.p[k]) { R.ya++; continue; }
-        R.n++; out.total++; if (R.lista.length < 60) R.lista.push({ h, iso, base, act: T.p[k], nuevo });
+        R.n++; out.total++; R.h[h] = (R.h[h] || 0) + 1; if (R.lista.length < 60) R.lista.push({ h, iso, base, act: T.p[k], nuevo });
       } });
   });
   return out;
@@ -27631,16 +27631,188 @@ function oeEditor_(r) {
   <label class="oe-l">Simulación con el calendario de hoy</label><div class="oe-pv" data-oe="pv">${oePrev_(r)}</div>
   <div class="oe-ft"><button type="button" class="oe-pri" data-oe="gr" onclick="oeGuardarRegla_('${id}')" ${oeSucia_(r) ? '' : 'disabled'}>Guardar regla</button><button type="button" class="oe-del" style="margin-left:auto" onclick="oeBorrar_('${id}')">Eliminar regla</button></div>`;
 }
+// ─── v2760 · Estrategias de precio: pestañas Estrategias / Resumen / Análisis ───
+function oeTabs_() { const t = OE.tab || 'est'; return `<div class="oe-tabs" role="tablist">${[['est', 'Estrategias'], ['res', 'Resumen'], ['ana', 'Análisis']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${t === k}" class="${t === k ? 'on' : ''}" onclick="oeTab_('${k}')">${l}</button>`).join('')}</div>`; }
+window.oeTab_ = function (k) { OE.tab = k; oeAnaPopCerrar_(); oeRender_(); const b = document.querySelector('#oe-pan .oe-b'); if (b) b.scrollTop = 0; };
+function oeCss2_() {
+  if (document.getElementById('oe-css2')) return; const st = document.createElement('style'); st.id = 'oe-css2';
+  st.textContent = `#oe-pan .oe-tabs{position:sticky;top:-4px;z-index:5;display:flex;gap:4px;margin:0 -20px;padding:10px 20px 0;background:#fff;border-bottom:1px solid #eef0f4}
+#oe-pan .oe-tabs button{border:0;background:none;padding:8px 14px 10px;font-size:13.5px;font-weight:600;color:#64748b;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+#oe-pan .oe-tabs button.on{color:#4338ca;border-bottom-color:#4338ca}
+#oe-pan .oe-mv{flex:none;display:flex;flex-direction:column;gap:1px}
+#oe-pan .oe-mv button{width:20px;height:15px;border:0;background:none;color:#94a3b8;font-size:9px;line-height:1;cursor:pointer;border-radius:4px;padding:0}
+#oe-pan .oe-mv button:hover{background:#eef2ff;color:#4338ca}
+#oe-pan .oe-pr{flex:none;min-width:22px;height:22px;border-radius:99px;background:#f1f5f9;color:#475569;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+#oe-pan .oe-tw{overflow:auto;margin-top:10px;border:1px solid #eef0f4;border-radius:10px;max-height:calc(100vh - 330px)}
+#oe-pan table.oe-tb{border-collapse:separate;border-spacing:0;font-size:12px;width:100%}
+#oe-pan .oe-tb th,#oe-pan .oe-tb td{padding:6px 8px;border-bottom:1px solid #f1f5f9;text-align:center;white-space:nowrap}
+#oe-pan .oe-tb thead th{position:sticky;top:0;background:#f8fafc;z-index:2;font-size:11px;font-weight:600;color:#475569;vertical-align:bottom;white-space:normal;min-width:86px;max-width:120px;line-height:1.3}
+#oe-pan .oe-tb thead th small{display:block;font-weight:500;color:#94a3b8;margin-top:2px}
+#oe-pan .oe-tb th:first-child,#oe-pan .oe-tb td:first-child{position:sticky;left:0;background:#fff;text-align:left;font-weight:600;color:#111827;z-index:1;min-width:70px}
+#oe-pan .oe-tb thead th:first-child{background:#f8fafc;z-index:3}
+#oe-pan .oe-tb tr.g td{background:#f8fafc;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#94a3b8;text-align:left}
+#oe-pan .oe-tb .si{color:#16a34a;font-weight:800}#oe-pan .oe-tb .si small{color:#4338ca;font-weight:600;margin-left:3px}#oe-pan .oe-tb .no{color:#e2e8f0}
+#oe-pan .oe-tb td.l{text-align:left;white-space:normal}
+#oe-pan .oe-af{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:14px}
+#oe-pan .oe-af label{display:block;font-size:11px;font-weight:600;color:#64748b;margin-bottom:4px}
+#oe-pan .oe-msb{height:36px;padding:0 12px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;font-size:13px;font-weight:500;color:#1f2937;cursor:pointer}
+#oe-ana-pop{position:fixed;z-index:9990;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:8px;width:300px;max-height:60vh;overflow:auto;font:500 13px Inter,system-ui,sans-serif;color:#1f2937}
+#oe-ana-pop .it{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:7px;cursor:pointer}
+#oe-ana-pop .it:hover{background:#f8fafc}
+#oe-ana-pop .it.g{font-weight:700;font-size:11.5px;color:#475569;margin-top:4px}
+#oe-ana-pop .ck{width:18px;height:18px;border:1.5px solid #94a3b8;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:transparent;flex:none}
+#oe-ana-pop .it.on .ck{background:#4338ca;border-color:#4338ca;color:#fff}
+#oe-pan .oe-kp{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:8px;font-size:12.5px;color:#475569}
+#oe-pan .oe-kp b{display:block;font-size:17px;font-weight:700;color:#111827}
+#oe-pan .oe-ar{border-top:1px solid #eef0f4;padding:11px 0;display:flex;gap:12px;align-items:flex-start}
+#oe-pan .oe-ar .t{flex:1;min-width:0;font-size:12.5px;line-height:1.5;color:#475569}
+#oe-pan .oe-ar .t>b{font-size:14px;color:#111827;font-weight:700;margin-right:6px}
+#oe-pan .oe-ar .sg{margin-top:4px;color:#111827}
+#oe-pan .oe-nv{display:inline-block;font-size:10.5px;font-weight:700;border-radius:99px;padding:2px 8px;vertical-align:middle}
+#oe-pan .oe-nv.c{background:#fee2e2;color:#b91c1c}#oe-pan .oe-nv.a{background:#ffedd5;color:#c2410c}#oe-pan .oe-nv.m{background:#fef9c3;color:#854d0e}#oe-pan .oe-nv.b{background:#dcfce7;color:#166534}#oe-pan .oe-nv.o{background:#dbeafe;color:#1e40af}
+#oe-pan .oe-ar .ac{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11px;color:#64748b}`;
+  document.head.appendChild(st);
+}
+// Clasificación de una regla para el listado: 'p' fechas próximas (hoy a 30 días), 'o' fechas lejanas o pasadas, 'n' el resto.
+function oeCls_(r) { const c = r.cond || {}; if (c.t !== 'fechas' || !c.desde || !c.hasta) return 'n'; const hoyI = ocupTarIso_(new Date()), d = new Date(); d.setDate(d.getDate() + 30); return c.hasta >= hoyI && c.desde <= ocupTarIso_(d) ? 'p' : 'o'; }
+// Prioridad: la posición en la lista. Las flechas suben o bajan la regla respecto a la vecina de su misma sección y se guarda al momento.
+window.oeMover_ = async function (id, d) {
+  const i = OE.reglas.findIndex(r => r.id === id); if (i < 0) return; const c = oeCls_(OE.reglas[i]); let j = i + d;
+  while (j >= 0 && j < OE.reglas.length && oeCls_(OE.reglas[j]) !== c) j += d;
+  if (j < 0 || j >= OE.reglas.length) return;
+  const A = OE.reglas; [A[i], A[j]] = [A[j], A[i]]; oeRender_();
+  try { await oeEnviar_(); } catch (e) { [A[i], A[j]] = [A[j], A[i]]; oeRender_(); alert('No se pudo guardar el nuevo orden: ' + (e.message || e)); }
+};
+// ── Resumen: alojamientos × estrategias activas ──
+function oeResHtml_() {
+  const act = OE.reglas.filter(r => r.on), A = oeAlojs_();
+  const nota = `<p class="oe-nota"><b>Las estrategias no se combinan:</b> cada noche libre recibe el ajuste de <b>una sola</b> regla. Si varias aplican a la misma noche, gana la de mayor prioridad (la columna más a la izquierda; en «Estrategias», la que está más arriba). El orden se cambia con las flechas ▲▼ de cada regla.</p>`;
+  if (!act.length) return nota + '<p class="oe-nota">No hay estrategias activas. Enciende alguna en la pestaña «Estrategias».</p>';
+  const sets = act.map(r => new Set(oeHids_(r))), sim = id => ((OE.sim && OE.sim.porRegla[id]) || {}).h || {};
+  const G = {}; A.forEach(a => (G[a.g] = G[a.g] || []).push(a));
+  const head = `<tr><th>Alojamiento</th>${act.map((r, i) => `<th title="${esc(oeSum_(r))}">${i + 1}º · ${esc(r.nombre)}<small>${esc(oeAccTxt_(r.acc))}</small></th>`).join('')}<th>Estrategias activas</th></tr>`;
+  const body = Object.keys(G).sort().map(g => `<tr class="g"><td colspan="${act.length + 2}">${esc(g)}</td></tr>` + G[g].map(a => { let n = 0;
+    const tds = act.map((r, i) => { const si = sets[i].has(a.hid); if (si) n++; const k = sim(r.id)[a.hid] || 0; return `<td class="${si ? 'si' : 'no'}">${si ? '✓' + (k ? `<small title="Noches que cambiaría hoy">${k}</small>` : '') : '·'}</td>`; }).join('');
+    return `<tr><td>${esc(a.n)}</td>${tds}<td>${n || '—'}</td></tr>`; }).join('')).join('');
+  return nota + `<p class="oe-nota" style="margin-top:6px">✓ = la estrategia incluye ese alojamiento. El número azul son las noches que cambiaría hoy según la simulación.</p><div class="oe-tw"><table class="oe-tb"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+}
+// ── Análisis ──
+const OE_ANA_EST = {
+  racha: { n: 'Análisis · Noches vacías seguidas', d: 'baja 15% cuando lleva 4 o más noches vacío', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 7, piso: 480, cond: { t: 'sin_ocupar', n: 4 }, acc: { m: 'menos_pct', v: 15 } } },
+  semana: { n: 'Análisis · Entre semana floja', d: 'baja 10% de domingo a jueves en semanas poco ocupadas', r: { dias: [0, 1, 2, 3, 4], horiz: 14, piso: 480, cond: { t: 'semana_baja', pct: 50, alc: 'aloj' }, acc: { m: 'menos_pct', v: 10 } } },
+  finde: { n: 'Análisis · Fin de semana flojo', d: 'baja 8% viernes y sábado en semanas poco ocupadas', r: { dias: [5, 6], horiz: 14, piso: 480, cond: { t: 'semana_baja', pct: 50, alc: 'aloj' }, acc: { m: 'menos_pct', v: 8 } } },
+  hueco: { n: 'Análisis · Noches huérfanas', d: 'baja 8% los huecos de 1 o 2 noches entre reservas', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 30, piso: 480, cond: { t: 'hueco', n: 2 }, acc: { m: 'menos_pct', v: 8 } } },
+  baja: { n: 'Análisis · Baja ocupación general', d: 'baja 10% todas las noches en semanas con 40% o menos de ocupación', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 14, piso: 480, cond: { t: 'semana_baja', pct: 40, alc: 'aloj' }, acc: { m: 'menos_pct', v: 10 } } },
+  sube: { n: 'Análisis · Muy ocupado: subir precio', d: 'sube 8% las noches libres de los próximos 60 días', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 60, piso: '', cond: { t: 'siempre' }, acc: { m: 'mas_pct', v: 8 } } },
+};
+function oeAnaSt_() { if (!OE.ana) { const h = new Date(); h.setDate(h.getDate() - 1); const d = new Date(h); d.setDate(d.getDate() - 29); OE.ana = { hids: new Set(oeAlojs_().map(a => a.hid)), desde: ocupTarIso_(d), hasta: ocupTarIso_(h), res: null }; } return OE.ana; }
+function oeAnaLbl_() { const S = oeAnaSt_(), t = oeAlojs_().length; return `Alojamientos · ${S.hids.size === t ? 'todos (' + t + ')' : S.hids.size + ' de ' + t}`; }
+function oeAnaPopCerrar_() { const p = document.getElementById('oe-ana-pop'); if (p) p.remove(); document.removeEventListener('mousedown', oeAnaFuera_, true); }
+function oeAnaFuera_(e) { const p = document.getElementById('oe-ana-pop'); if (p && !p.contains(e.target) && !(e.target.closest && e.target.closest('#oe-ana-msb'))) oeAnaPopCerrar_(); }
+window.oeAnaPop_ = function (btn) {
+  if (document.getElementById('oe-ana-pop')) return oeAnaPopCerrar_();
+  const S = oeAnaSt_(), A = oeAlojs_(), G = {}; A.forEach(a => (G[a.g] = G[a.g] || []).push(a));
+  const p = document.createElement('div'); p.id = 'oe-ana-pop';
+  p.innerHTML = `<div class="it g ${S.hids.size === A.length ? 'on' : ''}" data-k="*"><span class="ck">✓</span>Todos</div>` + Object.keys(G).sort().map(g => `<div class="it g ${G[g].every(a => S.hids.has(a.hid)) ? 'on' : ''}" data-k="g:${esc(g)}"><span class="ck">✓</span>${esc(g)}</div>` + G[g].map(a => `<div class="it ${S.hids.has(a.hid) ? 'on' : ''}" data-k="${a.hid}" data-g="${esc(g)}" style="padding-left:22px"><span class="ck">✓</span>${esc(a.n)}</div>`).join('')).join('');
+  document.body.appendChild(p); const r = btn.getBoundingClientRect(); p.style.left = Math.max(8, Math.min(r.left, innerWidth - 310)) + 'px'; p.style.top = (r.bottom + 6) + 'px';
+  p.addEventListener('click', e => { const it = e.target.closest('.it'); if (!it) return; const k = it.dataset.k, on = !it.classList.contains('on');
+    const ids = k === '*' ? A.map(a => a.hid) : k.startsWith('g:') ? (G[k.slice(2)] || []).map(a => a.hid) : [k];
+    ids.forEach(h => on ? S.hids.add(h) : S.hids.delete(h));
+    // Solo se actualizan las palomitas y la etiqueta: la lista no se vuelve a dibujar ni se cierra.
+    p.querySelectorAll('.it').forEach(x => { const kk = x.dataset.k; x.classList.toggle('on', kk === '*' ? S.hids.size === A.length : kk.startsWith('g:') ? (G[kk.slice(2)] || []).every(a => S.hids.has(a.hid)) : S.hids.has(kk)); });
+    const b = document.getElementById('oe-ana-msb'); if (b) b.textContent = oeAnaLbl_() + ' ▾'; });
+  setTimeout(() => document.addEventListener('mousedown', oeAnaFuera_, true), 0);
+};
+window.oeAnaRun_ = function () {
+  const S = oeAnaSt_(), d1 = document.getElementById('oe-ana-d1'), d2 = document.getElementById('oe-ana-d2'); if (d1 && d1.value) S.desde = d1.value; if (d2 && d2.value) S.hasta = d2.value;
+  oeAnaPopCerrar_();
+  if (S.hasta < S.desde) return alert('Revisa las fechas: «Hasta» no puede ser anterior a «Desde».');
+  if (!S.hids.size) return alert('Elige al menos un alojamiento.');
+  try { S.res = oeAnaCalc_(S); } catch (e) { S.res = null; alert('No se pudo hacer el análisis: ' + (e.message || e)); }
+  oeRender_();
+};
+function oeAnaCalc_(S) {
+  const A = oeAlojs_().filter(a => S.hids.has(a.hid)), d0 = ocupTarDate_(S.desde), d1 = ocupTarDate_(S.hasta), N = Math.round((d1 - d0) / 86400000) + 1;
+  if (!(N >= 7)) throw new Error('el periodo debe tener al menos 7 días'); if (N > 400) throw new Error('el periodo es demasiado largo (máximo 400 días)');
+  const dias = Array.from({ length: N }, (_, i) => new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i)), dow = dias.map(d => d.getDay()), fds = dow.map(w => w === 5 || w === 6);
+  const idx = new Map(A.map((a, i) => [a.hid, i])), occ = A.map(() => new Uint8Array(N)), ing = A.map(() => 0), nres = A.map(() => 0), nts = A.map(() => 0), lead = A.map(() => []), canal = A.map(() => ({}));
+  ocupBookings().forEach(b => { if (b.Status && !/book/i.test(b.Status)) return; const i = idx.get(String(b.HouseId || '').trim()); if (i == null) return; const a = ocupParseDate(b.DateArrival), z = ocupParseDate(b.DateDeparture); if (!a || !z || z <= d0 || a > d1) return;
+    const tot = Math.round((z - a) / 86400000) || 1, porN = (Number(b.GrossTotal) || 0) / tot; let dentro = 0;
+    for (let k = Math.max(0, Math.round((a - d0) / 86400000)); k < N && k < Math.round((z - d0) / 86400000); k++) { if (!occ[i][k]) { occ[i][k] = 1; dentro++; } }
+    if (!dentro) return; ing[i] += porN * dentro; nres[i]++; nts[i] += tot; const src = String(b.Source || 'Otro'); canal[i][src] = (canal[i][src] || 0) + 1;
+    const fs = b.first_synced_at ? new Date(b.first_synced_at) : null; if (fs && !isNaN(fs) && a >= d0) { const l = Math.round((a - fs) / 86400000); if (l >= 0 && l < 400) lead[i].push(l); } });
+  const pct = (n, t) => t ? n * 100 / t : 0, nFds = fds.filter(Boolean).length, nSem = N - nFds;
+  const port = new Float64Array(N); occ.forEach(o => { for (let k = 0; k < N; k++) port[k] += o[k]; });
+  const corr = (x, y) => { let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0; for (let k = 0; k < N; k++) { sx += x[k]; sy += y[k]; sxx += x[k] * x[k]; syy += y[k] * y[k]; sxy += x[k] * y[k]; } const vx = sxx - sx * sx / N, vy = syy - sy * sy / N; return vx > 1e-9 && vy > 1e-9 ? (sxy - sx * sy / N) / Math.sqrt(vx * vy) : null; };
+  const R = A.map((a, i) => { const o = occ[i]; let on = 0, of = 0, os = 0, racha = 0, cur = 0, huecos = 0;
+    for (let k = 0; k < N; k++) { if (o[k]) { on++; if (fds[k]) of++; else os++; if (cur > 0 && cur <= 2 && k - cur - 1 >= 0 && o[k - cur - 1]) huecos++; cur = 0; } else { cur++; if (cur > racha) racha = cur; } }
+    const resto = new Float64Array(N); for (let k = 0; k < N; k++) resto[k] = port[k] - o[k];
+    const L = lead[i].slice().sort((x, y) => x - y);
+    return { hid: a.hid, n: a.n, g: a.g, ocup: pct(on, N), sem: pct(os, nSem), fds: pct(of, nFds), noches: on, res: nres[i], est: nres[i] ? nts[i] / nres[i] : 0, ing: ing[i], adr: on ? ing[i] / on : 0, revpar: ing[i] / N, racha, huecos, corr: A.length > 2 ? corr(o, resto) : null,
+      lead: L.length >= 3 ? L[Math.floor(L.length / 2)] : null, ult: L.length >= 3 ? pct(L.filter(x => x <= 1).length, L.length) : null, canal: Object.entries(canal[i]).sort((x, y) => y[1] - x[1])[0] }; });
+  const prom = (L, f) => L.length ? L.reduce((s, x) => s + f(x), 0) / L.length : 0, pO = prom(R, x => x.ocup), G = {}; R.forEach(x => (G[x.g] = G[x.g] || []).push(x));
+  // Compañero del mismo edificio con el que más (o menos) coincide su ocupación
+  R.forEach(x => { const i = idx.get(x.hid); let mejor = null; (G[x.g] || []).forEach(y => { if (y === x) return; const c = corr(occ[i], occ[idx.get(y.hid)]); if (c != null && (!mejor || Math.abs(c) > Math.abs(mejor.c))) mejor = { n: y.n, c }; }); x.par = mejor; });
+  R.forEach(x => { const grp = G[x.g].length >= 3 ? G[x.g] : R; x.ref = prom(grp, y => y.ocup); x.refRev = prom(grp, y => y.revpar); x.rel = x.ref ? x.ocup / x.ref : 1; x.refTxt = G[x.g].length >= 3 ? x.g : 'todos';
+    x.nv = x.ocup >= 85 ? 'o' : (x.ocup < 25 || (x.rel < 0.6 && x.ocup < 50)) ? 'c' : (x.rel < 0.8 || x.ocup < 40) ? 'a' : x.rel < 0.95 ? 'm' : 'b';
+    const P = [];
+    if (x.racha >= 4) P.push(`llegó a estar ${x.racha} noches seguidas vacío`);
+    if (x.sem + 20 <= x.fds) P.push(`entre semana se ocupa mucho menos (${Math.round(x.sem)}%) que en fin de semana (${Math.round(x.fds)}%)`);
+    if (x.fds + 20 <= x.sem) P.push(`el fin de semana se ocupa menos (${Math.round(x.fds)}%) que entre semana (${Math.round(x.sem)}%)`);
+    if (x.huecos >= 2) P.push(`tuvo ${x.huecos} huecos de 1–2 noches entre reservas`);
+    if (x.ult != null && x.ult >= 50) P.push(`la mitad o más de sus reservas llegan de última hora`);
+    if (x.lead != null && x.lead >= 14) P.push(`se reserva con anticipación (mediana ${x.lead} días)`);
+    if (x.par && x.par.c >= 0.5) P.push(`se llena junto con ${x.par.n}`); else if (x.par && x.par.c <= -0.4) P.push(`se ocupa cuando ${x.par.n} está vacío (compiten entre sí)`);
+    if (x.corr != null && x.corr < 0.1 && x.nv !== 'b' && x.nv !== 'o') P.push('su ocupación no sigue la del resto: el problema parece propio del alojamiento, no de la demanda general');
+    x.pat = P;
+    x.sug = x.nv === 'o' ? 'sube' : x.nv === 'b' ? (x.huecos >= 3 ? 'hueco' : '') : x.racha >= 6 ? 'racha' : x.sem + 20 <= x.fds ? 'semana' : x.fds + 20 <= x.sem ? 'finde' : x.racha >= 4 ? 'racha' : x.huecos >= 2 ? 'hueco' : (x.nv === 'c' || x.nv === 'a') ? 'baja' : x.sem < x.fds ? 'semana' : 'baja';
+  });
+  const ord = { c: 0, a: 1, m: 2, o: 3, b: 4 }; R.sort((x, y) => ord[x.nv] - ord[y.nv] || x.rel - y.rel);
+  const dn = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], porD = dn.map((_, w) => { let o = 0, t = 0; for (let k = 0; k < N; k++) if (dow[k] === w) { t += A.length; o += port[k]; } return pct(o, t); });
+  const mx = porD.indexOf(Math.max(...porD)), mn = porD.indexOf(Math.min(...porD));
+  return { R, N, n: A.length, pO, pSem: prom(R, x => x.sem), pFds: prom(R, x => x.fds), adr: (() => { const n = R.reduce((s, x) => s + x.noches, 0); return n ? R.reduce((s, x) => s + x.ing, 0) / n : 0; })(), revpar: prom(R, x => x.revpar), mejorD: dn[mx] + ' ' + Math.round(porD[mx]) + '%', peorD: dn[mn] + ' ' + Math.round(porD[mn]) + '%', desde: S.desde, hasta: S.hasta };
+}
+function oeAnaOn_(hid, k) { const r = oeR_('ran_' + k); return !!(r && r.on && Array.isArray(r.hids) && r.hids.includes(hid)); }
+function oeAnaBtn_(hid, k) { const on = oeAnaOn_(hid, k); return `<button type="button" class="oe-sw ${on ? 'on' : ''}" title="${on ? 'Desactivar' : 'Activar'} esta estrategia para el alojamiento" onclick="oeAnaTg_('${hid}','${k}',this)"></button><span data-st>${on ? 'Activa' : 'Apagada'}</span>`; }
+// Activa o desactiva la estrategia sugerida para un alojamiento: una regla compartida por tipo (id ran_<tipo>) que lista sus alojamientos. Se guarda al momento.
+window.oeAnaTg_ = async function (hid, k, b) {
+  const E = OE_ANA_EST[k]; if (!E) return; const id = 'ran_' + k; let r = oeR_(id); const nueva = !r, antes = nueva ? undefined : OE.guard.get(id), copia = nueva ? null : JSON.stringify(r);
+  if (nueva) { r = Object.assign({ id, nombre: E.n, on: false, hids: [], tope: '' }, JSON.parse(JSON.stringify(E.r))); OE.reglas.push(r); }
+  if (!Array.isArray(r.hids)) r.hids = oeHids_(r);
+  const on = !(r.on && r.hids.includes(hid)); r.hids = r.hids.filter(h => h !== hid); if (on) r.hids.push(hid); r.on = r.hids.length > 0;
+  OE.guard.set(id, JSON.stringify(r)); b.classList.toggle('on', on); const st = b.parentNode.querySelector('[data-st]'); if (st) st.textContent = on ? 'Activa' : 'Apagada';
+  try { await oeEnviar_(); OE.sim = oeSim_(); oeFoot_(); }
+  catch (e) { if (nueva) { OE.reglas.splice(OE.reglas.indexOf(r), 1); OE.guard.delete(id); } else { Object.assign(r, JSON.parse(copia)); OE.guard.set(id, antes); }
+    b.classList.toggle('on', !on); if (st) st.textContent = !on ? 'Activa' : 'Apagada'; alert('No se pudo guardar: ' + (e.message || e)); }
+};
+function oeAnaHtml_() {
+  const S = oeAnaSt_(), X = S.res, f0 = n => Math.round(n) + '%', NV = { c: 'Crítico', a: 'Alto', m: 'Medio', b: 'Bien', o: 'Oportunidad' };
+  let h = `<p class="oe-nota">Revisa cómo se ocuparon los alojamientos en un periodo, detecta los de peor desempeño y sugiere la estrategia de precio que mejor encaja con su patrón. Usa las reservas confirmadas que ya tiene cargadas el Calendario.</p>
+  <div class="oe-af"><div><label>Alojamientos</label><button type="button" class="oe-msb" id="oe-ana-msb" onclick="oeAnaPop_(this)">${oeAnaLbl_()} ▾</button></div><div><label>Desde</label><input type="date" class="oe-in" id="oe-ana-d1" value="${S.desde}"></div><div><label>Hasta</label><input type="date" class="oe-in" id="oe-ana-d2" value="${S.hasta}"></div><button type="button" class="oe-pri" onclick="oeAnaRun_()">Ejecutar análisis</button></div>`;
+  if (!X) return h + '<p class="oe-nota" style="margin-top:16px">Elige los alojamientos y el periodo, y oprime «Ejecutar análisis».</p>';
+  const fd = i => ocupTarDate_(i).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+  h += `<div class="oe-sec"><span>Panorama · ${X.n} alojamientos · ${fd(X.desde)} – ${fd(X.hasta)} (${X.N} noches)</span></div>
+  <div class="oe-kp"><div><b>${f0(X.pO)}</b>Ocupación</div><div><b>${f0(X.pSem)}</b>Dom–jue</div><div><b>${f0(X.pFds)}</b>Vie–sáb</div><div><b>${ocupTarFmt_(Math.round(X.adr))}</b>Ingreso por noche vendida</div><div><b>${ocupTarFmt_(Math.round(X.revpar))}</b>Ingreso por noche disponible</div><div><b>${X.mejorD}</b>Mejor día</div><div><b>${X.peorD}</b>Peor día</div></div>`;
+  const cnt = k => X.R.filter(x => x.nv === k).length;
+  h += `<div class="oe-sec"><span>Prioridades · ${cnt('c')} críticos · ${cnt('a')} altos · ${cnt('m')} medios · ${cnt('o')} oportunidades</span></div>`;
+  const filas = X.R.filter(x => x.nv !== 'b' || x.sug).map(x => { const E = OE_ANA_EST[x.sug];
+    return `<div class="oe-ar"><div class="t"><b>${esc(x.n)}</b><span class="oe-nv ${x.nv}">${NV[x.nv]}</span><br>Ocupación <b style="color:#111827">${f0(x.ocup)}</b> (promedio de ${esc(x.refTxt)}: ${f0(x.ref)}) · ${x.res} reserva${x.res === 1 ? '' : 's'} · ${ocupTarFmt_(Math.round(x.revpar))} por noche disponible${x.pat.length ? '<br>' + x.pat.map(p => '• ' + esc(p.charAt(0).toUpperCase() + p.slice(1))).join('<br>') : ''}${E ? `<div class="sg">💡 <b>${esc(E.n.replace(/^Análisis · /, ''))}</b>: ${esc(E.d)}.</div>` : ''}</div>${E ? `<div class="ac">${oeAnaBtn_(x.hid, x.sug)}</div>` : ''}</div>`; }).join('');
+  h += filas || '<p class="oe-nota">Ningún alojamiento requiere atención en este periodo.</p>';
+  h += `<div class="oe-sec"><span>Comparativa de desempeño</span></div><div class="oe-tw" style="max-height:none"><table class="oe-tb"><thead><tr><th>Alojamiento</th><th>Nivel</th><th>Ocupación</th><th>vs. su grupo</th><th>Dom–jue</th><th>Vie–sáb</th><th>Reservas</th><th>Estancia prom.</th><th>Racha vacía máx.</th><th>Huecos 1–2 n.</th><th>$ por noche vendida</th><th>$ por noche disponible</th><th>Anticipación (mediana)</th><th>Canal principal</th><th>Sigue al resto</th></tr></thead><tbody>${X.R.map(x => `<tr><td>${esc(x.n)}</td><td><span class="oe-nv ${x.nv}">${NV[x.nv]}</span></td><td>${f0(x.ocup)}</td><td style="color:${x.ocup - x.ref < 0 ? '#b91c1c' : '#166534'}">${x.ocup - x.ref >= 0 ? '+' : ''}${Math.round(x.ocup - x.ref)} pts</td><td>${f0(x.sem)}</td><td>${f0(x.fds)}</td><td>${x.res}</td><td>${x.est ? x.est.toFixed(1) + ' n.' : '—'}</td><td>${x.racha}</td><td>${x.huecos}</td><td>${x.adr ? ocupTarFmt_(Math.round(x.adr)) : '—'}</td><td>${ocupTarFmt_(Math.round(x.revpar))}</td><td>${x.lead != null ? x.lead + ' d' : '—'}</td><td>${x.canal ? esc(x.canal[0]) : '—'}</td><td title="Correlación de su ocupación diaria con la del resto de los alojamientos elegidos">${x.corr == null ? '—' : x.corr >= 0.4 ? 'Sí' : x.corr >= 0.1 ? 'Poco' : 'No'}</td></tr>`).join('')}</tbody></table></div>
+  <p class="oe-nota">Niveles: <b>Crítico</b> = menos de 25% de ocupación, o muy por debajo de su grupo; <b>Alto</b> = 20% o más por debajo de su grupo; <b>Medio</b> = ligeramente por debajo; <b>Oportunidad</b> = 85% o más de ocupación (se puede subir precio). El ingreso se reparte por noche a partir del total de cada reserva. La anticipación es aproximada (usa la fecha en que el sistema vio la reserva por primera vez).</p>`;
+  return h;
+}
 function oeRender_() {
-  const p = document.getElementById('oe-pan'); if (!p) return;
+  const p = document.getElementById('oe-pan'); if (!p) return; oeCss2_();
   OE.sim = oeSim_();
+  if (OE.tab === 'res' || OE.tab === 'ana') { p.querySelector('.oe-b').innerHTML = oeTabs_() + (OE.tab === 'res' ? oeResHtml_() : oeAnaHtml_()); oeFoot_(); return; }
   // v2752: las reglas de fechas se separan — las que caen de hoy a 30 días van arriba como sugeridas (con aviso); las más lejanas o ya pasadas, en «Otras estrategias del año».
   const hoyI = ocupTarIso_(new Date()), en30 = (() => { const d = new Date(); d.setDate(d.getDate() + 30); return ocupTarIso_(d); })();
   const cls = r => { const c = r.cond || {}; if (c.t !== 'fechas' || !c.desde || !c.hasta) return 'n'; return c.hasta >= hoyI && c.desde <= en30 ? 'p' : 'o'; };
   const fF = i => ocupTarDate_(i).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
   const prox = OE.reglas.filter(r => cls(r) === 'p'), otras = OE.reglas.filter(r => cls(r) === 'o').sort((a, b) => (a.cond.hasta < hoyI) - (b.cond.hasta < hoyI) || a.cond.desde.localeCompare(b.cond.desde)), norm = OE.reglas.filter(r => cls(r) === 'n');
   const fila = r => `<div class="oe-r ${OE.abierta === r.id ? 'ab' : ''}" data-oe-r="${r.id}">
-    <div class="oe-rh" onclick="oeAbrirRegla_('${r.id}')"><button type="button" class="oe-sw ${r.on ? 'on' : ''}" title="${r.on ? 'Activa' : 'Apagada'}" onclick="event.stopPropagation();oeOn_('${r.id}',this)"></button>
+    <div class="oe-rh" onclick="oeAbrirRegla_('${r.id}')"><span class="oe-mv" onclick="event.stopPropagation()"><button type="button" title="Subir prioridad" onclick="oeMover_('${r.id}',-1)">▲</button><button type="button" title="Bajar prioridad" onclick="oeMover_('${r.id}',1)">▼</button></span><span class="oe-pr" title="Prioridad: si varias reglas aplican a la misma noche, se usa la de número más bajo">${OE.reglas.indexOf(r) + 1}</span><button type="button" class="oe-sw ${r.on ? 'on' : ''}" title="${r.on ? 'Activa' : 'Apagada'}" onclick="event.stopPropagation();oeOn_('${r.id}',this)"></button>
       <div class="oe-rt"><b><span data-oe="nom">${esc(r.nombre)}</span><em data-oe="sg" class="oe-sg" ${oeSucia_(r) ? '' : 'hidden'}>Sin guardar</em></b><small data-oe="sum">${esc(oeSum_(r))}</small></div><span data-oe="bd">${oeBadge_(r)}</span>
       <svg class="oe-ch" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></div>
     <div class="oe-ed">${OE.abierta === r.id ? oeEditor_(r) : ''}</div></div>`;
@@ -27648,7 +27820,7 @@ function oeRender_() {
   const apag = prox.filter(r => !r.on), otrasAb = OE._otras || otras.some(r => r.id === OE.abierta);
   const avisoP = prox.length ? `<div class="oe-sec"><span>⭐ Sugeridas para estas fechas · ${prox.length}</span></div><p class="oe-nota" style="margin-top:0;background:#fef3c7;border:1px solid #fcd34d;color:#78350f;border-radius:10px;padding:9px 11px"><b>⚠️ Importante:</b> ${prox.map(r => `<b>${esc(r.nombre)}</b> (${fF(r.cond.desde)} – ${fF(r.cond.hasta)})`).join(', ')} ${prox.length === 1 ? 'cae' : 'caen'} dentro de los próximos 30 días. ${apag.length ? `${apag.length === 1 ? 'Está apagada' : apag.length === prox.length ? 'Están apagadas' : apag.length + ' están apagadas'}: revísala${apag.length === 1 ? '' : 's'} y enciéndela${apag.length === 1 ? '' : 's'} para que se considere${apag.length === 1 ? '' : 'n'}.` : 'Ya están encendidas.'}</p>${prox.map(fila).join('')}` : '';
   const otrasH = otras.length ? `<details class="oe-otras" ${otrasAb ? 'open' : ''} ontoggle="OE._otras=this.open"><summary class="oe-sec" style="cursor:pointer;list-style:none"><span>▸ Otras estrategias del año · ${otras.length}</span><small style="font-weight:500;color:#64748b">fechas a más de 30 días o ya pasadas</small></summary>${otras.map(fila).join('')}</details>` : '';
-  p.querySelector('.oe-b').innerHTML = `<p class="oe-nota">Cada regla revisa las noches libres y propone un precio. Si dos reglas aplican a la misma noche, gana la que está más arriba en la lista. Por ahora las reglas se guardan y se simulan con el calendario actual: <b>todavía no cambian precios en Lodgify</b>.</p>
+  p.querySelector('.oe-b').innerHTML = `${oeTabs_()}<p class="oe-nota">Cada regla revisa las noches libres y propone un precio. Las reglas <b>no se combinan</b>: si dos aplican a la misma noche, solo se usa la que está más arriba en la lista (el número es su prioridad; cámbiala con ▲▼). Por ahora las reglas se guardan y se simulan con el calendario actual: <b>todavía no cambian precios en Lodgify</b>.</p>
     ${avisoP}<div class="oe-sec"><span>Mis reglas · ${norm.length}</span><button type="button" class="oe-lk" onclick="oeNueva_()">＋ Regla en blanco</button></div>
     ${reglas || (OE.reglas.length ? '' : '<p class="oe-nota" style="margin-top:0">Aún no tienes reglas. Empieza con una de las estrategias sugeridas de abajo.</p>')}${otrasH}
     <div class="oe-sec"><span>Estrategias sugeridas</span></div>
@@ -27721,7 +27893,7 @@ window.oeGuardar_ = async function () {
   catch (e) { alert('No se pudieron guardar las reglas: ' + (e.message || e)); }
   b.textContent = 'Guardar reglas'; oeFoot_();
 };
-window.oeCerrar_ = function (forzar) { const sg = OE.guard ? OE.reglas.filter(oeSucia_) : []; if (forzar !== true && sg.length && !confirm(`Hay ${sg.length} regla${sg.length === 1 ? '' : 's'} sin guardar (${sg.map(r => r.nombre).join(', ')}). ¿Cerrar de todos modos?`)) return; const p = document.getElementById('oe-pan'); if (p) p.remove(); const m = document.getElementById('module-ocupacion'); if (m) m.classList.remove('oe-on'); document.querySelectorAll('.oe-btn').forEach(b => b.classList.remove('on')); };
+window.oeCerrar_ = function (forzar) { oeAnaPopCerrar_(); const sg = OE.guard ? OE.reglas.filter(oeSucia_) : []; if (forzar !== true && sg.length && !confirm(`Hay ${sg.length} regla${sg.length === 1 ? '' : 's'} sin guardar (${sg.map(r => r.nombre).join(', ')}). ¿Cerrar de todos modos?`)) return; const p = document.getElementById('oe-pan'); if (p) p.remove(); const m = document.getElementById('module-ocupacion'); if (m) m.classList.remove('oe-on'); document.querySelectorAll('.oe-btn').forEach(b => b.classList.remove('on')); };
 window.oeToggle_ = async function () {
   if (document.getElementById('oe-pan')) return oeCerrar_();
   oeCss_();
