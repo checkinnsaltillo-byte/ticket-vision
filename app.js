@@ -27354,7 +27354,7 @@ async function ocupTarLoad_(fresh) {
       if (!r.ok) throw new Error(r.error || 'Error');
       OCUP_TAR.t = Object.assign(OCUP_TAR.t || {}, r.t || {}); OCUP_TAR.edit = r.edit || {}; OCUP_TAR.rest = r.rest || {};
       if (r.nFallas) console.warn('[tarifas] sin dato:', r.fallas);
-      ocupTarPaint_();
+      ocupTarPaint_(); if (OE.tab === 'res' && !OE.resEd && document.getElementById('oe-pan') && typeof oeRender_ === 'function') oeRender_();
     }
     OCUP_TAR.ts = Date.now(); if (document.getElementById('oe-pan') && typeof oeRefresca_ === 'function') oeRefresca_();
   } catch (e) { console.warn('[tarifas] no se pudieron leer:', e.message || e); }
@@ -27865,6 +27865,7 @@ function oeFoot_() { const f = document.querySelector('#oe-pan .oe-f'); if (!f) 
 // Refresca conteos, resumen y simulación sin volver a dibujar el panel (para no perder el foco ni cerrar nada).
 function oeRefresca_() {
   OE.sim = oeSim_();
+  if (OE.tab === 'res' && !OE.resEd) { oeRender_(); return; } // v2763: el Resumen se redibuja al llegar las tarifas (precio base de Lodgify); en modo edición no, para no perder lo escrito
   OE.reglas.forEach(r => { const el = document.querySelector(`#oe-pan [data-oe-r="${r.id}"]`); if (!el) return;
     el.querySelector('[data-oe="bd"]').innerHTML = oeBadge_(r); el.querySelector('[data-oe="sum"]').textContent = oeSum_(r); el.querySelector('[data-oe="nom"]').textContent = r.nombre;
     const pv = el.querySelector('[data-oe="pv"]'); if (pv) pv.innerHTML = oePrev_(r);
