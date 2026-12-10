@@ -27664,14 +27664,14 @@ function oeCss2_() {
 #oe-pan .oe-tb td.oe-ab{background:#fff1f2;color:#be123c;font-weight:700}
 #oe-pan .oe-tb thead th.oe-ab{background:#ffe4e6;color:#9f1239}
 #oe-pan .oe-tb td.oe-ab span{cursor:help;border-bottom:1px dotted #fda4af}
-#oe-ab-pop{position:fixed;z-index:100000;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:12px 14px;font-size:12.5px;color:#111827;max-width:380px;pointer-events:none}
+#oe-ab-pop{position:fixed;z-index:100000;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:12px 14px;font-size:12.5px;color:#111827;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;pointer-events:none}
 #oe-ab-pop table{border-collapse:collapse;margin-top:8px;width:100%}
 #oe-ab-pop th{font-size:10.5px;font-weight:600;color:#64748b;text-align:right;padding:3px 0 3px 14px;text-transform:uppercase;letter-spacing:.04em}
 #oe-ab-pop td{padding:4px 0 4px 14px;text-align:right;border-top:1px solid #f1f5f9;white-space:nowrap}
 #oe-ab-pop td:first-child{text-align:left;padding-left:0;color:#475569}
 #oe-ab-pop tr.t td{font-weight:700;color:#be123c;border-top:1px solid #fda4af}
 #oe-ab-pop tr.t2 td{font-weight:700;color:#111827;border-top:1px solid #cbd5e1}
-#oe-ab-pop small{display:block;margin-top:8px;color:#94a3b8;font-size:11px;line-height:1.35;white-space:normal}
+#oe-ab-pop small{display:block;margin-top:8px;max-width:360px;color:#94a3b8;font-size:11px;line-height:1.35;white-space:normal}
 #oe-pan .oe-rin.man{color:#c2410c;font-weight:700;border-color:#fdba74;background:#fff7ed}
 #oe-pan .oe-tb td.oe-lst{white-space:normal;min-width:120px;max-width:170px;font-weight:600;line-height:1.35}
 #oe-pan .oe-sec{font-size:14px;font-weight:700;color:#111827}
@@ -27758,7 +27758,7 @@ function oeAbCalc_(h) {
   const E = oeAlEf_(h), L = oeLodBase_(h), T = (OCUP_TAR.t && OCUP_TAR.t[h]) || {}, sem = E.base || (L && L.sem) || 0, fds = E.fds || (E.base && L && L.sem ? Math.max(1, E.base + ((L.fds || L.sem) - L.sem)) : (L && L.fds) || 0);
   if (!sem) return null;
   const lim = T.fee != null ? Number(T.fee) || 0 : 100, imp = T.tax != null ? Number(T.tax) || 0 : 16, r2 = x => Math.round(x * 100) / 100;
-  const uno = b => { if (!b) return null; const rec = r2(b * OE_AB_REC / 100), noche = r2(b + rec + lim), tx = r2(noche * imp / 100); return { b, rec, lim, noche, tx, tot: r2(noche + tx) }; };
+  const uno = b => { if (!b) return null; const rec = r2(b * OE_AB_REC / 100), noche = Math.floor(b + rec + lim), tx = r2(noche * imp / 100); return { b, rec, lim, noche, tx, tot: r2(noche + tx) }; }; // Airbnb publica la noche sin centavos y calcula su impuesto sobre ese monto (761 → 121.76)
   return { sem: uno(sem), fds: uno(fds), imp, estLim: T.fee == null, estImp: T.tax == null };
 }
 window.oeAbPop_ = function (el, h) {
