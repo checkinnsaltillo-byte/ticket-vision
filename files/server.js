@@ -17730,17 +17730,22 @@ app.post("/ocup/cierre", async (req, res) => {
 const _EST_OBJ = "ocup/estrategias.json";
 app.get("/ocup/estrategias", async (req, res) => {
   if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
-  try { const d = await _rhdGetJson(_EST_OBJ); res.json({ ok: true, reglas: Array.isArray(d.reglas) ? d.reglas : [], by: d.by || "", at: d.at || "" }); }
+  try { const d = await _rhdGetJson(_EST_OBJ); res.json({ ok: true, reglas: Array.isArray(d.reglas) ? d.reglas : [], aloj: d.aloj && typeof d.aloj === "object" ? d.aloj : {}, by: d.by || "", at: d.at || "" }); }
   catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 app.post("/ocup/estrategias", async (req, res) => {
   if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
   try {
-    const b = req.body || {}; if (!Array.isArray(b.reglas) || b.reglas.length > 200) return res.status(400).json({ ok: false, error: "Lista de reglas inválida" });
-    const txt = JSON.stringify({ reglas: b.reglas, by: String(b.user || "").slice(0, 80), at: new Date().toISOString() });
+    // v2762: se puede enviar la lista de reglas, los precios por alojamiento (aloj = { hid: { base, min, max } }) o ambos; lo que no se envía se conserva.
+    const b = req.body || {}, hayR = Array.isArray(b.reglas), hayA = b.aloj && typeof b.aloj === "object" && !Array.isArray(b.aloj);
+    if ((!hayR && !hayA) || (hayR && b.reglas.length > 200)) return res.status(400).json({ ok: false, error: "Lista de reglas inválida" });
+    const d0 = await _rhdGetJson(_EST_OBJ).catch(() => null); if (!d0 && !(hayR && hayA)) return res.status(503).json({ ok: false, error: "No se pudo leer lo guardado; no se cambió nada." });
+    const num = x => { const n = Math.round(Number(x)); return n >= 1 && n <= 1_000_000 ? n : 0; }, aloj = {};
+    if (hayA) Object.keys(b.aloj).slice(0, 400).forEach(h => { const k = String(h).replace(/\D/g, ""), x = b.aloj[h] || {}, r = { base: num(x.base), min: num(x.min), max: num(x.max) }; if (k && (r.base || r.min || r.max)) aloj[k] = r; });
+    const txt = JSON.stringify({ reglas: hayR ? b.reglas : (Array.isArray(d0.reglas) ? d0.reglas : []), aloj: hayA ? aloj : ((d0 && d0.aloj) || {}), by: String(b.user || "").slice(0, 80), at: new Date().toISOString() });
     if (txt.length > 400_000) return res.status(400).json({ ok: false, error: "Demasiadas reglas" });
     await _rhdPut(_EST_OBJ, txt, "application/json");
-    res.json({ ok: true, n: b.reglas.length });
+    res.json({ ok: true, n: hayR ? b.reglas.length : undefined, aloj: hayA ? Object.keys(aloj).length : undefined });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 // Noches cerradas por limpieza pendiente · aseo/noches.json = { cfg:{hid:{on,by,at}}, bloq:{hid:{fecha,at,by,fin,antes,auto}}, libre:{hid:fecha} }
