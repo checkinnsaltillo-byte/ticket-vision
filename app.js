@@ -35255,7 +35255,7 @@ const GUIAS_STATE = {
 };
 // Editor completo de la base «alojamientos» (Cloud Storage): mismas secciones que la guía de bienvenida.
 const GUIAS_EDIT_SECCIONES = [
-  ['📝', 'Identidad del alojamiento', [['Propiedad', 'Propiedad'], ['# Departamento', '# Departamento'], ['Nombre corto', 'Propiedad_short'], ['Título de la guía', 'titulo_txt'], ['Nombre en Lodgify', 'HouseName'], ['Status', 'Status'], ['Clasificación', 'clasificacion'], ['URL Lodgify', 'url_lodgify'], ['URL fotos Lodgify', 'url_lodgify_pics'], ['URL Airbnb', 'url_airbnb'], ['URL de la guía', 'url_guia'], ['Dispositivo (cerradura)', 'device_name']]],
+  ['📝', 'Identidad del alojamiento', [['Propiedad', 'Propiedad'], ['# Departamento', '# Departamento'], ['Nombre corto', 'Propiedad_short'], ['Título de la guía', 'titulo_txt'], ['Nombre en Lodgify', 'HouseName'], ['Clasificación', 'clasificacion'], ['URL Lodgify', 'url_lodgify'], ['URL fotos Lodgify', 'url_lodgify_pics'], ['URL Airbnb', 'url_airbnb'], ['URL de la guía', 'url_guia'], ['Dispositivo (cerradura)', 'device_name']]],
   ['📍', 'Ubicación y cómo llegar', [['Ubicación', 'ubicacion'], ['Detalles de ubicación', 'ubicacion_txt', 'textarea'], ['Dirección', 'direccion', 'textarea'], ['Referencia', 'referencia', 'textarea'], ['Aviso para Google Maps', 'referencia_googlemaps', 'textarea'], ['URL Google Maps', 'url_google_maps']]],
   ['🏠', 'Características', [['Tipo', 'tipo'], ['Capacidad', 'capacidad'], ['Recámaras', 'recamaras'], ['Camas', 'camas'], ['Tipo de cama', 'cama_tipo'], ['Baños', 'banos'], ['Planta', 'planta'], ['Otros espacios', 'otros_espacios', 'textarea'], ['Superficie', 'superficie']]],
   ['✨', 'Amenidades', [['Amenidades (separadas por coma)', 'amenidades', 'textarea']]],
@@ -35282,6 +35282,19 @@ function guiasScopeChip_(col, alojs) {
   const det = sc === 'global' ? 'se aplica a todos los alojamientos' : sc === 'propiedad' ? `se aplica a los ${guiasPropN_(prop)} alojamientos de ${prop}` : 'solo este alojamiento';
   return `<span title="${esc(det)}" style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;color:${fg};background:${bg}">${ico} ${esc(txt)}${sc === 'propiedad' && prop ? ` · ${guiasPropN_(prop)}` : ''}</span>`;
 }
+// v2775: toggle Activo/Inactivo arriba del editor (campo «Status»; se guarda con «Guardar»). Inactivo = no aparece en Precios base ni Análisis.
+function guiasActHtml_(alojs) {
+  const V = alojs.map(a => /^inactiv/i.test(String(a['Status'] || '').trim())), on = !V.every(Boolean), mix = V.some(Boolean) && on, n = alojs.length;
+  const txt = o => o ? 'Aparece en Precios base y Análisis.' : 'Oculto en Precios base y Análisis.';
+  return `<style>.gui-act{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin:0 0 12px;border-radius:12px;cursor:pointer;user-select:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b}.gui-act.on{background:#f0fdf4;border-color:#bbf7d0;color:#166534}.gui-act b{font-size:14px}.gui-act small{font-size:11.5px;opacity:.85;flex:1;min-width:200px}.gui-act .sw{width:40px;height:22px;border-radius:999px;background:#ef4444;position:relative;flex:none;transition:background .15s}.gui-act.on .sw{background:#16a34a}.gui-act .sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}.gui-act.on .sw i{left:21px}</style>
+  <div class="gui-act ${on ? 'on' : ''}" onclick="guiasActTg_(this)" title="Se guarda al oprimir Guardar"><span class="sw"><i></i></span><b>${on ? 'Activo' : 'Inactivo'}</b><small>${mix ? 'Hay alojamientos activos e inactivos en la selección; al cambiarlo se aplica a los ' + n + '.' : txt(on) + (n > 1 ? ' Se aplica a los ' + n + ' seleccionados.' : '')}</small></div>`;
+}
+window.guiasActTg_ = function (el) {
+  const on = !el.classList.contains('on'), n = guiasSelectedAlojs().length; el.classList.toggle('on', on);
+  el.querySelector('b').textContent = on ? 'Activo' : 'Inactivo';
+  el.querySelector('small').textContent = (on ? 'Aparece en Precios base y Análisis.' : 'Oculto en Precios base y Análisis.') + (n > 1 ? ' Se aplica a los ' + n + ' seleccionados.' : '') + ' Falta guardar.';
+  guiasOnFieldChange('Status', on ? 'Activo' : 'Inactivo');
+};
 // Editor por secciones (todas las columnas de la base). En «Datos comunes» solo los campos del alcance elegido.
 function guiasBuildEditor_(alojs) {
   const C = GUIAS_STATE.comunes, filtro = col => !C || guiasScopeDe_(col) === C.tipo;
@@ -35292,7 +35305,7 @@ function guiasBuildEditor_(alojs) {
   const fotos = !C && alojs.length === 1 ? guiasFotosHtml_(alojs[0]) : '';
   const idU = alojs.length === 1 ? String(alojs[0]['HouseId'] || alojs[0]['id_lodgify'] || '').trim() : '';
   const borrar = !C && idU && /^9\d{8}$/.test(idU) ? `<div style="text-align:right;margin:4px 0 16px"><button type="button" onclick="guiasEliminar_('${esc(idU)}')" style="all:unset;cursor:pointer;color:#b91c1c;font-size:12px;font-weight:700;border:1px solid #fca5a5;padding:6px 12px;border-radius:8px">🗑 Eliminar este alojamiento</button></div>` : '';
-  return aviso + fotos + (secs || '<div style="color:#94a3b8;font-size:13px">Sin campos para este alcance.</div>') + borrar;
+  return (!C && alojs.length ? guiasActHtml_(alojs) : '') + aviso + fotos + (secs || '<div style="color:#94a3b8;font-size:13px">Sin campos para este alcance.</div>') + borrar;
 }
 // ── 📷 Fotos subidas a mano (se guardan en la base y las muestra la guía junto a las de Lodgify) ──
 function guiasFotosHtml_(aloj) {
