@@ -27696,6 +27696,15 @@ function oeCss2_() {
 #oe-pan .oe-ar .t{flex:1;min-width:0;font-size:12.5px;line-height:1.5;color:#475569}
 #oe-pan .oe-ar .t>b{font-size:14px;color:#111827;font-weight:700;margin-right:6px}
 #oe-pan .oe-ar .sg{margin-top:4px;color:#111827}
+#oe-pan .oe-ops{margin-top:8px}#oe-pan .oe-ops>small{display:block;font-size:11px;font-weight:600;color:#64748b;margin-bottom:2px}
+#oe-pan .oe-op{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;margin:0 -8px;border-radius:8px;cursor:pointer;color:#475569;line-height:1.4}
+#oe-pan .oe-op:hover{background:#f8fafc}#oe-pan .oe-op.on{background:#eef2ff}
+#oe-pan .oe-op>div{flex:1;min-width:0}#oe-pan .oe-op b{color:#111827;font-weight:600}
+#oe-pan .oe-op em{font-style:normal;font-size:10.5px;font-weight:700;color:#166534;background:#dcfce7;border-radius:999px;padding:1px 7px;margin-left:6px}
+#oe-pan .oe-op .pq{color:#94a3b8}
+#oe-pan .oe-op .rd{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #cbd5e1;background:#fff;margin-top:1px;box-sizing:border-box;position:relative}
+#oe-pan .oe-op.on .rd{border-color:#4338ca}#oe-pan .oe-op.on .rd::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#4338ca}
+#oe-pan .oe-op .st{flex:none;font-size:11px;font-weight:700;color:#4338ca;min-width:38px;text-align:right}
 #oe-pan .oe-nv{display:inline-block;font-size:10.5px;font-weight:700;border-radius:99px;padding:2px 8px;vertical-align:middle}
 #oe-pan .oe-nv.c{background:#fee2e2;color:#b91c1c}#oe-pan .oe-nv.a{background:#ffedd5;color:#c2410c}#oe-pan .oe-nv.m{background:#fef9c3;color:#854d0e}#oe-pan .oe-nv.b{background:#dcfce7;color:#166534}#oe-pan .oe-nv.o{background:#dbeafe;color:#1e40af}
 #oe-pan .oe-ar .ac{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11px;color:#64748b}`;
@@ -27811,6 +27820,8 @@ const OE_ANA_EST = {
   finde: { n: 'Análisis · Fin de semana flojo', d: 'baja 8% viernes y sábado en semanas poco ocupadas', r: { dias: [5, 6], horiz: 14, piso: 480, cond: { t: 'semana_baja', pct: 50, alc: 'aloj' }, acc: { m: 'menos_pct', v: 8 } } },
   hueco: { n: 'Análisis · Noches huérfanas', d: 'baja 8% los huecos de 1 o 2 noches entre reservas', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 30, piso: 480, cond: { t: 'hueco', n: 2 }, acc: { m: 'menos_pct', v: 8 } } },
   baja: { n: 'Análisis · Baja ocupación general', d: 'baja 10% todas las noches en semanas con 40% o menos de ocupación', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 14, piso: 480, cond: { t: 'semana_baja', pct: 40, alc: 'aloj' }, acc: { m: 'menos_pct', v: 10 } } },
+  ultimo: { n: 'Análisis · Último minuto', d: 'baja 10% las noches libres de hoy a 3 días', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 4, piso: 480, cond: { t: 'ultimo', n: 3 }, acc: { m: 'menos_pct', v: 10 } } },
+  hoy: { n: 'Análisis · Mismo día por la tarde', d: 'baja 20% la noche de hoy si sigue libre a las 4 pm', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 1, piso: 480, cond: { t: 'hoy_hora', hora: '16:00' }, acc: { m: 'menos_pct', v: 20 } } },
   sube: { n: 'Análisis · Muy ocupado: subir precio', d: 'sube 8% las noches libres de los próximos 60 días', r: { dias: [0, 1, 2, 3, 4, 5, 6], horiz: 60, piso: '', cond: { t: 'siempre' }, acc: { m: 'mas_pct', v: 8 } } },
 };
 function oeAnaSt_() { if (!OE.ana) { const h = new Date(); h.setDate(h.getDate() - 1); const d = new Date(h); d.setDate(d.getDate() - 29); OE.ana = { hids: new Set(oeAlojs_().map(a => a.hid)), desde: ocupTarIso_(d), hasta: ocupTarIso_(h), res: null }; } return OE.ana; }
@@ -27874,6 +27885,15 @@ function oeAnaCalc_(S) {
     if (x.corr != null && x.corr < 0.1 && x.nv !== 'b' && x.nv !== 'o') P.push('su ocupación no sigue la del resto: el problema parece propio del alojamiento, no de la demanda general');
     x.pat = P;
     x.sug = x.nv === 'o' ? 'sube' : x.nv === 'b' ? (x.huecos >= 3 ? 'hueco' : '') : x.racha >= 6 ? 'racha' : x.sem + 20 <= x.fds ? 'semana' : x.fds + 20 <= x.sem ? 'finde' : x.racha >= 4 ? 'racha' : x.huecos >= 2 ? 'hueco' : (x.nv === 'c' || x.nv === 'a') ? 'baja' : x.sem < x.fds ? 'semana' : 'baja';
+    // v2772: varias opciones por alojamiento; la primera es la recomendada, las demás son alternativas que también encajan con su patrón
+    const L = []; const add = (k, por) => { if (k && !L.some(z => z.k === k)) L.push({ k, por }); };
+    if (x.nv === 'o') { add('sube', 'está casi lleno'); if (x.huecos >= 1) add('hueco', `tuvo ${x.huecos} hueco${x.huecos === 1 ? '' : 's'} corto${x.huecos === 1 ? '' : 's'}`); }
+    else { add(x.sug, 'la que mejor encaja con su patrón');
+      if (x.racha >= 4) add('racha', `llegó a ${x.racha} noches seguidas vacío`);
+      if (x.sem + 10 <= x.fds) add('semana', 'entre semana se ocupa menos'); if (x.fds + 10 <= x.sem) add('finde', 'el fin de semana se ocupa menos');
+      if (x.huecos >= 1) add('hueco', `tuvo ${x.huecos} hueco${x.huecos === 1 ? '' : 's'} corto${x.huecos === 1 ? '' : 's'}`);
+      if (x.nv !== 'b') { if (x.ult != null && x.ult >= 30) add('ultimo', 'buena parte de sus reservas llegan de última hora'); add('baja', 'ocupación por debajo de lo esperado'); add('ultimo', 'recupera noches que ya no se van a vender'); add('hoy', 'último recurso para la noche de hoy'); } }
+    x.sugs = L.slice(0, 4);
   });
   const ord = { c: 0, a: 1, m: 2, o: 3, b: 4 }; R.sort((x, y) => ord[x.nv] - ord[y.nv] || x.rel - y.rel);
   const dn = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], porD = dn.map((_, w) => { let o = 0, t = 0; for (let k = 0; k < N; k++) if (dow[k] === w) { t += A.length; o += port[k]; } return pct(o, t); });
@@ -27893,6 +27913,22 @@ window.oeAnaTg_ = async function (hid, k, b) {
   catch (e) { if (nueva) { OE.reglas.splice(OE.reglas.indexOf(r), 1); OE.guard.delete(id); } else { Object.assign(r, JSON.parse(copia)); OE.guard.set(id, antes); }
     b.classList.toggle('on', !on); if (st) st.textContent = !on ? 'Activa' : 'Apagada'; alert('No se pudo guardar: ' + (e.message || e)); }
 };
+function oeAnaOpc_(x) { return (x.sugs || []).map((z, i) => { const E = OE_ANA_EST[z.k]; if (!E) return ''; const on = oeAnaOn_(x.hid, z.k);
+  return `<div class="oe-op ${on ? 'on' : ''}" data-ana-h="${x.hid}" data-ana-k="${z.k}" role="radio" aria-checked="${on}" tabindex="0" onclick="oeAnaSel_('${x.hid}','${z.k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();oeAnaSel_('${x.hid}','${z.k}')}"><span class="rd"></span><div><b>${esc(E.n.replace(/^Análisis · /, ''))}</b>${i === 0 ? '<em>Recomendada</em>' : ''}<br>${esc(E.d.charAt(0).toUpperCase() + E.d.slice(1))}. <span class="pq">${esc(z.por.charAt(0).toUpperCase() + z.por.slice(1))}.</span></div><span class="st" data-st>${on ? 'Activa' : ''}</span></div>`; }).join(''); }
+// Elige la estrategia preferida de un alojamiento: se activa esa y se apagan las demás del análisis para ese alojamiento (clic en la activa = quitarla). Se guarda al momento.
+window.oeAnaSel_ = async function (hid, k) {
+  const E = OE_ANA_EST[k]; if (!E || OE._anaG) return; const snapR = JSON.stringify(OE.reglas), snapG = [...OE.guard], on = !oeAnaOn_(hid, k);
+  Object.keys(OE_ANA_EST).forEach(kk => { const id = 'ran_' + kk; let r = oeR_(id); const pon = on && kk === k;
+    if (!r) { if (!pon) return; r = Object.assign({ id, nombre: OE_ANA_EST[kk].n, on: false, hids: [], tope: '' }, JSON.parse(JSON.stringify(OE_ANA_EST[kk].r))); OE.reglas.push(r); }
+    if (!Array.isArray(r.hids)) r.hids = oeHids_(r);
+    const tenia = r.hids.includes(hid); if (!tenia && !pon) return;
+    r.hids = r.hids.filter(h => h !== hid); if (pon) r.hids.push(hid); r.on = r.hids.length > 0; OE.guard.set(id, JSON.stringify(r)); });
+  const pinta = () => document.querySelectorAll('#oe-pan .oe-op').forEach(el => { if (el.dataset.anaH !== hid) return; const a = oeAnaOn_(hid, el.dataset.anaK); el.classList.toggle('on', a); el.setAttribute('aria-checked', a); const st = el.querySelector('[data-st]'); if (st) st.textContent = a ? 'Activa' : ''; });
+  pinta(); OE._anaG = true;
+  try { await oeEnviar_(); OE.sim = oeSim_(); oeFoot_(); }
+  catch (e) { OE.reglas.splice(0, OE.reglas.length, ...JSON.parse(snapR)); OE.guard = new Map(snapG); pinta(); alert('No se pudo guardar: ' + (e.message || e)); }
+  finally { OE._anaG = false; }
+};
 function oeAnaHtml_() {
   const S = oeAnaSt_(), X = S.res, f0 = n => Math.round(n) + '%', NV = { c: 'Crítico', a: 'Alto', m: 'Medio', b: 'Bien', o: 'Oportunidad' };
   let h = `<p class="oe-nota">Revisa cómo se ocuparon los alojamientos en un periodo, detecta los de peor desempeño y sugiere la estrategia de precio que mejor encaja con su patrón. Usa las reservas confirmadas que ya tiene cargadas el Calendario.</p>
@@ -27903,8 +27939,8 @@ function oeAnaHtml_() {
   <div class="oe-kp"><div><b>${f0(X.pO)}</b>Ocupación</div><div><b>${f0(X.pSem)}</b>Dom–jue</div><div><b>${f0(X.pFds)}</b>Vie–sáb</div><div><b>${ocupTarFmt_(Math.round(X.adr))}</b>Ingreso por noche vendida</div><div><b>${ocupTarFmt_(Math.round(X.revpar))}</b>Ingreso por noche disponible</div><div><b>${X.mejorD}</b>Mejor día</div><div><b>${X.peorD}</b>Peor día</div></div>`;
   const cnt = k => X.R.filter(x => x.nv === k).length;
   h += `<div class="oe-sec"><span>Prioridades · ${cnt('c')} críticos · ${cnt('a')} altos · ${cnt('m')} medios · ${cnt('o')} oportunidades</span></div>`;
-  const filas = X.R.filter(x => x.nv !== 'b' || x.sug).map(x => { const E = OE_ANA_EST[x.sug];
-    return `<div class="oe-ar"><div class="t"><b>${esc(x.n)}</b><span class="oe-nv ${x.nv}">${NV[x.nv]}</span><br>Ocupación <b style="color:#111827">${f0(x.ocup)}</b> (promedio de ${esc(x.refTxt)}: ${f0(x.ref)}) · ${x.res} reserva${x.res === 1 ? '' : 's'} · ${ocupTarFmt_(Math.round(x.revpar))} por noche disponible${x.pat.length ? '<br>' + x.pat.map(p => '• ' + esc(p.charAt(0).toUpperCase() + p.slice(1))).join('<br>') : ''}${E ? `<div class="sg">💡 <b>${esc(E.n.replace(/^Análisis · /, ''))}</b>: ${esc(E.d)}.</div>` : ''}</div>${E ? `<div class="ac">${oeAnaBtn_(x.hid, x.sug)}</div>` : ''}</div>`; }).join('');
+  const filas = X.R.filter(x => x.nv !== 'b' || (x.sugs || []).length).map(x => {
+    return `<div class="oe-ar"><div class="t"><b>${esc(x.n)}</b><span class="oe-nv ${x.nv}">${NV[x.nv]}</span><br>Ocupación <b style="color:#111827">${f0(x.ocup)}</b> (promedio de ${esc(x.refTxt)}: ${f0(x.ref)}) · ${x.res} reserva${x.res === 1 ? '' : 's'} · ${ocupTarFmt_(Math.round(x.revpar))} por noche disponible${x.pat.length ? '<br>' + x.pat.map(p => '• ' + esc(p.charAt(0).toUpperCase() + p.slice(1))).join('<br>') : ''}${(x.sugs || []).length ? `<div class="oe-ops" role="radiogroup"><small>💡 Estrategias sugeridas · elige la que prefieras (solo una por alojamiento)</small>${oeAnaOpc_(x)}</div>` : ''}</div></div>`; }).join('');
   h += filas || '<p class="oe-nota">Ningún alojamiento requiere atención en este periodo.</p>';
   h += `<div class="oe-sec"><span>Comparativa de desempeño</span></div><div class="oe-tw" style="max-height:none"><table class="oe-tb"><thead><tr><th>Alojamiento</th><th>Nivel</th><th>Ocupación</th><th>vs. su grupo</th><th>Dom–jue</th><th>Vie–sáb</th><th>Reservas</th><th>Estancia prom.</th><th>Racha vacía máx.</th><th>Huecos 1–2 n.</th><th>$ por noche vendida</th><th>$ por noche disponible</th><th>Anticipación (mediana)</th><th>Canal principal</th><th>Sigue al resto</th></tr></thead><tbody>${X.R.map(x => `<tr><td>${esc(x.n)}</td><td><span class="oe-nv ${x.nv}">${NV[x.nv]}</span></td><td>${f0(x.ocup)}</td><td style="color:${x.ocup - x.ref < 0 ? '#b91c1c' : '#166534'}">${x.ocup - x.ref >= 0 ? '+' : ''}${Math.round(x.ocup - x.ref)} pts</td><td>${f0(x.sem)}</td><td>${f0(x.fds)}</td><td>${x.res}</td><td>${x.est ? x.est.toFixed(1) + ' n.' : '—'}</td><td>${x.racha}</td><td>${x.huecos}</td><td>${x.adr ? ocupTarFmt_(Math.round(x.adr)) : '—'}</td><td>${ocupTarFmt_(Math.round(x.revpar))}</td><td>${x.lead != null ? x.lead + ' d' : '—'}</td><td>${x.canal ? esc(x.canal[0]) : '—'}</td><td title="Correlación de su ocupación diaria con la del resto de los alojamientos elegidos">${x.corr == null ? '—' : x.corr >= 0.4 ? 'Sí' : x.corr >= 0.1 ? 'Poco' : 'No'}</td></tr>`).join('')}</tbody></table></div>
   <p class="oe-nota">Niveles: <b>Crítico</b> = menos de 25% de ocupación, o muy por debajo de su grupo; <b>Alto</b> = 20% o más por debajo de su grupo; <b>Medio</b> = ligeramente por debajo; <b>Oportunidad</b> = 85% o más de ocupación (se puede subir precio). El ingreso se reparte por noche a partir del total de cada reserva. La anticipación es aproximada (usa la fecha en que el sistema vio la reserva por primera vez).</p>`;
