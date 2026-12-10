@@ -27637,8 +27637,8 @@ function oeEditor_(r) {
   <div class="oe-ft"><button type="button" class="oe-pri" data-oe="gr" onclick="oeGuardarRegla_('${id}')" ${oeSucia_(r) ? '' : 'disabled'}>Guardar regla</button><button type="button" class="oe-del" style="margin-left:auto" onclick="oeBorrar_('${id}')">Eliminar regla</button></div>`;
 }
 // ─── v2760 · Estrategias de precio: pestañas Estrategias / Resumen / Análisis ───
-function oeTabs_() { const t = OE.tab || 'est'; return `<div class="oe-tabs" role="tablist">${[['est', 'Estrategias'], ['res', 'Resumen'], ['ana', 'Análisis']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${t === k}" class="${t === k ? 'on' : ''}" onclick="oeTab_('${k}')">${l}</button>`).join('')}</div>`; }
-window.oeTab_ = function (k) { if (OE.resEd && k !== 'res') { if (oeResCambios_() && !confirm('Hay cambios sin guardar en el Resumen. ¿Salir sin guardarlos?')) return; OE.resEd = false; OE.resTmp = null; } OE.tab = k; oeAnaPopCerrar_(); oeRender_(); const b = document.querySelector('#oe-pan .oe-b'); if (b) b.scrollTop = 0; };
+function oeTabs_() { const t = OE.tab || 'est'; return `<div class="oe-tabs" role="tablist">${[['est', 'Estrategias'], ['res', 'Precios base'], ['ana', 'Análisis']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${t === k}" class="${t === k ? 'on' : ''}" onclick="oeTab_('${k}')">${l}</button>`).join('')}</div>`; }
+window.oeTab_ = function (k) { if (OE.resEd && k !== 'res') { if (oeResCambios_() && !confirm('Hay cambios sin guardar en Precios base. ¿Salir sin guardarlos?')) return; OE.resEd = false; OE.resTmp = null; } OE.tab = k; oeAnaPopCerrar_(); oeRender_(); const b = document.querySelector('#oe-pan .oe-b'); if (b) b.scrollTop = 0; };
 function oeCss2_() {
   if (document.getElementById('oe-css2')) return; const st = document.createElement('style'); st.id = 'oe-css2';
   st.textContent = `#oe-pan .oe-tabs{position:sticky;top:-4px;z-index:5;display:flex;gap:4px;margin:0 -20px;padding:10px 20px 0;background:#fff;border-bottom:1px solid #eef0f4}
@@ -27658,6 +27658,14 @@ function oeCss2_() {
 #oe-pan .oe-tb tr.g td{background:#f8fafc;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#94a3b8;text-align:left}
 #oe-pan .oe-tb .si{color:#16a34a;font-weight:800}#oe-pan .oe-tb .si small{color:#4338ca;font-weight:600;margin-left:3px}#oe-pan .oe-tb .no{color:#e2e8f0}
 #oe-pan .oe-tb td.l{text-align:left;white-space:normal}
+/* v2765: dos tablas en «Precios base»; primera columna fija al desplazar a los lados; renglón de la propiedad resaltado */
+#oe-pan .oe-tw2{max-height:52vh;max-width:100%}
+#oe-pan .oe-sec{font-size:14px;font-weight:700;color:#111827}
+#oe-pan .oe-tb{border-collapse:separate;border-spacing:0}
+#oe-pan .oe-tb th:first-child,#oe-pan .oe-tb td:first-child{position:sticky!important;left:0;z-index:2;box-shadow:1px 0 0 #e2e8f0}
+#oe-pan .oe-tb thead th:first-child{z-index:4}
+#oe-pan .oe-tb tr.g td{background:#e0e7ff;color:#3730a3;font-size:11px;font-weight:700;letter-spacing:.04em;text-align:left;border-top:1px solid #c7d2fe;border-bottom:1px solid #c7d2fe}
+#oe-pan .oe-tb tr.g td:first-child{background:#e0e7ff;color:#3730a3;font-size:12px}
 #oe-pan .oe-rin{width:84px;height:30px;padding:0 6px;text-align:right;font-size:12.5px}
 #oe-pan .oe-af{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:14px}
 #oe-pan .oe-af label{display:block;font-size:11px;font-weight:600;color:#64748b;margin-bottom:4px}
@@ -27713,23 +27721,29 @@ window.oeResGuardar_ = async function (btn) {
   catch (e) { if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; } alert('No se pudieron guardar los precios: ' + (e.message || e)); }
 };
 function oeResHtml_() {
+  // v2765 · pestaña «Precios base»: arriba «Definir precios base» (editable) y abajo «Tabla resumen» (esos precios + estrategias activas por alojamiento).
   const act = OE.reglas.filter(r => r.on), A = oeAlojs_(), ed = !!OE.resEd, T = OE.resTmp || {};
-  const nota = `<p class="oe-nota"><b>Las estrategias no se combinan:</b> cada noche libre recibe el ajuste de <b>una sola</b> regla. Si varias aplican a la misma noche, gana la de mayor prioridad (la columna más a la izquierda; en «Estrategias», la que está más arriba). El orden se cambia con las flechas ▲▼ de cada regla.</p>
-  <p class="oe-nota" style="margin-top:6px"><b>Precio base</b>: el precio entre semana que usan las estrategias para calcular; vacío = el que tiene en Lodgify (el fin de semana conserva su diferencia). <b>Mínimo</b> y <b>máximo</b>: ninguna estrategia puede dejar una noche de ese alojamiento fuera de esos límites. Estos tres datos son de las estrategias: <b>no cambian precios en Lodgify</b>.</p>`;
   const sets = act.map(r => new Set(oeHids_(r))), sim = id => ((OE.sim && OE.sim.porRegla[id]) || {}).h || {};
   const G = {}; A.forEach(a => (G[a.g] = G[a.g] || []).push(a));
-  const tipoDe = {}; ((typeof ALOJ_STATE !== 'undefined' && ALOJ_STATE.rows) || []).forEach(r => { const h = String(r['HouseId'] || r['id_lodgify'] || '').replace(/[^\d]/g, ''); if (h) tipoDe[h] = String(r.tipo || '').trim(); }); // v2764: tipo del catálogo de alojamientos
-  const head = `<tr><th>Alojamiento</th><th>Tipo</th><th>Precio base</th><th>Precio mínimo</th><th>Precio máximo</th>${act.map((r, i) => `<th title="${esc(oeSum_(r))}">${i + 1}º · ${esc(r.nombre)}<small>${esc(oeAccTxt_(r.acc))}</small></th>`).join('')}<th>Estrategias activas</th></tr>`;
-  const celda = (a, k) => { const v = Number((ed ? (T[a.hid] || {}) : oeAl_(a.hid))[k]) || 0, L = k === 'base' ? oeLodBase_(a.hid) : null, lod = L && L.sem ? `${ocupTarFmt_(L.sem)}${L.fds && L.fds !== L.sem ? ' · fds ' + ocupTarFmt_(L.fds) : ''}` : '';
-    if (ed) return `<td><input type="number" class="oe-in oe-rin" min="0" step="1" inputmode="numeric" value="${v || ''}" placeholder="${k === 'base' ? (L && L.sem ? L.sem : 'Lodgify') : '—'}" oninput="oeResIn_('${a.hid}','${k}',this)"></td>`;
+  const tipoDe = {}, propDe = {}; ((typeof ALOJ_STATE !== 'undefined' && ALOJ_STATE.rows) || []).forEach(r => { const h = String(r['HouseId'] || r['id_lodgify'] || '').replace(/[^\d]/g, ''); if (!h) return; tipoDe[h] = String(r.tipo || '').trim(); propDe[h] = String(r['Propiedad'] || '').trim(); });
+  const tipo = a => `<td style="text-align:left;color:#475569;white-space:nowrap">${tipoDe[a.hid] ? esc(tipoDe[a.hid]) : '<span class="no">—</span>'}</td>`;
+  const grupo = (g, cols) => { const p = propDe[(G[g][0] || {}).hid] || ''; return `<tr class="g"><td>${esc(g)}</td><td colspan="${cols - 1}">${esc(p)}${p ? ' · ' : ''}${G[g].length} alojamiento${G[g].length === 1 ? '' : 's'}</td></tr>`; };
+  const celda = (a, k, edit) => { const v = Number((edit ? (T[a.hid] || {}) : oeAl_(a.hid))[k]) || 0, L = k === 'base' ? oeLodBase_(a.hid) : null, lod = L && L.sem ? `${ocupTarFmt_(L.sem)}${L.fds && L.fds !== L.sem ? ' · fds ' + ocupTarFmt_(L.fds) : ''}` : '';
+    if (edit) return `<td><input type="number" class="oe-in oe-rin" min="0" step="1" inputmode="numeric" value="${v || ''}" placeholder="${k === 'base' ? (L && L.sem ? L.sem : 'Lodgify') : '—'}" oninput="oeResIn_('${a.hid}','${k}',this)"></td>`;
     return `<td>${v ? `<b style="color:#111827">${ocupTarFmt_(v)}</b>` : k === 'base' ? (lod ? `<span style="color:#64748b" title="Precio de Lodgify (entre semana · fin de semana)">${lod}</span>` : '<span class="no">—</span>') : '<span class="no">—</span>'}</td>`; };
-  const body = Object.keys(G).sort().map(g => `<tr class="g"><td colspan="${act.length + 6}">${esc(g)}</td></tr>` + G[g].map(a => { let n = 0;
+  const gs = Object.keys(G).sort();
+  const t1 = `<table class="oe-tb"><thead><tr><th>Alojamiento</th><th>Tipo</th><th>Precio base</th><th>Precio mínimo</th><th>Precio máximo</th></tr></thead><tbody>${gs.map(g => grupo(g, 5) + G[g].map(a => `<tr><td>${esc(a.n)}</td>${tipo(a)}${celda(a, 'base', ed)}${celda(a, 'min', ed)}${celda(a, 'max', ed)}</tr>`).join('')).join('')}</tbody></table>`;
+  const head2 = `<tr><th>Alojamiento</th><th>Tipo</th><th>Precio base</th><th>Precio mínimo</th><th>Precio máximo</th>${act.map((r, i) => `<th title="${esc(oeSum_(r))}">${i + 1}º · ${esc(r.nombre)}<small>${esc(oeAccTxt_(r.acc))}</small></th>`).join('')}<th>Estrategias activas</th></tr>`;
+  const body2 = gs.map(g => grupo(g, act.length + 6) + G[g].map(a => { let n = 0;
     const tds = act.map((r, i) => { const si = sets[i].has(a.hid); if (si) n++; const k = sim(r.id)[a.hid] || 0; return `<td class="${si ? 'si' : 'no'}">${si ? '✓' + (k ? `<small title="Noches que cambiaría hoy">${k}</small>` : '') : '·'}</td>`; }).join('');
-    return `<tr><td>${esc(a.n)}</td><td style="text-align:left;color:#475569;white-space:nowrap">${tipoDe[a.hid] ? esc(tipoDe[a.hid]) : '<span class="no">—</span>'}</td>${celda(a, 'base')}${celda(a, 'min')}${celda(a, 'max')}${tds}<td>${n || '—'}</td></tr>`; }).join('')).join('');
+    return `<tr><td>${esc(a.n)}</td>${tipo(a)}${celda(a, 'base', false)}${celda(a, 'min', false)}${celda(a, 'max', false)}${tds}<td>${n || '—'}</td></tr>`; }).join('')).join('');
   setTimeout(oeResBar_, 0);
-  return nota + `<div data-oe="resbar" style="display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:12px;min-height:36px"></div>
-  ${act.length ? '<p class="oe-nota" style="margin-top:2px">✓ = la estrategia incluye ese alojamiento. El número azul son las noches que cambiaría hoy según la simulación.</p>' : '<p class="oe-nota" style="margin-top:2px">No hay estrategias activas; enciende alguna en la pestaña «Estrategias».</p>'}
-  <div class="oe-tw"><table class="oe-tb"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:4px"><h4 class="oe-sec" style="margin:0">Definir precios base</h4><div data-oe="resbar" style="display:flex;align-items:center;gap:10px;min-height:36px"></div></div>
+  <p class="oe-nota" style="margin-top:4px"><b>Precio base</b>: el precio entre semana que usan las estrategias para calcular; vacío = el que tiene en Lodgify (el fin de semana conserva su diferencia). <b>Mínimo</b> y <b>máximo</b>: ninguna estrategia puede dejar una noche de ese alojamiento fuera de esos límites. Estos datos son de las estrategias: <b>no cambian precios en Lodgify</b>.</p>
+  <div class="oe-tw oe-tw2">${t1}</div>
+  <h4 class="oe-sec" style="margin:22px 0 0">Tabla resumen</h4>
+  <p class="oe-nota" style="margin-top:4px">Los precios definidos arriba (ya guardados) y las estrategias activas de cada alojamiento. <b>Las estrategias no se combinan:</b> cada noche libre recibe el ajuste de <b>una sola</b> regla; si varias aplican, gana la de mayor prioridad (la columna más a la izquierda; en «Estrategias», la que está más arriba, y se cambia con ▲▼). ${act.length ? '✓ = la estrategia incluye ese alojamiento; el número azul son las noches que cambiaría hoy según la simulación.' : 'No hay estrategias activas; enciende alguna en la pestaña «Estrategias».'}</p>
+  <div class="oe-tw oe-tw2"><table class="oe-tb"><thead>${head2}</thead><tbody>${body2}</tbody></table></div>`;
 }
 // ── Análisis ──
 const OE_ANA_EST = {
