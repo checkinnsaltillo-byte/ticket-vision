@@ -27609,13 +27609,12 @@ function oeTipoTab_(r) {
   const T = Object.keys(G).sort((a, b) => (a === 'Sin tipo') - (b === 'Sin tipo') || a.localeCompare(b, 'es')); if (!T.length) return '<p class="oe-hint" style="margin-top:10px">Cargando precios para la tabla resumen…</p>';
   const acc = r.acc || {}, v = /pct/.test(acc.m) ? Math.min(OE_PCT_MAX, Number(acc.v) || 0) : Number(acc.v) || 0, pr = x => x.reduce((a, b) => a + b, 0) / x.length, m = x => '$' + Math.round(x).toLocaleString('es-MX');
   const aj = b => { let n = acc.m === 'fijo' ? v : acc.m === 'menos_pct' ? b * (1 - v / 100) : acc.m === 'menos_monto' ? b - v : acc.m === 'mas_pct' ? b * (1 + v / 100) : b + v;
-    if (Number(r.piso) > 0) n = Math.max(n, Number(r.piso)); if (Number(r.tope) > 0) n = Math.min(n, Number(r.tope));
     if (/^menos/.test(acc.m)) n = Math.min(n, b); else if (/^mas/.test(acc.m)) n = Math.max(n, b); return Math.max(1, Math.round(n)); };
   const th = 'padding:6px 5px;text-align:right;font-size:10.5px;line-height:1.25;font-weight:700;color:#475569;border-bottom:1px solid #e2e8f0;text-transform:none;letter-spacing:0;vertical-align:bottom', td = 'padding:6px 5px;text-align:right;border-bottom:1px solid #f1f5f9;white-space:nowrap';
   const filas = T.map(t => { const L = G[t], b = pr(L.map(x => x.b)), n = aj(b), lim = pr(L.map(x => x.lim)), ab0 = pr(L.map(x => x.noche)), ab1 = Math.floor(n * (1 + OE_AB_REC / 100) + lim), d = n - Math.round(b);
     return `<tr><td style="${td};text-align:left;white-space:normal"><b>${esc(t)}</b> <span style="color:#94a3b8">· ${L.length}</span></td><td style="${td}">${m(b)}</td><td style="${td};font-weight:700;color:${d < 0 ? '#b91c1c' : d > 0 ? '#15803d' : '#0f172a'}">${m(n)}</td><td style="${td};background:#fff1f2;color:#be123c">${m(ab0)}</td><td style="${td};background:#fff1f2;color:#be123c;font-weight:700">${m(ab1)}</td></tr>`; }).join('');
   return `<label class="oe-l">Resumen por tipo de alojamiento</label><div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:12px"><thead><tr><th style="${th};text-align:left">Tipo</th><th style="${th}">Precio base<br>promedio</th><th style="${th}">Con el<br>ajuste</th><th style="${th};background:#ffe4e6;color:#be123c">Airbnb<br>hoy</th><th style="${th};background:#ffe4e6;color:#be123c">Airbnb con<br>ajuste</th></tr></thead><tbody>${filas}</tbody></table></div>
-  <p class="oe-hint">Promedio entre semana de todos los alojamientos activos de cada tipo (el número junto al tipo es cuántos son). «Airbnb» es lo que Airbnb muestra por 1 noche: precio + recargo de ${OE_AB_REC} % + limpieza, antes de sus impuestos. Es una estimación: no incluye el mínimo y máximo de cada alojamiento.</p>`;
+  <p class="oe-hint">Promedio entre semana de todos los alojamientos activos de cada tipo (el número junto al tipo es cuántos son). «Airbnb» es lo que Airbnb muestra por 1 noche: precio + recargo de ${OE_AB_REC} % + limpieza, antes de sus impuestos. Es una estimación por promedio: al aplicarse, cada alojamiento respeta su precio mínimo y máximo de «Precios base».</p>`;
 }
 function oeSim_() {
   const out = { porRegla: {}, total: 0 }; if (!OCUP_TAR.t) return out;
@@ -27648,7 +27647,6 @@ function oeSim_() {
         if (!ok) continue;
         const base = oeBaseNoche_(h, T, k, iso), v = /pct/.test(r.acc.m) ? Math.min(OE_PCT_MAX, Number(r.acc.v) || 0) : Number(r.acc.v) || 0;
         let nuevo = r.acc.m === 'fijo' ? v : r.acc.m === 'menos_pct' ? base * (1 - v / 100) : r.acc.m === 'menos_monto' ? base - v : r.acc.m === 'mas_pct' ? base * (1 + v / 100) : base + v;
-        if (Number(r.piso) > 0) nuevo = Math.max(nuevo, Number(r.piso)); if (Number(r.tope) > 0) nuevo = Math.min(nuevo, Number(r.tope));
         { const L = oeAl_(h); if (Number(L.min) > 0) nuevo = Math.max(nuevo, Number(L.min)); if (Number(L.max) > 0) nuevo = Math.min(nuevo, Number(L.max)); } // v2762: límites del alojamiento
         if (/^menos/.test(r.acc.m)) nuevo = Math.min(nuevo, base); else if (/^mas/.test(r.acc.m)) nuevo = Math.max(nuevo, base); // v2755: el piso no sube una noche en una regla de bajar (ni el tope la baja en una de subir)
         nuevo = Math.round(nuevo); if (!(nuevo >= 1)) continue;
@@ -27686,7 +27684,6 @@ function oeEditor_(r) {
   <label class="oe-l">Noches de la semana</label><div class="oe-cs">${OE_DIAS.map(d => `<button type="button" class="oe-c ${r.dias.includes(d[0]) ? 'on' : ''}" onclick="oeDia_('${id}',${d[0]},this)">${d[2]}</button>`).join('')}</div>
   <label class="oe-l">Ajuste de precio</label><div class="oe-fl"><select class="oe-in" onchange="oeAccM_('${id}',this)">${Object.keys(OE_ACC).map(k => `<option value="${k}" ${r.acc.m === k ? 'selected' : ''}>${OE_ACC[k]}</option>`).join('')}</select><input type="number" class="oe-in s" data-oe-v min="0" ${pct ? 'max="25"' : ''} value=${Number(r.acc.v) || 0} oninput="oeAccV_('${id}',this)"><span data-u>${pct ? '% (máx. 25)' : '$'}</span></div>
   <p class="oe-hint">El precio base es el que tiene normalmente ese día de la semana (el que se ve en negro en el calendario).</p>
-  <div class="oe-fl" style="margin-top:10px"><span>Nunca menos de $</span><input type="number" class="oe-in s" min="0" placeholder="—" value="${Number(r.piso) || ''}" oninput="oeSet_('${id}','piso',this.value)"><span>ni más de $</span><input type="number" class="oe-in s" min="0" placeholder="—" value="${Number(r.tope) || ''}" oninput="oeSet_('${id}','tope',this.value)"></div>
   <div data-oe="tt">${oeTipoTab_(r)}</div>
   <label class="oe-l">¿Hasta cuántos días adelante?</label><div class="oe-fl"><span>Noches de los próximos</span><input type="number" class="oe-in s" min="1" max="180" value="${Number(r.horiz) || 14}" oninput="oeSet_('${id}','horiz',this.value)"><span>días</span></div>
   <label class="oe-l">Alojamientos</label><div class="oe-cs"><button type="button" class="oe-c g ${sel.size === A.length ? 'on' : ''}" data-oe-todos onclick="oeAloj_('${id}','*',this)">Todos</button></div>
