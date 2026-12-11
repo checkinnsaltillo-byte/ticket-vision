@@ -69205,10 +69205,10 @@ function aseoEnsureCss_() {
   .ad-nm.pend{border:1.5px dashed color-mix(in srgb,var(--pc) 75%,#111)!important;background:#fff!important}.ad-card .ad-solr{gap:5px!important}
 .ad-topch{margin:5px 0 3px}.ad-topch .ad-sol{font-size:11.5px;padding:4px 10px}.ad-topch .ad-sol.pd{background:#f97316;color:#fff;border:0}.ad-topch .ad-sol.ok{background:#16a34a;color:#fff;border:0}.ad-topch .ad-sol.acc{background:#fff;color:#15803d;border:1px solid #16a34a}.ad-topch .ad-sol.acc:hover{background:#dcfce7}.ad-sol.ns{background:#dc2626;color:#fff}.ad-sol.mu{background:#e2e8f0;color:#475569}
 html body .ad-card.bw>.ad-eq{border-top:1px solid rgba(15,23,42,.08);padding-top:7px;margin-top:2px}
-.ad-card.ad-info{cursor:default}html body .ad-card.bw .bw-l.bw-la{display:block!important;width:100%!important;flex:0 0 100%!important;margin:6px 0 2px!important;padding:0!important}html body .ad-card.bw .bw-l.bw-la .mv-ns,html body .ad-card.bw .bw-l.bw-la .ad-sol{margin:0 4px 0 0!important}
+.ad-card.ad-info{cursor:default}html body .ad-card.bw .bw-l.bw-la{display:block!important;width:100%!important;flex:0 0 100%!important;margin:6px 0 2px!important;padding:0!important}html body .ad-card.bw .bw-l.bw-la .mv-ns,html body .ad-card.bw .bw-l.bw-la .ad-sol{margin:0 6px 0 0!important}html body .ad-card.bw .bw-l.bw-la .ad-incrow{margin:0!important;padding:0!important}html body .ad-card.bw .bw-l>span[class],html body .ad-card.bw .bw-l>button{margin-left:4px;margin-right:4px}html body .ad-card.bw .bw-l{line-height:1.75}
 .bw-h .bw-ti{display:flex;align-items:center;gap:6px;min-width:0;flex:1;overflow:hidden}.bw-h .bw-cd{flex:none;font-style:normal;font-weight:800;font-size:15px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bw-h .bw-pz{display:inline-flex;align-items:center;flex:none;background:rgba(255,255,255,.94);border-radius:6px;padding:3px 5px}.bw-h .bw-pz .p4{margin:0}html body .ad-card.bw .bw-h .bw-pz{padding:4px 5px!important}html body .ad-card.bw .bw-h .bw-pz .p4b{display:flex!important;align-items:center!important;gap:2px!important;height:auto!important;width:auto!important}html body .ad-card.bw .bw-h .bw-pz .p4b i{display:block!important;width:7px!important;height:8px!important;border-radius:2px!important;background:#e2e8f0!important;opacity:1!important;transform:none!important}html body .ad-card.bw .bw-h .bw-pz .p4b i.on:nth-child(1){background:#fde047!important}html body .ad-card.bw .bw-h .bw-pz .p4b i.on:nth-child(2){background:#fbbf24!important}html body .ad-card.bw .bw-h .bw-pz .p4b i.on:nth-child(3){background:#f97316!important}html body .ad-card.bw .bw-h .bw-pz .p4b i.on:nth-child(4){background:#dc2626!important}
 html body .ad-card.bw .r1:empty{display:none}html body .ad-card.bw .ad-camr{margin-top:4px}
-html body #aseo-dnav.fijo{position:fixed!important;z-index:45!important;background:#fff!important;border-radius:9px!important;border:1px solid #cbd5e1!important;box-shadow:0 2px 8px rgba(15,23,42,.14)!important}html body #aseo-dnav.fijo::before{content:'';position:fixed;left:0;right:0;top:var(--dt,66px);height:46px;background:#f6f7f9;border-bottom:1px solid #e2e8f0;z-index:-1}html body #module-aseo.dnav-fijo .ad-colh{top:var(--dnf,112px)!important}
+html body #aseo-dnav.fijo{position:fixed!important;z-index:45!important;background:#fff!important;border-radius:9px!important;border:1px solid #cbd5e1!important;box-shadow:0 2px 8px rgba(15,23,42,.14)!important}html body #module-aseo .ad-colh{position:static!important}
 .axv-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9}.axv-t{flex:1;min-width:0;display:flex;flex-direction:column}.axv-t b{font-size:13px;color:#0f172a;overflow-wrap:anywhere}.axv-t span{font-size:11.5px;color:#64748b}.axv-d{flex:none;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;background:#dbeafe;color:#1d4ed8}.axv-d.a{background:#fef3c7;color:#92400e}
 .axv-res{margin-top:6px;max-height:240px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;background:#fff}.axv-it{all:unset;box-sizing:border-box;display:flex;flex-direction:column;width:100%;padding:7px 10px;cursor:pointer;border-bottom:1px solid #f1f5f9}.axv-it:hover{background:#eef2ff}.axv-it b{font-size:12.5px;color:#0f172a}.axv-it span{font-size:11px;color:#64748b}
 .axv-dir{display:grid;grid-template-columns:1fr 1fr;gap:8px}.axv-dir button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:9px 10px;border:1px solid #c7d2fe;border-radius:10px;background:#eef2ff}.axv-dir button:hover{background:#e0e7ff}.axv-dir b{font-size:12.5px;color:#3730a3}.axv-dir small{font-size:11px;color:#475569}.ax-mini.rb-retcard{font-size:0!important;margin-right:2px}.ax-mini.rb-retcard::before,.ad-card .ax-mini.rb-retcard::before,.ad-card.ad-simp .ax-mini.rb-retcard::before{content:'⏱';font-size:11px}.ax-mini.rb-retcard:hover{color:#b45309;background:#fef3c7}
@@ -70216,6 +70216,7 @@ function axObjMini_(I) {
 function axObjFila_(I) {
   if (!I || I.depto !== 'limpieza' || !I.hid) return '';
   const n = axObjsDe_(I.hid, I._dia || aseoDia_(), axObjSalRes_(I)).length; if (!n) return '';
+  if (I._obS) return '';
   return `<div class="r4"><span class="sp"></span><span class="ad-incchip" style="background:#7c3aed" title="Abre la tarea para ver los objetos olvidados">🧳 ${n} objeto${n === 1 ? '' : 's'} olvidado${n === 1 ? '' : 's'}</span></div>`;
 }
 // v2623 · Registros de objeto olvidado dentro de la tarea (como «Incidencias»): solo foto y comentario.
@@ -70582,6 +70583,7 @@ function adCard_(I) {
     : `<button type="button" class="ad-asg" title="Asignar personal sin abrir los detalles" onclick="event.stopPropagation();${asg(I.depto === 'inspeccion' ? 'inspeccion' : 'aseo')}">＋ Asignar</button>`;
   const guia = !I.esHoyC ? '' : `<span class="ad-gd ${I.G && I.G.texto && !I.noPub ? 'on' : ''}" title="${I.noPub ? 'No publicado en la guía' : I.G && I.G.texto ? 'La guía muestra: ' + pcEsc(I.G.texto) : 'La guía no muestra aviso'}${typeof clModoPersonal_ === 'function' && clModoPersonal_() ? '"' : ` · clic para publicar o no publicar" role="button" style="cursor:pointer" onclick="event.stopPropagation();adGuiaMenu_(this,'${pcEsc(I.pubKey)}',${!!I.noPub})"`}>Guía</span>`;
   const sel = ASEO._dr && ASEO._dr.k === I.k;
+  const movS = ASEO.simple ? bwMov_(I, mov, info ? '' : nsChip) : '';
   if (ASEO.simple) // Vista «Simple»: nombre corto · Sale/Entra · tipo y servicio · no ha desalojado · ＋⚠ · prioridad · estados
     return `<div class="ad-card tipo est-tint ad-simp bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''} ${info ? 'ad-info' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" ${abre}>
     ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '', `<em class="bw-cd">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</em><i class="bw-pz">${prioH}</i>`)}
@@ -70591,12 +70593,12 @@ function adCard_(I) {
     ${I.aviso && I.aviso.cb ? `<div class="mv-alert${I.aviso.cb.k === 'extendida' ? ' amar' : ''}" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
     <div class="r2">${catP}${axEx_(I.asigId).chat ? '<span class="chat" title="Card generada desde el chat de WhatsApp (no había limpieza prevista)">💬 Desde el chat</span>' : ''}</div>
     ${camasR}
-    <div class="mv bw-mvw">${bwMov_(I, mov, info ? '' : nsChip)}</div>
+    <div class="mv bw-mvw">${movS}</div>
     ${bwEvHtml_(I)}
     </div>
     <div class="r3" ${info && noAdm ? 'style="display:none!important"' : ''}>${info ? '' : equipo}<span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}</div>
     ${(ids => ids.length ? `<div class="ad-incrow"><button type="button" class="ad-incchip" title="Ver la incidencia" onclick="event.stopPropagation();axIncAbrir_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}','${aseoDia_()}')">⚠️ ${ids.length > 1 ? `Incidencias (${ids.length})` : 'Incidencia'}${ids.some(id => { const r = axIncRow_(id); return r && icLigsVal_(r).length; }) ? ' (tarea)' : ''}</button></div>` : '')(axEx_(I.asigId).incidencia ? axIncActivas_(I.asigId) : [])}
-    ${axObjChipRow_(I)}
+    ${I._obS ? '' : axObjChipRow_(I)}
     ${info ? '' : adEstRapido_(I.asigId, I.hid, I.selE, false, false) + plB}
   </div>`;
   return `<div class="ad-card tipo est-tint bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''} ${info ? 'ad-info' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" ${abre}>
@@ -71208,12 +71210,13 @@ function bwMov_(I, mov, ns) { // ns: chip «¿No ha desalojado?» (vista simple)
     E.forEach(e => { if (e.cls === 'a') { e.tit = ns || '<span class="ad-sol ns" style="margin:3px 0 1px">🚨 No ha desalojado</span>'; ns = ''; } });
     const quita = t => String(t).replace(/^(Sale|Entra) /, '');
     const ex = adExtraInsumos_(I), exE = !!I.xe; let exPuesto = false;
-    const caja = (cls, rot, evs) => { const aqui = ex && ((cls === 'e') === exE); if (aqui) exPuesto = true; return `<div class="bw-b ${cls}"><b>${rot}</b>${evs.map(e => `<div class="bw-l${e.cls === 'a' ? ' bw-la' : ''}">${quita(e.tit)}${e.chip || ''}${e.sub ? (e.chip ? ' ' : ' · ') + e.sub : ''}${e.ic || ''}</div>`).join('')}${aqui ? ex : ''}</div>`; };
+    const caja = (cls, rot, evs) => { const aqui = ex && ((cls === 'e') === exE); if (aqui) exPuesto = true; return `<div class="bw-b ${cls}"><b>${rot}</b>${evs.map(e => `<div class="bw-l${e.cls === 'a' ? ' bw-la' : ''}">${quita(e.tit)}${e.chip || ''}${e.sub ? (e.chip || e.cls === 'a' ? ' ' : ' · ') + e.sub : ''}${e.ic || ''}</div>`).join('')}${aqui ? ex : ''}</div>`; };
     const S = E.filter(e => e.cls === 's' || e.cls === 'a'), N = E.filter(e => e.cls === 'e');
     const rotS = '↗ Sale', uTxt = ((String(mov).match(/<span class="u"[^>]*>(.*?)<\/span>/) || [])[1] || '').trim(), u = '';
-    if (I.esCopia && I.xs) S.unshift({ cls: 'u', tit: `Salió hace ${I.diasSal} día${I.diasSal === 1 ? '' : 's'}`, sub: '' }); // v2788: mismo rótulo «↗ Sale» en las reprogramadas
+    if (I.esCopia && I.xs) S.unshift({ cls: 'a', tit: `<span style="color:#64748b">Salió hace ${I.diasSal} día${I.diasSal === 1 ? '' : 's'}</span>`, sub: '' }); // v2788: mismo rótulo «↗ Sale» en las reprogramadas
     if (uTxt) S.push({ cls: 'u', tit: uTxt, sub: '' }); // «Salida hace N días» → dentro del recuadro rojo de Sale
     if (ns && S.length) S.push({ cls: 'a', tit: ns, sub: '' });
+    I._obS = false; { const ob = S.length ? axObjChipRow_(I) : ''; if (ob) { S.push({ cls: 'a', tit: ob, sub: '' }); I._obS = true; } }
     if (!S.length && !N.length) return mov + ex;
     const h = `<div class="bw-mv">${S.length ? caja('s', rotS, S) : ''}${N.length ? caja('e', '↘ Entra', N) : ''}${u}</div>`;
     return h + (ex && !exPuesto ? ex : '');
