@@ -17248,10 +17248,12 @@ app.post("/aseo/plantilla-resp", async (req, res) => {
     const resp = b.resp && typeof b.resp === "object" ? b.resp : {};
     const s = JSON.stringify(resp); if (s.length > 400_000) return res.status(400).json({ ok: false, error: "Respuesta demasiado grande" });
     const av = b.avance || {}, p = Math.max(0, Math.min(100, Math.round(Number(av.p) || 0)));
+    const hid = String(b.hid || "").replace(/[^\w-]/g, "").slice(0, 40); // alojamiento del levantamiento (historial por alojamiento)
     const doc = { plantilla: String(b.plantilla || "").replace(/[^\w-]/g, "").slice(0, 40), resp, avance: { p, h: Number(av.h) || 0, t: Number(av.t) || 0 }, by: user, at: new Date().toISOString() };
+    if (hid) doc.hid = hid;
     await _rhdPut(`aseo/plresp/${k}.json`, JSON.stringify(doc), "application/json");
     _aseo.plidxTs = Date.now(); // _aseoMutate deja el índice nuevo en _aseo.plidx
-    await _aseoMutate(_ASEO_PLIDX_OBJ, "plidx", d => { d[k] = { p, h: doc.avance.h, t: doc.avance.t, pl: doc.plantilla, at: doc.at, by: user }; });
+    await _aseoMutate(_ASEO_PLIDX_OBJ, "plidx", d => { const h0 = hid || (d[k] || {}).hid; d[k] = { p, h: doc.avance.h, t: doc.avance.t, pl: doc.plantilla, at: doc.at, by: user }; if (h0) d[k].hid = h0; });
     res.json({ ok: true, at: doc.at });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
