@@ -63887,7 +63887,11 @@ window.aseoNocheRegla_ = async function (hid, on) {
 // Botón de la barra "Publicar en guías": marca o desmarca la casilla Publicado de TODAS las cards en pantalla.
 // v2641 · Toggle general «Cerrar noches» de la barra (junto a «Publicar»): enciende/apaga la regla en TODOS los alojamientos.
 // v2651 · «Programar limpiezas» solo se muestra con el tipo «Limpieza».
-function aseoProgPaint_() { const p = document.getElementById('aseo-prog-btn'); if (p) p.style.display = ['limpieza', 'inspeccion'].includes(window.ASEO && ASEO.sub) || (typeof clModoPersonal_ === 'function' && clModoPersonal_() && clCap_('programar')) ? '' : 'none'; }
+function aseoProgPaint_() { const p = document.getElementById('aseo-prog-btn');
+  try { const pers = typeof clModoPersonal_ === 'function' && clModoPersonal_(), ve = pers && clCap_('crear'); let c = document.getElementById('aseo-crear-btn');
+    if (ve && !c && p && p.parentNode) { c = document.createElement('button'); c.type = 'button'; c.id = 'aseo-crear-btn'; c.className = 'cl-keep'; c.title = 'Crear una tarea de limpieza o inspección'; c.textContent = '＋ Nueva tarea'; c.onclick = () => atForm_();
+      c.style.cssText = 'flex:none;height:36px;box-sizing:border-box;padding:0 13px;margin-left:8px;border-radius:10px;border:1px solid #4f46e5;background:#fff;color:#4f46e5;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap'; p.parentNode.insertBefore(c, p.nextSibling); }
+    if (c) c.style.display = ve ? '' : 'none'; } catch (_) {} if (p) p.style.display = ['limpieza', 'inspeccion'].includes(window.ASEO && ASEO.sub) || (typeof clModoPersonal_ === 'function' && clModoPersonal_() && clCap_('programar')) ? '' : 'none'; }
 function aseoCnPaint_() {
   aseoProgPaint_();
   const b = document.getElementById('aseo-cn-btn'); if (!b) return;
@@ -69764,9 +69768,9 @@ function clSoloMio_(nombres) { return !(typeof clModoPersonal_ === 'function' &&
 function clVeTodo_(yo) { return !!clSupDe_(yo).ver; } // v2696: sin excepciones por nombre; lo decide el rol (Administrador o Supervisor con «Ver»)
 // v2694 · Rol «Supervisor» (Configuración admin › Bot de Operaciones): en Operaciones es un empleado con funciones extra marcadas por casilla.
 // sup = { ver: cards de todo el personal, asignar: responsables, validar: estados, reprog: cambiar fecha }
-const CL_SUP = [['ver', '👁 Ver las cards de todo el personal', 'Ve las cards y tareas de Limpieza e Inspección de todo el personal, las incidencias ligadas a ellas y todos los objetos olvidados; de lo demás, solo lo suyo'], ['asignar', '👥 Asignar o cambiar responsables', 'Puede asignar personal también en las cards que aún no tienen a nadie'], ['validar', '✅ Validar estados', 'Puede validar (o quitar la validación de) un aseo marcado como Terminado'], ['reprog', '📅 Reprogramar', 'Puede cambiar la fecha de un aseo desde la ventana de detalles'], ['programar', '🪄 Programar limpiezas', 'Le aparece el botón «Programar limpiezas del día», con la ventana completa y todas sus funciones']];
+const CL_SUP = [['ver', '👁 Ver las cards de todo el personal', 'Ve las cards y tareas de Limpieza e Inspección de todo el personal, las incidencias ligadas a ellas y todos los objetos olvidados; de lo demás, solo lo suyo'], ['asignar', '👥 Asignar o cambiar responsables', 'Puede asignar personal también en las cards que aún no tienen a nadie'], ['validar', '✅ Validar estados', 'Puede validar (o quitar la validación de) un aseo marcado como Terminado'], ['reprog', '📅 Reprogramar', 'Puede cambiar la fecha de un aseo desde la ventana de detalles'], ['programar', '🪄 Programar limpiezas', 'Le aparece el botón «Programar limpiezas del día», con la ventana completa y todas sus funciones'], ['crear', '➕ Crear tareas', 'Le aparece el botón «Nueva tarea» para crear tareas de Limpieza e Inspección (no de otras áreas). Activa de inicio']];
 function clSupDe_(yo) { const P = ((typeof ASEO !== 'undefined' && ASEO.autonotif) || {}).perfiles || {}, k = yo ? Object.keys(P).find(x => clMisma_(x, yo)) : ''; return k && P[k].rol === 'supervisor' ? (P[k].sup || {}) : {}; }
-function clCap_(c) { if (!(typeof clModoPersonal_ === 'function' && clModoPersonal_())) return true; return !!clSupDe_(clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || '')[c]; }
+function clCap_(c) { if (!(typeof clModoPersonal_ === 'function' && clModoPersonal_())) return true; const yo = clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || ''; if (c === 'crear') { const P = ((typeof ASEO !== 'undefined' && ASEO.autonotif) || {}).perfiles || {}, k = yo ? Object.keys(P).find(x => clMisma_(x, yo)) : ''; return !!(k && P[k].rol === 'supervisor' && (P[k].sup || {}).crear !== false); } return !!clSupDe_(yo)[c]; }
 // v2748: el Supervisor con «Ver» ve de todo el personal solo Limpieza e Inspección; Mantenimiento, Administrativo e Insumos, solo si está etiquetado.
 function clEsMioT_(nombres, tipo) { const yo = clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || ''; return (nombres || []).some(n => clMisma_(n, yo)) || (clVeTodo_(yo) && (tipo === 'limpieza' || tipo === 'inspeccion')); }
 function clTipoT_(t) { return !t ? 'limpieza' : t.rt ? 'mantenimiento' : (t.depto || 'limpieza'); }
@@ -71435,7 +71439,7 @@ function adPintar_(nuevo) {
 // Tipo de tarea: franja izquierda de color en cards y tarjetas del calendario (los aseos por reserva son Limpieza).
 // Selector visible «Tipo de tarea»: Limpieza · Inspección · Insumos · Mantenimiento · Administrativo.
 function atDeptoSeg_(cur, fn) {
-  return `<label class="at-l">Tipo de tarea <i>*</i></label><div class="ad-steps" style="grid-template-columns:repeat(3,1fr)">${Object.entries(AT_DEPTO).map(([k, D]) => `<button type="button" class="${cur === k ? 'on' : ''}" style="--c:${D.c}" onclick="${fn}('${k}')">${D.ico} ${D.t}</button>`).join('')}</div>`;
+  return `<label class="at-l">Tipo de tarea <i>*</i></label><div class="ad-steps" style="grid-template-columns:repeat(3,1fr)">${Object.entries(AT_DEPTO).filter(([k]) => !(typeof clModoPersonal_ === 'function' && clModoPersonal_()) || k === 'limpieza' || k === 'inspeccion').map(([k, D]) => `<button type="button" class="${cur === k ? 'on' : ''}" style="--c:${D.c}" onclick="${fn}('${k}')">${D.ico} ${D.t}</button>`).join('')}</div>`;
 }
 // Homologado con los motivos de Incidencias: Limpieza · Inspección · Insumos · Mantenimiento.
 const AT_DEPTO = { limpieza: { t: 'Limpieza', ico: '🧹', c: '#0ea5e9' }, inspeccion: { t: 'Inspección', ico: '🔍', c: '#8b5cf6' }, insumos: { t: 'Insumos', ico: '📦', c: '#16a34a' }, mantenimiento: { t: 'Mantenimiento', ico: '🔧', c: '#f97316' }, administrativo: { t: 'Administrativo', ico: '🗂️', c: '#0f766e' } };
@@ -71583,7 +71587,7 @@ function adEmpFiltrar_(dr) {
   try {
     const mod = document.getElementById('module-aseo');
     const esInc = typeof IC !== 'undefined' && !!(IC.f || IC.dr);
-    const on = !!(dr && mod && !mod.classList.contains('hidden') && clModoPersonal_() && !esInc && !(window.ASEO && ASEO._dr && ASEO._dr.k === 'rbp')); // «Programar limpiezas» (supervisor) se muestra completa
+    const on = !!(dr && mod && !mod.classList.contains('hidden') && clModoPersonal_() && !esInc && !(window.ASEO && ASEO._dr && (ASEO._dr.k === 'rbp' || (ASEO._dr.form && ASEO._tf && !ASEO._tf.id && clCap_('crear'))))); // «Programar limpiezas» (supervisor) se muestra completa
     dr.classList.toggle('emp-lim', on); dr.classList.toggle('cap-reprog', on && clCap_('reprog'));
     const db = dr.querySelector('.ad-db'); if (!db) return;
     let kind = '';
@@ -71841,6 +71845,7 @@ window.atSinFecha_ = function () { const F = ASEO._tf; F._sf = !F._sf; F.fecha =
 window.atGuardar_ = async function () {
   const F = ASEO._tf;
   if (!F.depto) return alert('Elige el tipo de tarea: Aseo, Inspección o Mantenimiento.');
+  if (typeof clModoPersonal_ === 'function' && clModoPersonal_() && !F.id && !(clCap_('crear') && ['limpieza', 'inspeccion'].includes(F.depto))) return alert('Solo puedes crear tareas de Limpieza o Inspección.');
   if (!String(F.titulo || '').trim()) return alert('Escribe el título de la tarea.');
   if (F.repite) F._sf = false;
   if (!F.fecha && !F._sf) return alert('Elige la fecha (o marca «Sin fecha»).');
@@ -72421,7 +72426,7 @@ function npFila_(n) {
       <div class="np-lab">Rol</div>
       <div class="ad-steps np-rol" style="grid-template-columns:repeat(4,1fr)">${[['admin', 'Administrador'], ['supervisor', 'Supervisor'], ['empleado', 'Empleado'], ['', 'Desactivado']].map(([k, t]) => `<button type="button" class="${pf.rol === k ? 'on' : ''}" style="--c:${k === 'admin' ? '#4f46e5' : k === 'supervisor' ? '#0d9488' : k === 'empleado' ? '#0ea5e9' : '#9aa1ad'}" onclick="npRol_(this.closest('.np-p').dataset.n,'${k}')">${t}</button>`).join('')}</div>
       <ul class="np-puede">${(NP_PUEDE[pf.rol || ''] || []).map((t, i) => `<li class="${pf.rol === 'admin' && !i ? 'h' : ''}">${t}</li>`).join('')}</ul>
-      ${pf.rol === 'supervisor' ? `<div class="np-lab">Funciones extra en Operaciones</div>${CL_SUP.map(([k, t, d]) => ck(!!(pf.sup || {})[k], t, d, `npSup_(this.closest('.np-p').dataset.n,'${k}')`)).join('')}` : ''}
+      ${pf.rol === 'supervisor' ? `<div class="np-lab">Funciones extra en Operaciones</div>${CL_SUP.map(([k, t, d]) => ck(k === 'crear' ? (pf.sup || {}).crear !== false : !!(pf.sup || {})[k], t, d, `npSup_(this.closest('.np-p').dataset.n,'${k}')`)).join('')}` : ''}
       <div class="np-lab">Canal de envío ${npTel_(n) ? `· ${npTel_(n).replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}` : '· <span style="color:#dc2626">sin celular en Personal</span>'}</div>
       <div class="ad-steps" style="grid-template-columns:repeat(3,1fr)">${Object.entries(NP_CANAL).map(([k, C]) => `<button type="button" class="${(pf.canal || 'whatsapp') === k ? 'on' : ''}" style="--c:${C.c}" onclick="npCanal_(this.closest('.np-p').dataset.n,'${k}')">${C.t}</button>`).join('')}</div>
       ${pf.rol ? `<div class="np-lab">Mensajes que recibe</div>
@@ -72503,7 +72508,7 @@ window.npRol_ = function (n, rol) {
 };
 window.npSup_ = function (n, k) {
   const pf = ASEO._np.perfiles[n] = Object.assign(npPerfilDe_(n), {});
-  pf.sup = Object.assign({}, pf.sup); pf.sup[k] = !pf.sup[k];
+  pf.sup = Object.assign({}, pf.sup); pf.sup[k] = k === 'crear' ? pf.sup[k] === false : !pf.sup[k];
   npRefila_(n); npGuardar_();
 };
 window.npSet_ = function (n, k) {
