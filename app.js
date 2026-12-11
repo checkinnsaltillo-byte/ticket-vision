@@ -72871,7 +72871,7 @@ function bwBand_(iso, estTxt, chips, tit) { // v2782: con «tit» la banda muest
   bwEnsureCss_();
   const hoy = typeof aseoHoyIso_ === 'function' ? aseoHoyIso_() : '', d = iso ? tarParseIso_(iso) : null;
   const f = d ? ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()] + ' ' + d.getDate() + ' ' + TAR_MESES[d.getMonth()] : 'Sin fecha';
-  if (tit) return `<div class="bw-h"><div class="bw-ti">${tit}</div><div class="bw-r">${chips || ''}<b>${pcEsc(estTxt || '')}</b></div></div>`;
+  if (tit) { const cortoE = ({ 'Pendiente': 'Pend.', 'En proceso': 'Proceso', 'Terminado': 'Term.', 'Inspeccionado': 'Insp.' })[estTxt] || estTxt || ''; return `<div class="bw-h"><div class="bw-ti">${tit}</div><div class="bw-r">${chips || ''}<b title="${pcEsc(estTxt || '')}">${pcEsc(cortoE)}</b></div></div>`; }
   return `<div class="bw-h"><span>📅 ${iso && iso === hoy ? 'Hoy · ' : ''}${f}</span><div class="bw-r">${chips || ''}<b>${pcEsc(estTxt || '')}</b></div></div>`;
 }
 function aseoDiaChip_(iso) { if (typeof ckMesCss_ === 'function') ckMesCss_(); const d = tarParseIso_(iso), h = iso === aseoHoyIso_(); return `<span class="ad-dia ${h ? 'hoy' : ''}" title="${aseoDiaTxt_(iso)}">${h ? 'Hoy' : ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()] + ' ' + d.getDate() + ' de ' + TAR_MESES[d.getMonth()]}</span>`; }
