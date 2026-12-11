@@ -71607,7 +71607,7 @@ function adEmpFiltrar_(dr) {
       let ver = !on || !!kind;
       if (on && kind === 'srv' && !(ini || el.classList.contains('ad-steps'))) ver = false;
       if (on && (el.classList.contains('ad-tgl') || el.classList.contains('ad-res') || el.classList.contains('ad-hist') || el.tagName === 'DETAILS')) ver = false;
-      if (el.dataset && el.dataset.sec) { kind = ''; ver = !on || ['estado', 'plantilla', 'tarea', 'linea', 'equipo', 'fotos', 'coment', 'otros', 'objetos', 'rel', 'notas'].includes(el.dataset.sec); } // ventana rediseñada: secciones con data-sec
+      if (el.dataset && el.dataset.sec) { kind = ''; ver = !on || ['estado', 'plantilla', 'tarea', 'linea', 'equipo', 'fotos', 'coment', 'otros', 'objetos', 'rel', 'notas'].includes(el.dataset.sec) && (el.dataset.sec !== 'rel' || clEsSup_()); } // ventana rediseñada: secciones con data-sec
       el.style.display = ver ? '' : 'none';
     });
   } catch (_) {}
