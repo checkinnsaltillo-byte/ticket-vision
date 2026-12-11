@@ -11316,7 +11316,7 @@ const HU_STAY_DOT = {
   concluida:   { color:'#94a3b8', label:'Concluida' },
   activa:      { color:'#16a34a', label:'Activa' },
   entrada_hoy: { color:'#22c55e', label:'Entrada hoy' },
-  salida_hoy:  { color:'#dc2626', label:'Salida hoy' },
+  salida_hoy:  { color:'#dc2626', label:'Salió hoy' },
   proxima:     { color:'#f59e0b', label:'Próxima' },
   '':          { color:'#cbd5e1', label:'—' },
 };
@@ -20197,7 +20197,7 @@ function lgGetStayState(arrivalMMDD, departureMMDD) {
 
 /** Paleta + etiqueta de cada estado del semáforo de Programación. */
 const LG_STATE_META = {
-  salida_hoy:  { label:'Salida hoy',  emoji:'🔴', border:'#fecaca', bg:'#fef2f2', accentFg:'#991b1b',
+  salida_hoy:  { label:'Salió hoy',  emoji:'🔴', border:'#fecaca', bg:'#fef2f2', accentFg:'#991b1b',
                  bgIntense:'#fecaca', shadowAccent:'rgba(220,38,38,.22)' },
   activa:      { label:'Activa',      emoji:'🔵', border:'#bfdbfe', bg:'#eff6ff', accentFg:'#1e40af',
                  bgIntense:'#bfdbfe', shadowAccent:'rgba(37,99,235,.22)' },
@@ -52828,7 +52828,7 @@ window.botcToggleCat_ = function(key) {
 };
 
 // ── Diseño estilo WhatsApp (2026-10-11): fila compacta de la lista ──
-const _BOTC_PROG = { entrantes: ['Entrante', '#64748b'], cotizacion: ['Cotización', '#b45309'], salida_hoy: ['Salida hoy', '#c2410c'], entrada_hoy: ['Entrada hoy', '#047857'], activa: ['Activa', '#15803d'], proxima: ['Próxima', '#1d4ed8'], concluida: ['Concluida', '#64748b'] };
+const _BOTC_PROG = { entrantes: ['Entrante', '#64748b'], cotizacion: ['Cotización', '#b45309'], salida_hoy: ['Salió hoy', '#c2410c'], entrada_hoy: ['Entrada hoy', '#047857'], activa: ['Activa', '#15803d'], proxima: ['Próxima', '#1d4ed8'], concluida: ['Concluida', '#64748b'] };
 const _botcIso_ = v => { const t = String(v || ''); let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`; m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : ''; }; // M/D/AAAA (igual que _botcEnrichPaymentFields)
 const _botcDM_ = v => { const i = _botcIso_(v); if (!i) return ''; const d = new Date(i + 'T12:00:00'); return `${d.getDate()} ${['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][d.getMonth()]}`; };
 const _botcSinNom_ = s => !/[a-záéíóúñ]/i.test(String(s || '')); // solo número: avatar gris de persona (como WhatsApp)
@@ -53357,7 +53357,7 @@ function _botcRenderSidebar() {
     const CATS = [
       { key:'entrantes',    label:'Entrantes',    color:'#0f172a', accent:'#334155' },
       { key:'cotizacion',   label:'Cotización',   color:'#b45309', accent:'#f59e0b' },
-      { key:'salida_hoy',   label:'Salida hoy',   color:'#7c2d12', accent:'#ea580c' },
+      { key:'salida_hoy',   label:'Salió hoy',   color:'#7c2d12', accent:'#ea580c' },
       { key:'entrada_hoy',  label:'Entrada hoy',  color:'#065f46', accent:'#10b981' },
       { key:'activa',       label:'Activa',       color:'#15803d', accent:'#22c55e' },
       { key:'proxima',      label:'Próxima',      color:'#1e40af', accent:'#3b82f6' },
@@ -56968,7 +56968,7 @@ function _rsvEstado(arrIso, depIso) {
   const start = a || d;
   const end   = d || a;
   if (end && end < today)  return { key: 'concluida',    label: 'Concluida' };
-  if (end === today)       return { key: 'salida_hoy',   label: 'Salida hoy' };
+  if (end === today)       return { key: 'salida_hoy',   label: 'Salió hoy' };
   if (start === today)     return { key: 'entrada_hoy',  label: 'Entrada hoy' };
   if (start && start > today) return { key: 'proxima',   label: 'Próxima' };
   return { key: 'activa', label: 'Activa' };
@@ -64043,7 +64043,7 @@ function pcAlojCard_(g, hoy, o) {
   // Fantasma: salió hoy, no entra nadie y sigue "Pendiente" después de las 3 pm (o ya se reprogramó).
   const fantasma = !!g.fantasma || (esHoyC && !esCopia && g.sal.length && !vivosEnt && selE === 'pendiente' && horaMx >= 15);
   const nsChip = xs && esHoyC && !esCopia ? aseoNoSaleChip_(xs.b.Id, g.hid) : '';
-  const chipsH = `${nsChip}${rpChip}${prioritaria ? '<span class="mv-prio" title="Entrada temprana aceptada: hacer este aseo primero">*Prioritaria</span>' : ''}${diasSal > 0 && g.sal.length ? `<span class="mv-mov1 s">Salida hace ${diasSal} día${diasSal === 1 ? '' : 's'}</span>${g.ent.length ? aseoMovChip_(0, g.ent.length, false) : ''}` : aseoMovChip_(g.sal.length, g.ent.length, esHoyC)}${hChips}`;
+  const chipsH = `${nsChip}${rpChip}${prioritaria ? '<span class="mv-prio" title="Entrada temprana aceptada: hacer este aseo primero">*Prioritaria</span>' : ''}${diasSal > 0 && g.sal.length ? `<span class="mv-mov1 s">Salió hace ${diasSal} día${diasSal === 1 ? '' : 's'}</span>${g.ent.length ? aseoMovChip_(0, g.ent.length, false) : ''}` : aseoMovChip_(g.sal.length, g.ent.length, esHoyC)}${hChips}`;
   // Sin recuadros de entrada/salida: los chips ocupan ese espacio (2 líneas = alto del código).
   const conCajas = !!(boxEnt || tardChip);
   const banda = !(corto || conCajas) ? ''
@@ -70524,8 +70524,8 @@ function adSolBtns_(I) {
 }
 // ── Card compacta del tablero ──
 function adCard_(I) {
-  const ultTxt = !I.g.sal.length && !I.esCopia ? (I.diasUlt == null ? 'Sin salida previa' : I.diasUlt === 0 ? 'Salida hoy' : `Salida hace ${I.diasUlt} día${I.diasUlt === 1 ? '' : 's'}`) : '';
-  const mov = I.esCopia && I.xs ? `<span class="s">Salida hace ${I.diasSal} día${I.diasSal === 1 ? '' : 's'}</span>${I.g.ent.length ? `<span class="e">↘ Entra</span>` : ''}` : `${I.g.sal.length ? `<span class="s">↗ Sale</span>` : ''}${ultTxt ? `<span class="u" title="${I.ultSal ? 'Última salida: ' + aseoDiaTxt_(I.ultSal) : ''}">${ultTxt}</span>` : ''}${I.g.ent.length ? `<span class="e">↘ Entra</span>` : ''}`;
+  const ultTxt = !I.g.sal.length && !I.esCopia ? (I.diasUlt == null ? 'Sin salida previa' : I.diasUlt === 0 ? 'Salió hoy' : `Salió hace ${I.diasUlt} día${I.diasUlt === 1 ? '' : 's'}`) : '';
+  const mov = I.esCopia && I.xs ? `<span class="s">Salió hace ${I.diasSal} día${I.diasSal === 1 ? '' : 's'}</span>${I.g.ent.length ? `<span class="e">↘ Entra</span>` : ''}` : `${I.g.sal.length ? `<span class="s">↗ Sale</span>` : ''}${ultTxt ? `<span class="u" title="${I.ultSal ? 'Última salida: ' + aseoDiaTxt_(I.ultSal) : ''}">${ultTxt}</span>` : ''}${I.g.ent.length ? `<span class="e">↘ Entra</span>` : ''}`;
   const meta = [];
   const solB = adSolBtns_(I); // solicitudes de salida tardía / entrada temprana: se aceptan directo en la card
   const info = !!(I.aviso && I.aviso.c === 'ext'), noAdm = typeof clModoPersonal_ === 'function' && clModoPersonal_(); // v2781: la card «Extendió» es solo informativa (sin asignar, estados ni arrastre; sin iconos para quien no es administrador)
@@ -70786,8 +70786,8 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
     const pos = min => Math.max(0, Math.min(100, (min - 360) / (1320 - 360) * 100)); // eje 6:00 → 22:00
     const linea = I => { // mismas flechitas que la parte superior de las cards
       if (I.tarea) { const t = I.t || {}; return `<span class="tb-tt" title="${pcEsc(t.titulo || '')}">${pcEsc(t.titulo || 'Tarea')}</span>`; }
-      const ult = !I.g.sal.length && !I.esCopia ? (I.diasUlt == null ? 'Sin salida previa' : I.diasUlt === 0 ? 'Salida hoy' : `Salida hace ${I.diasUlt} día${I.diasUlt === 1 ? '' : 's'}`) : '';
-      const h = I.esCopia && I.xs ? `<span class="s">Salida hace ${I.diasSal} día${I.diasSal === 1 ? '' : 's'}</span>${I.g.ent.length ? '<span class="e">↘ Entra</span>' : ''}`
+      const ult = !I.g.sal.length && !I.esCopia ? (I.diasUlt == null ? 'Sin salida previa' : I.diasUlt === 0 ? 'Salió hoy' : `Salió hace ${I.diasUlt} día${I.diasUlt === 1 ? '' : 's'}`) : '';
+      const h = I.esCopia && I.xs ? `<span class="s">Salió hace ${I.diasSal} día${I.diasSal === 1 ? '' : 's'}</span>${I.g.ent.length ? '<span class="e">↘ Entra</span>' : ''}`
         : `${I.g.sal.length ? '<span class="s">↗ Sale</span>' : ''}${ult ? `<span class="u">${ult}</span>` : ''}${I.g.ent.length ? '<span class="e">↘ Entra</span>' : ''}`;
       return `<span class="tb-mv">${h || '<span class="u">Sin movimiento</span>'}</span>`;
     };
@@ -71178,7 +71178,7 @@ function bwMov_(I, mov) {
     const ex = adExtraInsumos_(I), exE = !!I.xe; let exPuesto = false;
     const caja = (cls, rot, evs) => { const aqui = ex && ((cls === 'e') === exE); if (aqui) exPuesto = true; return `<div class="bw-b ${cls}"><b>${rot}</b>${evs.map(e => `<div class="bw-l">${quita(e.tit)}${e.chip || ''}${e.sub ? (e.chip ? ' ' : ' · ') + e.sub : ''}${e.ic || ''}</div>`).join('')}${aqui ? ex : ''}</div>`; };
     const S = E.filter(e => e.cls === 's' || e.cls === 'a'), N = E.filter(e => e.cls === 'e');
-    const rotS = I.esCopia && I.xs ? `Salida hace ${I.diasSal} día${I.diasSal === 1 ? '' : 's'}` : '↗ Sale', uTxt = ((String(mov).match(/<span class="u"[^>]*>(.*?)<\/span>/) || [])[1] || '').trim(), u = '';
+    const rotS = I.esCopia && I.xs ? `Salió hace ${I.diasSal} día${I.diasSal === 1 ? '' : 's'}` : '↗ Sale', uTxt = ((String(mov).match(/<span class="u"[^>]*>(.*?)<\/span>/) || [])[1] || '').trim(), u = '';
     if (uTxt) S.push({ cls: 'u', tit: uTxt, sub: '' }); // «Salida hace N días» → dentro del recuadro rojo de Sale
     if (!S.length && !N.length) return mov + ex;
     const h = `<div class="bw-mv">${S.length ? caja('s', rotS, S) : ''}${N.length ? caja('e', '↘ Entra', N) : ''}${u}</div>`;
