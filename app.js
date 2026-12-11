@@ -63506,6 +63506,9 @@ function pcMovAlojGrupos_(cols, dia) {
     if (!m.has(k)) m.set(k, { k, aloj: x.aloj, hid, sal: [], ent: [], estId: hid ? inspId(hid, x) : '', soloEnt: true });
     m.get(k).ent.push(x);
   });
+  // v2784: una reserva que cambió de fechas y ahora ENTRA este día no se lista además como salida: es un solo registro (el de entrada, con su aviso de cambio).
+  m.forEach(g => { if (!g.ent.length || !g.sal.length) return; const E = new Set(g.ent.map(x => String(x.b.Id))); g.sal = g.sal.filter(x => !(x.ext && E.has(String(x.b.Id))));
+    if (!g.sal.length) { g.soloEnt = true; if (g.hid && !g.estId) g.estId = inspId(g.hid, g.ent[0]); } });
   // Alojamientos SIN salida hoy cuyo estado de aseo se actualizó hoy (bot o sistema):
   // misma card, con la reserva en curso si la hay.
   const hoy = dia || (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
@@ -71152,7 +71155,7 @@ function adEvsBuild_(I, adEv_, ex) { // ex(x, tipo): detalle de la reserva bajo 
   const evs = [], fch = x => ex ? `📅 ${pcFmtDiaC_(x.arr)} → ${pcFmtDiaC_(x.dep)}` : '', nNo = x => `${ex ? '🌙 ' : ''}${x.noches} noche${x.noches === 1 ? '' : 's'}`, nHu = x => { if (!ex) return ''; const b = x.b || {}, n = Number(b.NumberOfGuests) || (Number(b.Adults) || 0) + (Number(b.Children) || 0); return n ? `👥 ${n} huésped${n === 1 ? '' : 'es'}` : ''; };
   I.g.sal.forEach(x => {
     const t = aseoTardRec_(x.b.Id), canc = x.cambio && x.cambio.k === 'cancelada';
-    evs.push(adEv_('s', t ? aseoHoraTxt_(t.hora) : 'Sale', `${canc ? 'Cancelada · ' : 'Sale '}${pcEsc(x.b.GuestName || 'Sin nombre')}`, [nNo(x), nHu(x), fch(x), ex ? '' : x.b.Source, t && !ex ? `salida tardía ${t.aceptada ? 'aceptada' : 'pendiente'}` : '', I.esCopia ? `salió el ${aseoDiaTxt_(I.g.reprogDe)}` : ''].filter(Boolean).map(pcEsc).join(' · '), ex ? ex(x, 'sal') : ''));
+    evs.push(adEv_('s', x.ext && !canc ? 'Sigue' : t ? aseoHoraTxt_(t.hora) : 'Sale', `${canc ? 'Cancelada · ' : x.ext ? 'Sigue hospedado · ' : 'Sale '}${pcEsc(x.b.GuestName || 'Sin nombre')}`, [nNo(x), nHu(x), fch(x), ex ? '' : x.b.Source, t && !ex ? `salida tardía ${t.aceptada ? 'aceptada' : 'pendiente'}` : '', I.esCopia ? `salió el ${aseoDiaTxt_(I.g.reprogDe)}` : ''].filter(Boolean).map(pcEsc).join(' · '), ex ? ex(x, 'sal') : ''));
   });
   if (I.noSale) { const r = (ASEO.nosale || {})[String(I.xs.b.Id)] || {}; evs.push(adEv_('a', r.at ? aseoHora_(r.at) : 'Ahora', '<span style="color:#dc2626">Aún no desaloja</span>', r.by ? 'Reportado por ' + pcEsc(String(r.by)) : '')); }
   I.g.ent.forEach(x => {
