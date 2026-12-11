@@ -60705,6 +60705,14 @@ function tdCss_() {
   .td-igtg{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:5px;width:100%;margin-top:8px;padding:5px 8px;border-top:1px dashed #e2e8f0;color:#6d28d9;font-size:11.5px;font-weight:600;cursor:pointer;border-radius:0 0 8px 8px}
   .td-igtg:hover{background:#f5f3ff}.td-igtg.ab{color:#475569}
   .td-hijos{display:flex;flex-direction:column;gap:2px;margin:6px -6px -4px;padding:3px;background:#fff;border-radius:8px}
+  .td-ig2{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+  .td-ig2-l{display:flex;flex-direction:column;gap:10px;min-width:0}.td-ig2-l .ad-card{cursor:pointer;margin:0}
+  html body .td-ig2-l .ad-card.sel{outline:3px solid #0f172a;outline-offset:2px}
+  .td-ig2-r{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;min-width:0;position:sticky;top:8px;max-height:calc(100vh - 110px);overflow:auto}
+  .td-ig2-h{padding-bottom:12px;margin-bottom:10px;border-bottom:1px solid #eef0f3}.td-ig2-h .tt{display:flex;align-items:center;gap:10px}.td-ig2-h .tt b{flex:1;min-width:0;font-size:18px;font-weight:800;color:#0f172a}
+  .td-ig2-h .ss{margin-top:4px;font-size:12.5px;color:#475569}.td-ig2-h .pp{margin-top:8px}.td-ig2-h .pl-cb2{margin-top:8px}
+  .td-ig2-r .td-hijos{display:block;columns:340px;column-gap:16px;margin:0;padding:0}.td-ig2-r .td-hijos .td-hf{break-inside:avoid;margin-bottom:3px;padding:6px 8px;font-size:12px}.td-ig2-r .td-hijos .td-hsec{break-after:avoid;break-inside:avoid}
+  @media (max-width:820px){.td-ig2{grid-template-columns:1fr}.td-ig2-r{position:static;max-height:none}}
   .td-hsec{font-size:10.5px;font-weight:800;color:#4338ca;text-transform:uppercase;letter-spacing:.05em;padding:6px 6px 2px;border-top:1px solid #eef0f3}.td-hsec:first-child{border-top:0}.td-hsec b{color:#94a3b8;font-weight:700;margin-left:4px}
   .td-hf{display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:11.5px;min-width:0;color:#0f1729;background:color-mix(in srgb,var(--c) 16%,#fff);border-left:3px solid var(--c)}
   .td-hf:hover{background:color-mix(in srgb,var(--c) 26%,#fff)}
@@ -60913,7 +60921,7 @@ function tdBarra_(pc, titulo) { if (typeof plCss_ === 'function') plCss_(); retu
 function tdCard_(r, dia, o) {
   o = o || {};
   const est = tdEst_(r, dia), T = TD_TIPO[tdTipoK_(r)], ig = tdEsIG_(r);
-  const pers = tarPersonalList_(r), sel = TAR_STATE.dr && TAR_STATE.dr.id === r.ID && !TAR_STATE.dr.hijo;
+  const pers = tarPersonalList_(r), sel = o.lista ? o.selId === r.ID : TAR_STATE.dr && TAR_STATE.dr.id === r.ID && !TAR_STATE.dr.hijo;
   const oc = tarOcur_(r.ID, tdIsoDe_(r, dia)), tc = ig ? AT_DEPTO.inspeccion.c : T.c;
   let flag = tdAvisoLim_(r, dia);
   const prioEf = tdPrioEf_(r, dia);
@@ -60925,23 +60933,34 @@ function tdCard_(r, dia, o) {
   if (tarEsRec_(r)) { const ini = typeof tarRecInicio_ === 'function' ? tarRecInicio_(r) : ''; meta.push(`<span>${ini ? 'Desde ' + esc(tarFmtFecha_(ini).replace(/ \d{4}$/, '')) : 'Hasta resolverse'}</span>`); } else if ((r.Naturaleza || '') === 'Recurrente') meta.push('<span>↻ Recurrente</span>');
   if (r.Origen === 'Bot WhatsApp') meta.push('<span>🤖 Bot</span>');
   if (r.Proceso_Codigo) meta.push(`<span>📘 ${esc(r.Proceso_Codigo)}</span>`);
-  const hijos = ig ? tdIGAlojs_(r).map(h => [h, tdIGRetraso_(r, h).ret]).sort((a, b) => b[1] - a[1]).map(x => x[0]) : [], ab = ig && (TAR_STATE.igAb || new Set()).has(r.ID), av = ig ? tdIGAvance_(r, dia) : null;
+  const hijos = ig ? tdIGAlojs_(r).map(h => [h, tdIGRetraso_(r, h).ret]).sort((a, b) => b[1] - a[1]).map(x => x[0]) : [], ab = ig && !o.lista && (TAR_STATE.igAb || new Set()).has(r.ID), av = ig ? tdIGAvance_(r, dia) : null;
   const ico = ig ? '📝' : tarEsRec_(r) ? '📌' : '📋';
   const abrir = o.cal ? `tdAbrirEn_('${esc(r.ID)}','${dia}')` : `tdAbrir_('${esc(r.ID)}')`;
-  return `<div class="ad-card tipo est-tint td-card ${ig ? 'td-ig' : ''} ${sel ? 'sel' : ''} ${est === 'Cancelado' ? 'ghost' : ''}" data-k="${esc(r.ID)}" style="--tc:${tc};--sc:${TD_EST[est] || '#94a3b8'}${tdIGVars_(r)}" onclick="${abrir}"
+  return `<div class="ad-card tipo est-tint td-card ${ig ? 'td-ig' : ''} ${sel ? 'sel' : ''} ${est === 'Cancelado' ? 'ghost' : ''}" data-k="${esc(r.ID)}" style="--tc:${tc};--sc:${TD_EST[est] || '#94a3b8'}${tdIGVars_(r)}" onclick="${o.lista ? `tdIGSel_('${esc(r.ID)}')` : abrir}"
       draggable="true" ondragstart="${o.cal ? `tarDragStart(event,'${esc(r.ID)}','${tdIsoDe_(r, dia)}')` : `tdDragStart_(event,'${esc(r.ID)}')`}" ondragend="adDragEnd_(event)">
     <div class="r1"><span class="code">${esc(tdCodigo_(r))}</span><span title="${prioEf !== (r.Prioridad || 'Medio') ? 'Prioridad subida automáticamente por la fecha límite (elegida: ' + esc(r.Prioridad || 'Medio') + ')' : ''}">${prio4Html_(prioEf, true, `tdPrioCiclo_('${esc(r.ID)}')`)}</span><span class="prop">${ico} ${esc(r.Nombre || 'Sin nombre')}</span></div>
     ${flag}
     <div class="r2">${meta.join('<span class="sep"></span>')}</div>
     <div class="r3">${pers.length ? `<span class="ad-avs">${pers.map(n => adNom_(n)).join('')}</span>` : '<span class="ad-un">Sin asignación</span>'}<span class="sp"></span>${ig ? `<span class="ad-gd" title="Alojamientos">🏠 ${hijos.length}</span>` : ''}${r.WhatsApp === 'Sí' ? '<span class="ad-gd" title="Envía WhatsApp">💬</span>' : ''}${oc && oc.Comentarios ? '<span class="ad-gd" title="Tiene comentarios">🗒</span>' : ''}<button type="button" class="ad-det" onclick="event.stopPropagation();${abrir}">Detalles</button>${ig ? `<button type="button" class="ad-det" title="Editar el inventario" onclick="event.stopPropagation();tarOpenPanel('${esc(r.ID)}')">✎ Editar</button>` : ''}</div>
     ${ig ? '' : tdQs_(r.ID, est, dia)}${av != null ? tdBarra_(av, 'Avance de los alojamientos') : ''}
-    ${ig && hijos.length ? `<button type="button" class="td-igtg ${ab ? 'ab' : ''}" onclick="event.stopPropagation();tdIGToggle_('${esc(r.ID)}')" title="${ab ? 'Ocultar' : 'Ver'} los alojamientos">${ab ? '▴ Ocultar' : '▾ Ver'} ${hijos.length} alojamiento${hijos.length === 1 ? '' : 's'}</button>` : ''}
+    ${ig && hijos.length && !o.lista ? `<button type="button" class="td-igtg ${ab ? 'ab' : ''}" onclick="event.stopPropagation();tdIGToggle_('${esc(r.ID)}')" title="${ab ? 'Ocultar' : 'Ver'} los alojamientos">${ab ? '▴ Ocultar' : '▾ Ver'} ${hijos.length} alojamiento${hijos.length === 1 ? '' : 's'}</button>` : ''}
     ${ab ? `<div class="td-hijos" onclick="event.stopPropagation()">${tdHijosPorEd_(r, hijos, dia)}</div>` : ''}
   </div>`;
 }
 // Renglón desplegable de un alojamiento dentro de la inspección general (sin cards anidadas: aprovecha todo el ancho).
 //   Encabezado: ▸ código · nombre · estado · % de plantilla. Desplegado: estados rápidos y «Abrir formulario».
 // Alojamientos del inventario agrupados por edificio (orden A–G: Cumbres, Baja California, Oaxaca, José Cárdenas, Matamoros, Sevilla, Versalles; luego el resto).
+window.tdIGSel_ = function (id) { TAR_STATE.igSel = id; tarRender(); };
+// Inventarios › «Por inventario»: panel derecho con el detalle del inventario elegido y su lista de alojamientos.
+function tdIGDetalle_(r, dia) {
+  const hijos = tdIGAlojs_(r).map(h => [h, tdIGRetraso_(r, h).ret]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const p = r.Plantilla && ASEO.pl.lista ? ASEO.pl.lista[r.Plantilla] : null, pers = tarPersonalList_(r), av = tdIGAvance_(r, dia), fl = tdLimite_(r, dia), pg = tdProgCorto_(r);
+  const sub = ['📋 ' + esc(p ? p.titulo : 'Sin plantilla'), `🏠 ${hijos.length} alojamiento${hijos.length === 1 ? '' : 's'}`, pg ? esc(pg) : '', fl ? '⏳ Límite ' + esc(tarFmtFecha_(fl)) : ''].filter(Boolean).join(' · ');
+  return `<div class="td-ig2-h"><div class="tt"><b>📝 ${esc(r.Nombre || 'Inventario')}</b><button type="button" class="ad-det" onclick="tdAbrirEn_('${esc(r.ID)}','${dia}')">Detalles</button></div>
+      <div class="ss">${sub}</div>
+      <div class="pp">${pers.length ? `<span class="ad-avs">${pers.map(n => adNom_(n)).join('')}</span>` : '<span class="ad-un">Sin asignación</span>'}</div>${av != null ? tdBarra_(av, 'Avance de los alojamientos') : ''}</div>
+    ${hijos.length ? `<div class="td-hijos">${tdHijosPorEd_(r, hijos, dia)}</div>` : '<div class="pc-mv-empty">Este inventario no tiene alojamientos</div>'}`;
+}
 function tdHijosPorEd_(r, hijos, dia) {
   const G = new Map(); hijos.forEach(h => { const E = alojEdif_(h), k = E ? E.k : '~' + ckPropDe_(h, ''), t = E ? E.nom : ckPropDe_(h, '').replace(/^Calle\s+/i, ''); if (!G.has(k)) G.set(k, { k, t, L: [] }); G.get(k).L.push(h); });
   const ord = k => { const i = ED_ORDEN.indexOf(k); return i < 0 ? 99 : i; };
@@ -61099,7 +61118,7 @@ function tdTablero_(O, dia) {
   const card = x => tdCard_(x.r, x.iso, { cal: true, fecha: true });
   let cols;
   const ymV = TAR_STATE.mes || tarIso_(tarToday_()).slice(0, 7), vac = `No hay tareas ni recordatorios en ${bnEfeMesLabel_(ymV).toLowerCase()}`;
-  if (lvSub && vista === 'inventario') { const L = ord(O.filter(x => tdEsIG_(x.r))); return L.length ? `<div class="ad-board">${L.map(x => `<div class="ad-col">${card(x)}</div>`).join('')}</div>` : `<div class="pc-mv-empty">${vac}</div>`; } // las cards de colores de cada inventario (las de la antigua vista «Por estado»)
+  if (lvSub && vista === 'inventario') { const L = ord(O.filter(x => tdEsIG_(x.r))); if (!L.length) return `<div class="pc-mv-empty">${vac}</div>`; const S = L.find(x => x.r.ID === TAR_STATE.igSel) || L[0]; return `<div class="td-ig2"><div class="td-ig2-l">${L.map(x => tdCard_(x.r, x.iso, { cal: true, fecha: true, lista: true, selId: S.r.ID })).join('')}</div><div class="td-ig2-r">${tdIGDetalle_(S.r, S.iso)}</div></div>`; } // v2820: lista de inventarios a la izquierda y detalle con sus alojamientos a la derecha // las cards de colores de cada inventario (las de la antigua vista «Por estado»)
   if (lvSub && (vista === 'propiedad' || vista === 'usuario')) return tdLvBoard_(O, vista, vac);
   if (vista === 'usuario') {
     const N = [...new Set(O.flatMap(x => tarPersonalList_(x.r)))].sort((a, b) => a.localeCompare(b, 'es')), sin = O.filter(x => !tarPersonalList_(x.r).length);
