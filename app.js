@@ -393,9 +393,9 @@ const SYS_MODULE_LIST = [
 const SYS_MODULE_EXTRAS = {
   registros: ['efectivo'],
   personas:  ['huespedes', 'inquilinos', 'proveedores', 'dir-inquilinos'],
-  aseo:      ['breezeway', 'objetos'], // v2806: quien ve Operaciones ve también su sección «Objetos olvidados»
+  aseo:      ['breezeway'],
   'reportes-tecnicos': ['aseo'], // quien tenía Reportes técnicos ve Aseo (ahí vive Mantenimiento)
-  breezeway: ['aseo', 'objetos'], // empleados que ya tenían Breezeway ven el módulo Aseo completo
+  breezeway: ['aseo'], // empleados que ya tenían Breezeway ven el módulo Aseo completo
   mercado:   ['geometrika'], // quien ve Investigación de mercados ve también GeoMetrika
   lodgify:   ['reservas-detalles', 'mensajes', 'rentas-lp', 'marketing', 'mercado', 'geometrika'], // quien gestiona reservas ve Rentas de largo plazo y Marketing
   inquilinos: ['rentas-lp', 'marketing'], 'dir-inquilinos': ['rentas-lp'], 'reservas-nueva': ['rentas-lp', 'marketing'], 'rentas-lp': ['marketing'],
