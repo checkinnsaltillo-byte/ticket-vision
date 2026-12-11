@@ -70587,10 +70587,10 @@ function adCard_(I) {
     ${I.aviso && I.aviso.cb ? `<div class="mv-alert${I.aviso.cb.k === 'extendida' ? ' amar' : ''}" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
     <div class="r2">${catP}${axEx_(I.asigId).chat ? '<span class="chat" title="Card generada desde el chat de WhatsApp (no había limpieza prevista)">💬 Desde el chat</span>' : ''}</div>
     ${camasR}
-    <div class="mv bw-mvw">${bwMov_(I, mov)}</div>
+    <div class="mv bw-mvw">${bwMov_(I, mov, info ? '' : nsChip)}</div>
     ${bwEvHtml_(I)}
     </div>
-    <div class="r3" ${info && noAdm ? 'style="display:none!important"' : ''}>${info ? '' : nsChip + equipo}<span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}</div>
+    <div class="r3" ${info && noAdm ? 'style="display:none!important"' : ''}>${info ? '' : equipo}<span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}</div>
     ${(ids => ids.length ? `<div class="ad-incrow"><button type="button" class="ad-incchip" title="Ver la incidencia" onclick="event.stopPropagation();axIncAbrir_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}','${aseoDia_()}')">⚠️ ${ids.length > 1 ? `Incidencias (${ids.length})` : 'Incidencia'}${ids.some(id => { const r = axIncRow_(id); return r && icLigsVal_(r).length; }) ? ' (tarea)' : ''}</button></div>` : '')(axEx_(I.asigId).incidencia ? axIncActivas_(I.asigId) : [])}
     ${axObjChipRow_(I)}
     ${info ? '' : adEstRapido_(I.asigId, I.hid, I.selE, false, false) + plB}
@@ -71195,13 +71195,13 @@ function adEvsBuild_(I, adEv_, ex) { // ex(x, tipo): detalle de la reserva bajo 
 }
 // «Sale» / «Entra» como dos cuadros (rojo / verde) con los datos de la Línea del día: nombre, noches, medio de reserva y clasificación.
 function bwChips_(mov) { const g = c => (String(mov).match(new RegExp('<span class="' + c + '"[^>]*>.*?<\\/span>')) || [''])[0]; return g('s') + g('e'); }
-function bwMov_(I, mov) {
+function bwMov_(I, mov, ns) { // ns: chip «¿No ha desalojado?» (vista simple) → dentro de «Sale»
   try {
     const E = adEvsBuild_(I, (cls, h, tit, sub) => ({ cls, tit, sub }));
     const ix = { s: 0, e: 0 };
     E.forEach(e => { if (e.cls === 's' || e.cls === 'e') { const x = (e.cls === 's' ? I.g.sal : I.g.ent)[ix[e.cls]++]; if (x) { const b = x.b || {}, n = Number(b.NumberOfGuests) || (Number(b.Adults) || 0) + (Number(b.Children) || 0);
       e.sub = String(e.sub || '').replace(/^\d+ noches?( · )?/, '').replace(/(^| · )(entrada temprana|salida tardía) (aceptada|pendiente)/g, ''); if (b.Source) { const P = e.sub.split(' · '), i = P.indexOf(pcEsc(b.Source)); if (i >= 0) P.splice(i, 1); e.sub = P.join(' · '); e.chip = bwSrcChip_(b.Source); } e.ic = (n ? `<span class="bw-i" title="Personas">👥 ${n}</span>` : '') + (x.noches ? `<span class="bw-i" title="Noches">🌙 ${x.noches}</span>` : ''); } } });
-    E.forEach(e => { if (e.cls === 'a') e.tit = '<span class="ad-sol ns" style="margin:3px 0 1px">🚨 No ha desalojado</span>'; });
+    E.forEach(e => { if (e.cls === 'a') { e.tit = ns || '<span class="ad-sol ns" style="margin:3px 0 1px">🚨 No ha desalojado</span>'; ns = ''; } });
     const quita = t => String(t).replace(/^(Sale|Entra) /, '');
     const ex = adExtraInsumos_(I), exE = !!I.xe; let exPuesto = false;
     const caja = (cls, rot, evs) => { const aqui = ex && ((cls === 'e') === exE); if (aqui) exPuesto = true; return `<div class="bw-b ${cls}"><b>${rot}</b>${evs.map(e => `<div class="bw-l">${quita(e.tit)}${e.chip || ''}${e.sub ? (e.chip ? ' ' : ' · ') + e.sub : ''}${e.ic || ''}</div>`).join('')}${aqui ? ex : ''}</div>`; };
@@ -71209,6 +71209,7 @@ function bwMov_(I, mov) {
     const rotS = '↗ Sale', uTxt = ((String(mov).match(/<span class="u"[^>]*>(.*?)<\/span>/) || [])[1] || '').trim(), u = '';
     if (I.esCopia && I.xs) S.unshift({ cls: 'u', tit: `Salió hace ${I.diasSal} día${I.diasSal === 1 ? '' : 's'}`, sub: '' }); // v2788: mismo rótulo «↗ Sale» en las reprogramadas
     if (uTxt) S.push({ cls: 'u', tit: uTxt, sub: '' }); // «Salida hace N días» → dentro del recuadro rojo de Sale
+    if (ns && S.length) S.push({ cls: 'a', tit: ns, sub: '' });
     if (!S.length && !N.length) return mov + ex;
     const h = `<div class="bw-mv">${S.length ? caja('s', rotS, S) : ''}${N.length ? caja('e', '↘ Entra', N) : ''}${u}</div>`;
     return h + (ex && !exPuesto ? ex : '');
