@@ -393,9 +393,9 @@ const SYS_MODULE_LIST = [
 const SYS_MODULE_EXTRAS = {
   registros: ['efectivo'],
   personas:  ['huespedes', 'inquilinos', 'proveedores', 'dir-inquilinos'],
-  aseo:      ['breezeway'],
+  aseo:      ['breezeway', 'objetos'], // v2806: quien ve Operaciones ve también su sección «Objetos olvidados»
   'reportes-tecnicos': ['aseo'], // quien tenía Reportes técnicos ve Aseo (ahí vive Mantenimiento)
-  breezeway: ['aseo'], // empleados que ya tenían Breezeway ven el módulo Aseo completo
+  breezeway: ['aseo', 'objetos'], // empleados que ya tenían Breezeway ven el módulo Aseo completo
   mercado:   ['geometrika'], // quien ve Investigación de mercados ve también GeoMetrika
   lodgify:   ['reservas-detalles', 'mensajes', 'rentas-lp', 'marketing', 'mercado', 'geometrika'], // quien gestiona reservas ve Rentas de largo plazo y Marketing
   inquilinos: ['rentas-lp', 'marketing'], 'dir-inquilinos': ['rentas-lp'], 'reservas-nueva': ['rentas-lp', 'marketing'], 'rentas-lp': ['marketing'],
@@ -69770,6 +69770,7 @@ function clVeTodo_(yo) { return !!clSupDe_(yo).ver; } // v2696: sin excepciones 
 // sup = { ver: cards de todo el personal, asignar: responsables, validar: estados, reprog: cambiar fecha }
 const CL_SUP = [['ver', '👁 Ver las cards de todo el personal', 'Ve las cards y tareas de Limpieza e Inspección de todo el personal, las incidencias ligadas a ellas y todos los objetos olvidados; de lo demás, solo lo suyo'], ['asignar', '👥 Asignar o cambiar responsables', 'Puede asignar personal también en las cards que aún no tienen a nadie'], ['validar', '✅ Validar estados', 'Puede validar (o quitar la validación de) un aseo marcado como Terminado'], ['reprog', '📅 Reprogramar', 'Puede cambiar la fecha de un aseo desde la ventana de detalles'], ['programar', '🪄 Programar limpiezas', 'Le aparece el botón «Programar limpiezas del día», con la ventana completa y todas sus funciones'], ['crear', '➕ Crear tareas', 'Le aparece el botón «Nueva tarea» para crear tareas de Limpieza e Inspección (no de otras áreas). Activa de inicio']];
 function clSupDe_(yo) { const P = ((typeof ASEO !== 'undefined' && ASEO.autonotif) || {}).perfiles || {}, k = yo ? Object.keys(P).find(x => clMisma_(x, yo)) : ''; return k && P[k].rol === 'supervisor' ? (P[k].sup || {}) : {}; }
+function clEsSup_() { try { if (!clModoPersonal_()) return false; const yo = clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || '', P = ((typeof ASEO !== 'undefined' && ASEO.autonotif) || {}).perfiles || {}, k = yo ? Object.keys(P).find(x => clMisma_(x, yo)) : ''; return !!(k && P[k].rol === 'supervisor'); } catch (_) { return false; } }
 function clCap_(c) { if (!(typeof clModoPersonal_ === 'function' && clModoPersonal_())) return true; const yo = clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || ''; if (c === 'crear') { const P = ((typeof ASEO !== 'undefined' && ASEO.autonotif) || {}).perfiles || {}, k = yo ? Object.keys(P).find(x => clMisma_(x, yo)) : ''; return !!(k && P[k].rol === 'supervisor' && (P[k].sup || {}).crear !== false); } return !!clSupDe_(yo)[c]; }
 // v2748: el Supervisor con «Ver» ve de todo el personal solo Limpieza e Inspección; Mantenimiento, Administrativo e Insumos, solo si está etiquetado.
 function clEsMioT_(nombres, tipo) { const yo = clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || ''; return (nombres || []).some(n => clMisma_(n, yo)) || (clVeTodo_(yo) && (tipo === 'limpieza' || tipo === 'inspeccion')); }
@@ -71595,7 +71596,7 @@ function adEmpFiltrar_(dr) {
     const mod = document.getElementById('module-aseo');
     const esInc = typeof IC !== 'undefined' && !!(IC.f || IC.dr);
     const on = !!(dr && mod && !mod.classList.contains('hidden') && clModoPersonal_() && !esInc && !(window.ASEO && ASEO._dr && (ASEO._dr.k === 'rbp' || (ASEO._dr.form && ASEO._tf && !ASEO._tf.id && clCap_('crear'))))); // «Programar limpiezas» (supervisor) se muestra completa
-    dr.classList.toggle('emp-lim', on); dr.classList.toggle('cap-reprog', on && clCap_('reprog'));
+    dr.classList.toggle('emp-lim', on); dr.classList.toggle('cap-reprog', on && clCap_('reprog')); dr.classList.toggle('es-sup', on && clEsSup_());
     const db = dr.querySelector('.ad-db'); if (!db) return;
     let kind = '';
     Array.from(db.children).forEach(el => {
@@ -71611,7 +71612,7 @@ function adEmpFiltrar_(dr) {
 }
 (function () {
   if (window._adEmpObs) return; window._adEmpObs = true;
-  const st = document.createElement('style'); st.textContent = '#ad-drawer.emp-lim .ad-ft{display:none!important}#ad-drawer.emp-lim.cap-reprog .adx-adm.adx-fecha{display:block!important}html body #module-aseo.cl-emp.cap-asignar .ad-asg{display:inline-block!important;pointer-events:auto!important}body.cl-emp-u #module-aseo:not(.cap-prog) #aseo-prog-btn,html body #module-aseo.cl-emp:not(.cap-prog) #aseo-prog-btn{display:none!important}html body #module-aseo.cl-emp.cap-prog #aseo-prog-btn{display:inline-flex!important}html body #module-aseo .cl-title #aseo-prog-btn{margin-left:auto;flex:none;height:36px;box-sizing:border-box;align-items:center;gap:7px;padding:0 13px;border-radius:10px;border:1px solid #0f766e;font:600 13px/1 Inter,system-ui,sans-serif;letter-spacing:0;cursor:pointer;white-space:nowrap}html body #module-aseo .cl-title #aseo-prog-btn svg{width:17px;height:17px;flex:none}html body #module-aseo .cl-title .ck2-sync+#aseo-prog-btn{margin-left:8px}html body #module-aseo .cl-title #aseo-prog-btn+.cl-gear-w{margin-left:8px}'; document.head.appendChild(st);
+  const st = document.createElement('style'); st.textContent = '#ad-drawer.emp-lim.es-sup .adx-adm.adx-rv{display:block!important}#ad-drawer.emp-lim.es-sup .adx-emp.adx-avs{display:none!important}#ad-drawer.emp-lim .ad-ft{display:none!important}#ad-drawer.emp-lim.cap-reprog .adx-adm.adx-fecha{display:block!important}html body #module-aseo.cl-emp.cap-asignar .ad-asg{display:inline-block!important;pointer-events:auto!important}body.cl-emp-u #module-aseo:not(.cap-prog) #aseo-prog-btn,html body #module-aseo.cl-emp:not(.cap-prog) #aseo-prog-btn{display:none!important}html body #module-aseo.cl-emp.cap-prog #aseo-prog-btn{display:inline-flex!important}html body #module-aseo .cl-title #aseo-prog-btn{margin-left:auto;flex:none;height:36px;box-sizing:border-box;align-items:center;gap:7px;padding:0 13px;border-radius:10px;border:1px solid #0f766e;font:600 13px/1 Inter,system-ui,sans-serif;letter-spacing:0;cursor:pointer;white-space:nowrap}html body #module-aseo .cl-title #aseo-prog-btn svg{width:17px;height:17px;flex:none}html body #module-aseo .cl-title .ck2-sync+#aseo-prog-btn{margin-left:8px}html body #module-aseo .cl-title #aseo-prog-btn+.cl-gear-w{margin-left:8px}'; document.head.appendChild(st);
   let obsDr = null;
   const att = () => { const dr = document.getElementById('ad-drawer'); if (!dr || dr === obsDr) return; obsDr = dr; new MutationObserver(() => adEmpFiltrar_(dr)).observe(dr, { childList: true }); adEmpFiltrar_(dr); };
   new MutationObserver(att).observe(document.body, { childList: true });
