@@ -17517,6 +17517,12 @@ app.post("/aseo/extra", async (req, res) => {
         const L = b.incs.slice(0, 30).map(x => ({ g: String((x && x.g) || "").replace(/[^\w-]/g, "").slice(0, 20), nota: String((x && x.nota) || "").trim().slice(0, 2000) })).filter(x => x.g);
         if (L.length) cur.incs = L; else delete cur.incs;
       }
+      if (typeof b.notas === "string") { const c = b.notas.trim().slice(0, 3000); if (c) { cur.notas = c; cur.notasBy = user; cur.notasAt = new Date().toISOString(); } else { delete cur.notas; delete cur.notasBy; delete cur.notasAt; } } // v2781: notas libres (no generan incidencia)
+      if (Array.isArray(b.rel)) { // v2781: reservas relacionadas (el huésped viene de / se cambia a otro alojamiento)
+        const iso = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || "")) ? String(x) : "";
+        const L = b.rel.slice(0, 20).map(x => ({ dir: x && x.dir === "a" ? "a" : "de", hid: String((x && x.hid) || "").replace(/\D/g, "").slice(0, 12), res: String((x && x.res) || "").replace(/\D/g, "").slice(0, 14), guest: String((x && x.guest) || "").trim().slice(0, 120), arr: iso(x && x.arr), dep: iso(x && x.dep), n: String((x && x.n) || "").trim().slice(0, 60) })).filter(x => x.hid);
+        if (L.length) cur.rel = L; else delete cur.rel;
+      }
       Object.assign(cur, { by: user, at: new Date().toISOString() });
       d[key] = cur; return cur;
     });
@@ -17527,6 +17533,8 @@ app.post("/aseo/extra", async (req, res) => {
       if (["checkout", "correctivo", "preventivo"].some(k => typeof b[k] === "boolean")) H.push(["Tipo de servicio", srvDe(a), srvDe(n)]);
       if (typeof b.incidencia === "boolean") H.push(["Incidencia", a.incidencia ? "Reportada" : "Sin incidencia", n.incidencia ? "Reportada" : "Sin incidencia"]);
       if (typeof b.archivada === "boolean") H.push(["Archivada", !!a.archivada, !!n.archivada]);
+      if (typeof b.notas === "string" && String(a.notas || "") !== String(n.notas || "")) H.push(["Notas", String(a.notas || "—").slice(0, 120), String(n.notas || "—").slice(0, 120)]);
+      if (Array.isArray(b.rel)) { const t = L => (L || []).map(x => `${x.dir === "a" ? "se cambia a" : "viene de"} ${x.n || x.hid}${x.guest ? " (" + x.guest + ")" : ""}`).join(", ") || "—"; if (t(a.rel) !== t(n.rel)) H.push(["Reservas relacionadas", t(a.rel).slice(0, 200), t(n.rel).slice(0, 200)]); }
       if (typeof b.comentarios === "string" && String(a.comentarios || "") !== String(n.comentarios || "")) H.push(["Comentarios", String(a.comentarios || "—").slice(0, 120), String(n.comentarios || "—").slice(0, 120)]);
       _histAdd(_histKey(key), H, user); }
     if (typeof b.incidencia === "boolean") _aseoAutoMarca(String(b.hid || _aseoHidDe(key)), "modificado", b.incidencia ? "Incidencia: ⚠️ reportada" : "Incidencia: ya no");
