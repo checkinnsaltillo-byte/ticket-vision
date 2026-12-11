@@ -70120,6 +70120,15 @@ function axvResHtml_(q) {
 }
 function axvBusca_() { const el = document.getElementById('axv-res'), inp = document.getElementById('axv-q'); if (el && inp && !el.hidden && !AXV.pick) el.innerHTML = axvResHtml_(inp.value); }
 window.axvBusca_ = axvBusca_;
+// v2791: la lista de «Reservas relacionadas» se cierra al oprimir fuera, al volver a oprimir el buscador o con Esc
+(function () {
+  const cierra = () => { const el = document.getElementById('axv-res'); if (el) el.hidden = true; };
+  document.addEventListener('mousedown', ev => { const el = document.getElementById('axv-res'), inp = document.getElementById('axv-q'); if (!el || !inp) return;
+    const t = ev.target, caja = document.getElementById('axv-add');
+    if (t === inp) { if (document.activeElement === inp) { if (el.hidden) window.axvAbre_(); else cierra(); } return; }
+    if (!el.hidden && !(caja && caja.contains(t))) cierra(); }, true);
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { const el = document.getElementById('axv-res'); if (el && !el.hidden) { cierra(); const inp = document.getElementById('axv-q'); if (inp) inp.blur(); } } }, true);
+})();
 window.axvAbre_ = function () { axvCarga_(); const el = document.getElementById('axv-res'); if (el) { el.hidden = false; axvBusca_(); } };
 function axvDato_(P) {
   if (!P) return null;
