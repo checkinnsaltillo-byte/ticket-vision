@@ -60711,7 +60711,7 @@ function tdCss_() {
   .td-ig2-r{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;min-width:0;position:sticky;top:8px;max-height:calc(100vh - 110px);overflow:auto}
   .td-ig2-h{padding-bottom:12px;margin-bottom:10px;border-bottom:1px solid #eef0f3}.td-ig2-h .tt{display:flex;align-items:center;gap:10px}.td-ig2-h .tt b{flex:1;min-width:0;font-size:18px;font-weight:800;color:#0f172a}
   .td-ig2-h .ss{margin-top:4px;font-size:12.5px;color:#475569}.td-ig2-h .pp{margin-top:8px}.td-ig2-h .pl-cb2{margin-top:8px}
-  .td-ig2-r .td-hijos{display:block;columns:340px;column-gap:16px;margin:0;padding:0}.td-ig2-r .td-hijos .td-hf{break-inside:avoid;margin-bottom:3px;padding:6px 8px;font-size:12px}.td-ig2-r .td-hijos .td-hsec{break-after:avoid;break-inside:avoid}
+  .td-ig2-r .td-hijos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px 16px;align-items:start;margin:0;padding:0}.td-ig2-r .td-hcol{display:flex;flex-direction:column;gap:3px;min-width:0}.td-ig2-r .td-hijos .td-hf{padding:6px 8px;font-size:12px}.td-ig2-r .td-hijos .td-hsec{border-top:0;padding:0 2px 4px}
   @media (max-width:820px){.td-ig2{grid-template-columns:1fr}.td-ig2-r{position:static;max-height:none}}
   .td-hsec{font-size:10.5px;font-weight:800;color:#4338ca;text-transform:uppercase;letter-spacing:.05em;padding:6px 6px 2px;border-top:1px solid #eef0f3}.td-hsec:first-child{border-top:0}.td-hsec b{color:#94a3b8;font-weight:700;margin-left:4px}
   .td-hf{display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:11.5px;min-width:0;color:#0f1729;background:color-mix(in srgb,var(--c) 16%,#fff);border-left:3px solid var(--c)}
@@ -60959,12 +60959,12 @@ function tdIGDetalle_(r, dia) {
   return `<div class="td-ig2-h"><div class="tt"><b>📝 ${esc(r.Nombre || 'Inventario')}</b><button type="button" class="ad-det" onclick="tdAbrirEn_('${esc(r.ID)}','${dia}')">Detalles</button></div>
       <div class="ss">${sub}</div>
       <div class="pp">${pers.length ? `<span class="ad-avs">${pers.map(n => adNom_(n)).join('')}</span>` : '<span class="ad-un">Sin asignación</span>'}</div>${av != null ? tdBarra_(av, 'Avance de los alojamientos') : ''}</div>
-    ${hijos.length ? `<div class="td-hijos">${tdHijosPorEd_(r, hijos, dia)}</div>` : '<div class="pc-mv-empty">Este inventario no tiene alojamientos</div>'}`;
+    ${hijos.length ? `<div class="td-hijos">${tdHijosPorEd_(r, hijos, dia, true)}</div>` : '<div class="pc-mv-empty">Este inventario no tiene alojamientos</div>'}`;
 }
-function tdHijosPorEd_(r, hijos, dia) {
+function tdHijosPorEd_(r, hijos, dia, cols) {
   const G = new Map(); hijos.forEach(h => { const E = alojEdif_(h), k = E ? E.k : '~' + ckPropDe_(h, ''), t = E ? E.nom : ckPropDe_(h, '').replace(/^Calle\s+/i, ''); if (!G.has(k)) G.set(k, { k, t, L: [] }); G.get(k).L.push(h); });
   const ord = k => { const i = ED_ORDEN.indexOf(k); return i < 0 ? 99 : i; };
-  return [...G.values()].sort((a, b) => ord(a.k) - ord(b.k) || a.t.localeCompare(b.t, 'es')).map(g => `<div class="td-hsec">🏢 ${esc(g.t)} <b>${g.L.length}</b></div>${g.L.map(h => tdHijoFila_(r, h, dia)).join('')}`).join('');
+  return [...G.values()].sort((a, b) => ord(a.k) - ord(b.k) || a.t.localeCompare(b.t, 'es')).map(g => `${cols ? '<div class="td-hcol">' : ''}<div class="td-hsec">🏢 ${esc(g.t)} <b>${g.L.length}</b></div>${g.L.map(h => tdHijoFila_(r, h, dia)).join('')}${cols ? '</div>' : ''}`).join('');
 }
 // Último REGISTRO de cada alojamiento en cada inventario (cualquiera: completo o inconcluso): fecha de su último guardado, estado y avance de ese ciclo.
 function tdIGRegMap_() {
