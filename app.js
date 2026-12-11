@@ -70158,7 +70158,8 @@ function axvPost_(k, hid, patch, campos, msg) {
 }
 window.axvGuardar_ = function (dir) {
   const I = adDrawerInfo_(), d = axvDato_(AXV.pick); if (!I || !d) return;
-  const k = String(I.asigId), L = (axEx_(k).rel || []).concat([Object.assign({ dir: dir === 'a' ? 'a' : 'de' }, d)]).slice(-20);
+  const og = x => (x && x.b && String(x.b.GuestName || '').trim()) || '', k = String(I.asigId);
+  const L = (axEx_(k).rel || []).concat([Object.assign({ dir: dir === 'a' ? 'a' : 'de', oh: String(I.hid || ''), od: (ASEO._dr && ASEO._dr.dia) || aseoDia_(), og: dir === 'a' ? (og(I.xs) || og(I.xe)) : (og(I.xe) || og(I.xs)) }, d)]).slice(-20);
   AXV.pick = null; axvPost_(k, String(I.hid || ''), { rel: L }, ['rel'], 'No se pudo guardar la reserva relacionada'); adPintar_(false);
 };
 window.axvQuitar_ = function (i) {
@@ -70166,6 +70167,22 @@ window.axvQuitar_ = function (i) {
   if (!confirm('¿Quitar esta reserva relacionada?')) return;
   L.splice(i, 1); axvPost_(k, String(I.hid || ''), { rel: L }, ['rel'], 'No se pudo quitar la reserva relacionada'); adPintar_(false);
 };
+// v2792: chip de reserva relacionada en la card, y su espejo en la card del otro alojamiento
+let _axvInv = null, _axvInvT = 0;
+function axvInv_() {
+  if (_axvInv && Date.now() - _axvInvT < 400) return _axvInv;
+  const M = {}; Object.entries((window.ASEO && ASEO.extra) || {}).forEach(([k, r]) => { (r && r.rel || []).forEach(x => { if (x && x.hid && x.oh && x.oh !== x.hid) (M[x.hid] = M[x.hid] || []).push(x); }); });
+  _axvInv = M; _axvInvT = Date.now(); return M;
+}
+function axvChipRow_(I) {
+  if (!I || !I.asigId) return '';
+  const C = [], ya = new Set(), add = (dir, n, g) => { const t = `${dir === 'a' ? '➡ Se cambia a' : '⬅ Viene de'} ${n || 'otro alojamiento'}${g ? ' · ' + g : ''}`; if (!ya.has(t)) { ya.add(t); C.push(t); } };
+  (axEx_(I.asigId).rel || []).forEach(x => add(x.dir, x.n || axvAl_(x.hid).c, x.guest));
+  if (I.hid) { const dia = I._dia || aseoDia_(), ids = new Set([].concat((I.g && I.g.sal) || [], (I.g && I.g.ent) || [], (I.g && I.g.cur) || []).map(x => String(x && x.b && x.b.Id)));
+    (axvInv_()[String(I.hid)] || []).forEach(x => { if (x.res ? ids.has(String(x.res)) : x.od === dia) { const a = axvAl_(x.oh); add(x.dir === 'a' ? 'de' : 'a', a.c || a.l, x.og); } }); }
+  if (!C.length) return '';
+  return `<div class="ad-incrow">${C.map(t => `<span class="ad-incchip" style="background:#0e7490;cursor:default" title="Reserva relacionada">🔗 ${pcEsc(t)}</span>`).join('')}</div>`;
+}
 function axvRelSec_(I, sec) {
   const k = String(I.asigId), L = axEx_(k).rel || [];
   const fila = (x, i) => `<div class="axv-row"><span class="axv-d ${x.dir === 'a' ? 'a' : 'de'}">${x.dir === 'a' ? '➡ Se cambia a' : '⬅ Viene de'}</span><div class="axv-t"><b>${pcEsc(x.n || axvAl_(x.hid).c || 'Alojamiento')}${x.guest ? ' · ' + pcEsc(x.guest) : ''}</b><span>${x.res ? axvPer_(x.arr, x.dep) : 'Solo el alojamiento, sin reserva'}</span></div><button type="button" class="axr-x" title="Quitar" onclick="axvQuitar_(${i})">✕</button></div>`;
@@ -70566,6 +70583,7 @@ function adCard_(I) {
     ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '', `<em class="bw-cd">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</em><i class="bw-pz">${prioH}</i>`)}
     <div class="bw-top"><div class="r1">${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, true)}</div>
     ${topChH}
+    ${axvChipRow_(I)}
     ${I.aviso && I.aviso.cb ? `<div class="mv-alert${I.aviso.cb.k === 'extendida' ? ' amar' : ''}" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
     <div class="r2">${catP}${axEx_(I.asigId).chat ? '<span class="chat" title="Card generada desde el chat de WhatsApp (no había limpieza prevista)">💬 Desde el chat</span>' : ''}</div>
     ${camasR}
@@ -70581,6 +70599,7 @@ function adCard_(I) {
     ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '', `<em class="bw-cd">${pcEsc(I.corto || '—')}</em><i class="bw-pz">${prioH}</i>`)}
     <div class="bw-top"><div class="r1">${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, false)}</div>
     ${topChH}
+    ${axvChipRow_(I)}
     ${I.aviso && I.aviso.cb ? `<div class="mv-alert${I.aviso.cb.k === 'extendida' ? ' amar' : ''}" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
     ${I.mant ? `<div class="flag ${I.mant.c}" title="Mantenimiento abierto en este alojamiento"><i></i>${I.mant.ico} ${pcEsc(I.mant.t)}</div>` : ''}
     ${meta.length ? `<div class="r2">${meta.join('<span class="sep"></span>')}</div>` : ''}

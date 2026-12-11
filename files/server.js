@@ -17520,7 +17520,7 @@ app.post("/aseo/extra", async (req, res) => {
       if (typeof b.notas === "string") { const c = b.notas.trim().slice(0, 3000); if (c) { cur.notas = c; cur.notasBy = user; cur.notasAt = new Date().toISOString(); } else { delete cur.notas; delete cur.notasBy; delete cur.notasAt; } } // v2781: notas libres (no generan incidencia)
       if (Array.isArray(b.rel)) { // v2781: reservas relacionadas (el huésped viene de / se cambia a otro alojamiento)
         const iso = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || "")) ? String(x) : "";
-        const L = b.rel.slice(0, 20).map(x => ({ dir: x && x.dir === "a" ? "a" : "de", hid: String((x && x.hid) || "").replace(/\D/g, "").slice(0, 12), res: String((x && x.res) || "").replace(/\D/g, "").slice(0, 14), guest: String((x && x.guest) || "").trim().slice(0, 120), arr: iso(x && x.arr), dep: iso(x && x.dep), n: String((x && x.n) || "").trim().slice(0, 60) })).filter(x => x.hid);
+        const L = b.rel.slice(0, 20).map(x => ({ dir: x && x.dir === "a" ? "a" : "de", hid: String((x && x.hid) || "").replace(/\D/g, "").slice(0, 12), res: String((x && x.res) || "").replace(/\D/g, "").slice(0, 14), guest: String((x && x.guest) || "").trim().slice(0, 120), arr: iso(x && x.arr), dep: iso(x && x.dep), n: String((x && x.n) || "").trim().slice(0, 60), oh: String((x && x.oh) || "").replace(/\D/g, "").slice(0, 12), od: iso(x && x.od), og: String((x && x.og) || "").trim().slice(0, 120) })).filter(x => x.hid); // v2792: origen (alojamiento, día y huésped) para el chip espejo
         if (L.length) cur.rel = L; else delete cur.rel;
       }
       Object.assign(cur, { by: user, at: new Date().toISOString() });
