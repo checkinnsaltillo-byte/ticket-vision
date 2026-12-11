@@ -69205,7 +69205,7 @@ function aseoEnsureCss_() {
   .ad-nm.pend{border:1.5px dashed color-mix(in srgb,var(--pc) 75%,#111)!important;background:#fff!important}.ad-card .ad-solr{gap:5px!important}
 .ad-topch{margin:5px 0 3px}.ad-topch .ad-sol{font-size:11.5px;padding:4px 10px}.ad-topch .ad-sol.pd{background:#f97316;color:#fff;border:0}.ad-topch .ad-sol.ok{background:#16a34a;color:#fff;border:0}.ad-topch .ad-sol.acc{background:#fff;color:#15803d;border:1px solid #16a34a}.ad-topch .ad-sol.acc:hover{background:#dcfce7}.ad-sol.ns{background:#dc2626;color:#fff}.ad-sol.mu{background:#e2e8f0;color:#475569}
 html body .ad-card.bw>.ad-eq{border-top:1px solid rgba(15,23,42,.08);padding-top:7px;margin-top:2px}
-.ad-card.ad-info{cursor:default}html body .ad-card.bw .bw-l.bw-la{display:block!important;width:100%!important;flex:0 0 100%!important;margin:6px 0 2px!important;padding:0!important}html body .ad-card.bw .bw-l.bw-la .mv-ns,html body .ad-card.bw .bw-l.bw-la .ad-sol{margin:0 6px 0 0!important}html body .ad-card.bw .bw-l.bw-la .ad-incrow{margin:0!important;padding:0!important}html body .ad-card.bw .bw-l>span[class],html body .ad-card.bw .bw-l>button{margin-left:4px;margin-right:4px}html body .ad-card.bw .bw-l{line-height:1.75}
+.ad-card.ad-info{cursor:default}html body .ad-card.bw .bw-h.bw-h2{flex-wrap:wrap!important;row-gap:5px!important;height:auto!important}html body .ad-card.bw .bw-h.bw-h2 .bw-ti{flex:0 0 auto!important}html body .ad-card.bw .bw-h.bw-h2 .bw-r{margin-left:auto!important;display:flex!important;align-items:center!important;gap:6px!important;min-width:0!important}html body .ad-card.bw .bw-top .ad-eqt{margin:4px 0 2px!important;padding:0!important;border:0!important}html body .ad-card.bw .bw-l.bw-la{display:block!important;width:100%!important;flex:0 0 100%!important;margin:6px 0 2px!important;padding:0!important}html body .ad-card.bw .bw-l.bw-la .mv-ns,html body .ad-card.bw .bw-l.bw-la .ad-sol{margin:0 6px 0 0!important}html body .ad-card.bw .bw-l.bw-la .ad-incrow{margin:0!important;padding:0!important}html body .ad-card.bw .bw-l>span[class],html body .ad-card.bw .bw-l>button{margin-left:4px;margin-right:4px}html body .ad-card.bw .bw-l{line-height:1.75}
 .bw-h .bw-ti{display:flex;align-items:center;gap:6px;min-width:0;flex:1;overflow:hidden}.bw-h .bw-cd{flex:none;font-style:normal;font-weight:800;font-size:15px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bw-h .bw-pz{display:inline-flex;align-items:center;flex:none;background:rgba(255,255,255,.94);border-radius:6px;padding:3px 5px}.bw-h .bw-pz .p4{margin:0}html body .ad-card.bw .bw-h .bw-pz{padding:4px 5px!important}html body .ad-card.bw .bw-h .bw-pz .p4b{display:flex!important;align-items:center!important;gap:2px!important;height:auto!important;width:auto!important}html body .ad-card.bw .bw-h .bw-pz .p4b i{display:block!important;width:7px!important;height:8px!important;border-radius:2px!important;background:#e2e8f0!important;opacity:1!important;transform:none!important}html body .ad-card.bw .bw-h .bw-pz .p4b i.on:nth-child(1){background:#fde047!important}html body .ad-card.bw .bw-h .bw-pz .p4b i.on:nth-child(2){background:#fbbf24!important}html body .ad-card.bw .bw-h .bw-pz .p4b i.on:nth-child(3){background:#f97316!important}html body .ad-card.bw .bw-h .bw-pz .p4b i.on:nth-child(4){background:#dc2626!important}
 html body .ad-card.bw .r1:empty{display:none}html body .ad-card.bw .ad-camr{margin-top:4px}
 html body #aseo-dnav.fijo{position:fixed!important;z-index:45!important;background:#fff!important;border-radius:9px!important;border:1px solid #cbd5e1!important;box-shadow:0 2px 8px rgba(15,23,42,.14)!important}html body #module-aseo .ad-colh{position:static!important}
@@ -70583,37 +70583,39 @@ function adCard_(I) {
     : `<button type="button" class="ad-asg" title="Asignar personal sin abrir los detalles" onclick="event.stopPropagation();${asg(I.depto === 'inspeccion' ? 'inspeccion' : 'aseo')}">＋ Asignar</button>`;
   const guia = !I.esHoyC ? '' : `<span class="ad-gd ${I.G && I.G.texto && !I.noPub ? 'on' : ''}" title="${I.noPub ? 'No publicado en la guía' : I.G && I.G.texto ? 'La guía muestra: ' + pcEsc(I.G.texto) : 'La guía no muestra aviso'}${typeof clModoPersonal_ === 'function' && clModoPersonal_() ? '"' : ` · clic para publicar o no publicar" role="button" style="cursor:pointer" onclick="event.stopPropagation();adGuiaMenu_(this,'${pcEsc(I.pubKey)}',${!!I.noPub})"`}>Guía</span>`;
   const sel = ASEO._dr && ASEO._dr.k === I.k;
+  const eqR = info ? '' : `<div class="ad-eq ad-eqt">${equipo}</div>`; // v2800: «＋ Asignar» / personal arriba del tipo de cama
   const movS = ASEO.simple ? bwMov_(I, mov, info ? '' : nsChip) : '';
   if (ASEO.simple) // Vista «Simple»: nombre corto · Sale/Entra · tipo y servicio · no ha desalojado · ＋⚠ · prioridad · estados
     return `<div class="ad-card tipo est-tint ad-simp bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''} ${info ? 'ad-info' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" ${abre}>
-    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '', `<em class="bw-cd">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</em><i class="bw-pz">${prioH}</i>`)}
+    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, catP, `<em class="bw-cd">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</em><i class="bw-pz">${prioH}</i>`)}
     <div class="bw-top"><div class="r1">${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, true)}</div>
     ${topChH}
     ${axvChipRow_(I)}
     ${I.aviso && I.aviso.cb ? `<div class="mv-alert${I.aviso.cb.k === 'extendida' ? ' amar' : ''}" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
-    <div class="r2">${catP}${axEx_(I.asigId).chat ? '<span class="chat" title="Card generada desde el chat de WhatsApp (no había limpieza prevista)">💬 Desde el chat</span>' : ''}</div>
+    ${axEx_(I.asigId).chat ? '<div class="r2"><span class="chat" title="Card generada desde el chat de WhatsApp (no había limpieza prevista)">💬 Desde el chat</span></div>' : ''}
+    ${eqR}
     ${camasR}
     <div class="mv bw-mvw">${movS}</div>
     ${bwEvHtml_(I)}
     </div>
-    <div class="r3" ${info && noAdm ? 'style="display:none!important"' : ''}>${info ? '' : equipo}<span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}</div>
+    <div class="r3" ${info && noAdm ? 'style="display:none!important"' : ''}><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}</div>
     ${(ids => ids.length ? `<div class="ad-incrow"><button type="button" class="ad-incchip" title="Ver la incidencia" onclick="event.stopPropagation();axIncAbrir_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}','${aseoDia_()}')">⚠️ ${ids.length > 1 ? `Incidencias (${ids.length})` : 'Incidencia'}${ids.some(id => { const r = axIncRow_(id); return r && icLigsVal_(r).length; }) ? ' (tarea)' : ''}</button></div>` : '')(axEx_(I.asigId).incidencia ? axIncActivas_(I.asigId) : [])}
     ${I._obS ? '' : axObjChipRow_(I)}
     ${info ? '' : adEstRapido_(I.asigId, I.hid, I.selE, false, false) + plB}
   </div>`;
   return `<div class="ad-card tipo est-tint bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''} ${info ? 'ad-info' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" ${abre}>
-    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '', `<em class="bw-cd">${pcEsc(I.corto || '—')}</em><i class="bw-pz">${prioH}</i>`)}
+    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, catP, `<em class="bw-cd">${pcEsc(I.corto || '—')}</em><i class="bw-pz">${prioH}</i>`)}
     <div class="bw-top"><div class="r1">${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, false)}</div>
     ${topChH}
     ${axvChipRow_(I)}
     ${I.aviso && I.aviso.cb ? `<div class="mv-alert${I.aviso.cb.k === 'extendida' ? ' amar' : ''}" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
     ${I.mant ? `<div class="flag ${I.mant.c}" title="Mantenimiento abierto en este alojamiento"><i></i>${I.mant.ico} ${pcEsc(I.mant.t)}</div>` : ''}
-    ${meta.length ? `<div class="r2">${meta.join('<span class="sep"></span>')}</div>` : ''}
+    ${(m => m.length ? `<div class="r2">${m.join('<span class="sep"></span>')}</div>` : '')(meta.filter(x => x !== catP))}
+    ${eqR}
     ${camasR}
     <div class="mv bw-mvw">${bwMov_(I, mov)}</div>
     ${bwEvHtml_(I)}
     </div>
-    ${info ? '' : `<div class="ad-eq">${equipo}</div>`}
     <div class="r3 ad-r3w">${(h => h ? `<div class="ad-chd">${h}</div>` : '')(axFila_(I.asigId, I.g.sal.length > 0, I.hid, aseoDia_()) + axObjFila_(I) + axNocheFila_(I))}</div>
     ${info ? '' : adEstRapido_(I.asigId, I.hid, I.selE, false, false) + plB}
     <span class="ad-r3b ad-ft" ${info && noAdm ? 'style="display:none!important"' : ''}><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button><button type="button" class="ax-mini ${axEx_(I.asigId).incidencia ? 'on' : ''}" title="Incidencias de esta tarea" onclick="event.stopPropagation();adAbrirSolo_('${pcEsc(I.k)}','otros')">＋⚠</button>${axObjMini_(I)}${nsIco}${axEstadoMini_(I)}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span>
@@ -71208,7 +71210,7 @@ function bwMov_(I, mov, ns) { // ns: chip «¿No ha desalojado?» (vista simple)
     const ix = { s: 0, e: 0 };
     E.forEach(e => { if (e.cls === 's' || e.cls === 'e') { const x = (e.cls === 's' ? I.g.sal : I.g.ent)[ix[e.cls]++]; if (x) { const b = x.b || {}, n = Number(b.NumberOfGuests) || (Number(b.Adults) || 0) + (Number(b.Children) || 0);
       e.sub = String(e.sub || '').replace(/^\d+ noches?( · )?/, '').replace(/(^| · )(entrada temprana|salida tardía) (aceptada|pendiente)/g, ''); if (b.Source) { const P = e.sub.split(' · '), i = P.indexOf(pcEsc(b.Source)); if (i >= 0) P.splice(i, 1); e.sub = P.join(' · '); e.chip = bwSrcChip_(b.Source); } e.ic = (n ? `<span class="bw-i" title="Personas">👥 ${n}</span>` : '') + (x.noches ? `<span class="bw-i" title="Noches">🌙 ${x.noches}</span>` : ''); } } });
-    E.forEach(e => { if (e.cls === 'a') { e.tit = ns || '<span class="ad-sol ns" style="margin:3px 0 1px">🚨 No ha desalojado</span>'; ns = ''; } });
+    E.forEach(e => { if (e.cls === 'a') { e.sub = ''; e.tit = ns || '<span class="ad-sol ns" style="margin:3px 0 1px">🚨 No ha desalojado</span>'; ns = ''; } });
     const quita = t => String(t).replace(/^(Sale|Entra) /, '');
     const ex = adExtraInsumos_(I), exE = !!I.xe; let exPuesto = false;
     const caja = (cls, rot, evs) => { const aqui = ex && ((cls === 'e') === exE); if (aqui) exPuesto = true; return `<div class="bw-b ${cls}"><b>${rot}</b>${evs.map(e => `<div class="bw-l${e.cls === 'a' ? ' bw-la' : ''}">${quita(e.tit)}${e.chip || ''}${e.sub ? (e.chip || e.cls === 'a' ? ' ' : ' · ') + e.sub : ''}${e.ic || ''}</div>`).join('')}${aqui ? ex : ''}</div>`; };
@@ -72909,7 +72911,7 @@ function bwBand_(iso, estTxt, chips, tit) { // v2782: con «tit» la banda muest
   bwEnsureCss_();
   const hoy = typeof aseoHoyIso_ === 'function' ? aseoHoyIso_() : '', d = iso ? tarParseIso_(iso) : null;
   const f = d ? ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()] + ' ' + d.getDate() + ' ' + TAR_MESES[d.getMonth()] : 'Sin fecha';
-  if (tit) { const cortoE = ({ 'Pendiente': 'Pend.', 'En proceso': 'Proceso', 'Terminado': 'Term.', 'Inspeccionado': 'Insp.' })[estTxt] || estTxt || ''; return `<div class="bw-h"><div class="bw-ti">${tit}</div><div class="bw-r">${chips || ''}<b title="${pcEsc(estTxt || '')}">${pcEsc(cortoE)}</b></div></div>`; }
+  if (tit) { bwEnsureCss_(); const cortoE = ({ 'Pendiente': 'Pend.', 'En proceso': 'Proceso', 'Terminado': 'Term.', 'Inspeccionado': 'Insp.' })[estTxt] || estTxt || ''; return `<div class="bw-h bw-h2"><div class="bw-ti">${tit}</div><div class="bw-r">${chips || ''}<b title="${pcEsc(estTxt || '')}">${pcEsc(cortoE)}</b></div></div>`; }
   return `<div class="bw-h"><span>📅 ${iso && iso === hoy ? 'Hoy · ' : ''}${f}</span><div class="bw-r">${chips || ''}<b>${pcEsc(estTxt || '')}</b></div></div>`;
 }
 function aseoDiaChip_(iso) { if (typeof ckMesCss_ === 'function') ckMesCss_(); const d = tarParseIso_(iso), h = iso === aseoHoyIso_(); return `<span class="ad-dia ${h ? 'hoy' : ''}" title="${aseoDiaTxt_(iso)}">${h ? 'Hoy' : ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()] + ' ' + d.getDate() + ' de ' + TAR_MESES[d.getMonth()]}</span>`; }
