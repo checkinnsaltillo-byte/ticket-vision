@@ -71526,13 +71526,14 @@ function rtCardA_(I) {
   const pasos = [['pendiente', 'Pend.', '#94a3b8'], ['en_proceso', 'Proceso', '#f59e0b'], ['terminado', 'Term.', '#10b981'], ['cancelado', 'Cancel.', '#64748b']];
   return `<div class="ad-card tipo est-tint bw tarea ${t.bloquea && !cerrado ? 'alert' : ''} ${t.estado === 'cancelado' ? 'ghost' : ''} ${axEsDeInc_('R' + t.rtId) ? 'deinc' : ''} ${sel ? 'sel' : ''}" data-k="R${pcEsc(t.rtId)}" style="--tc:${D.c};--sc:${adEstC_(t.estado)}" onclick="rtAbrirA_('${pcEsc(t.rtId)}','${I.dia}')"
     draggable="true" ondragstart="adDragStart_(event,'R:${pcEsc(t.rtId)}','',true,true)" ondragend="adDragEnd_(event)">
-    ${bwBand_(I.dia || t.fecha, ({ pendiente: 'Pendiente', en_proceso: 'En proceso', terminado: 'Terminado', cancelado: 'Cancelado' })[t.estado] || 'Pendiente')}
-    <div class="bw-top"><div class="r1"><span class="code">${ckCodEd_(t.hid, I.corto)}</span>${prio4Html_(t.prioridad, true, `rtPrioCiclo_('${pcEsc(t.rtId)}')`)}${axComChip_('R' + t.rtId)}<span class="prop">🔧 ${pcEsc(t.titulo)}</span>${atNuevoChip_(row.Timestamp)}</div>
+    ${bwBand_(I.dia || t.fecha, ({ pendiente: 'Pendiente', en_proceso: 'En proceso', terminado: 'Terminado', cancelado: 'Cancelado' })[t.estado] || 'Pendiente', bwCatDual_(axCatHtml_('mantenimiento', 'R' + t.rtId, false)), `<em class="bw-cd">${ckCodEd_(t.hid, I.corto)}</em><i class="bw-pz">${prio4Html_(t.prioridad, true, `rtPrioCiclo_('${pcEsc(t.rtId)}')`)}</i>`)}
+    <div class="bw-top"><div class="r1">${axComChip_('R' + t.rtId)}<span class="prop">🔧 ${pcEsc(t.titulo)}</span>${atNuevoChip_(row.Timestamp)}</div>
     ${flags.join('')}
-    <div class="r2">${axCatHtml_('mantenimiento', 'R' + t.rtId, false)}<span class="sep"></span><span>${cat.icon} ${pcEsc(cat.label)}</span><span class="sep"></span><span>${pcEsc(row.Folio || row.ID)}</span>${RC.meta}</div>
+    <div class="r2"><span>${cat.icon} ${pcEsc(cat.label)}</span><span class="sep"></span><span>${pcEsc(row.Folio || row.ID)}</span>${RC.meta}</div>
+    <div class="ad-eq ad-eqt">${atEquipo_('R', t)}</div>
     ${axFila_('R' + t.rtId, false, t.hid, I.dia || t.fecha)}
     </div>
-    <div class="r3">${RC.ns}${atEquipo_('R', t)}<span class="sp"></span>${axIncMini_('R' + t.rtId, t.hid, I.dia || t.fecha)}${nF ? `<span class="ad-gd">📷 ${nF}</span>` : ''}<button type="button" class="ad-det" onclick="event.stopPropagation();rtAbrirA_('${pcEsc(t.rtId)}','${I.dia}')">Detalles</button></div>
+    <div class="r3">${RC.ns}<span class="sp"></span>${axIncMini_('R' + t.rtId, t.hid, I.dia || t.fecha)}${nF ? `<span class="ad-gd">📷 ${nF}</span>` : ''}<button type="button" class="ad-det" onclick="event.stopPropagation();rtAbrirA_('${pcEsc(t.rtId)}','${I.dia}')">Detalles</button></div>
     <div class="ad-qs" onclick="event.stopPropagation()">${pasos.map(p => `<button type="button" class="${p[0] === t.estado ? 'on' : ''}" style="--c:${p[2]}" onclick="event.stopPropagation();adRtEst_('${pcEsc(t.rtId)}','${p[0]}')"><i></i>${p[1]}</button>`).join('')}</div>
   </div>`;
 }
@@ -71574,15 +71575,16 @@ function atCard_(I) {
   const sel = ASEO._dr && ASEO._dr.tarea === t.id;
   return `<div class="ad-card tipo est-tint bw tarea ${t.problema ? 'alert' : ''} ${axEsDeInc_('T' + t.id) ? 'deinc' : ''} ${sel ? 'sel' : ''}" data-k="T${pcEsc(t.id)}" style="--tc:${D.c};--sc:${adEstC_(I.selE)}" onclick="atAbrir_('${pcEsc(t.id)}','${I.dia}')"
     draggable="true" ondragstart="adDragStart_(event,'${I.key}','',true,${t.depto !== 'limpieza'})" ondragend="adDragEnd_(event)">
-    ${bwBand_(I._dia || I.dia || t.fecha, adEstObj_(I.selE).t)}
-    <div class="bw-top"><div class="r1"><span class="code">${ckCodEd_(t.hid, I.corto)}</span>${t.depto === 'limpieza' ? rbCardRetHtml_('T' + t.id, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${prio4Html_(t.prioridad, true, `atPrioCiclo_('${pcEsc(t.id)}')`)}${axComChip_('T' + t.id)}<span class="prop">${D.ico} ${pcEsc(t.titulo)}</span>${atNuevoChip_(t.at)}${t.repite ? atRecChip_() : ''}</div>
+    ${bwBand_(I._dia || I.dia || t.fecha, adEstObj_(I.selE).t, bwCatDual_(axCatHtml_(t.depto, 'T' + t.id, false)), `<em class="bw-cd">${ckCodEd_(t.hid, I.corto)}</em><i class="bw-pz">${prio4Html_(t.prioridad, true, `atPrioCiclo_('${pcEsc(t.id)}')`)}</i>`)}
+    <div class="bw-top"><div class="r1">${t.depto === 'limpieza' ? rbCardRetHtml_('T' + t.id, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${axComChip_('T' + t.id)}<span class="prop">${D.ico} ${pcEsc(t.titulo)}</span>${atNuevoChip_(t.at)}${t.repite ? atRecChip_() : ''}</div>
     ${t.problema ? '<div class="flag red"><i></i>Problema</div>' : ''}
     ${I.arrastre ? `<div class="flag orange"><i></i>Sin resolver desde ${aseoDiaTxt_(t.fecha)} · sigue a su card</div>` : ''}
     ${I.atrasada ? `<div class="flag red"><i></i>Atrasada · era para el ${aseoDiaTxt_(t.fecha)}</div>` : ''}${RC.flags}
-    <div class="r2">${axCatHtml_(t.depto, 'T' + t.id, false)}${t.hora ? `<span class="sep"></span><span>${aseoHoraTxt_(t.hora)}</span>` : ''}${RC.meta}${(t.etiquetas || []).length ? `<span class="sep"></span><span>${t.etiquetas.map(x => '#' + pcEsc(x)).join(' ')}</span>` : ''}</div>
+    ${(m => m.length ? `<div class="r2">${m.join('<span class="sep"></span>')}</div>` : '')([t.hora ? `<span>${aseoHoraTxt_(t.hora)}</span>` : '', String(RC.meta || '').replace(/^<span class="sep"><\/span>/, ''), (t.etiquetas || []).length ? `<span>${t.etiquetas.map(x => '#' + pcEsc(x)).join(' ')}</span>` : ''].filter(Boolean))}
+    <div class="ad-eq ad-eqt">${atEquipo_('T', t, I.key)}</div>
     ${axFila_('T' + t.id, false, t.hid, I.dia)}
     </div>
-    <div class="r3">${RC.ns}${atEquipo_('T', t, I.key)}<span class="sp"></span>${t.depto === 'limpieza' ? rbCardRetBtn_('T' + t.id, I._dia || aseoDia_()) : ''}${axIncMini_('T' + t.id, t.hid, I.dia)}${(t.adjuntos || []).length ? `<span class="ad-gd">📎 ${t.adjuntos.length}</span>` : ''}<button type="button" class="ad-det" onclick="event.stopPropagation();atAbrir_('${pcEsc(t.id)}','${I.dia}')">Detalles</button></div>
+    <div class="r3">${RC.ns}<span class="sp"></span>${t.depto === 'limpieza' ? rbCardRetBtn_('T' + t.id, I._dia || aseoDia_()) : ''}${axIncMini_('T' + t.id, t.hid, I.dia)}${(t.adjuntos || []).length ? `<span class="ad-gd">📎 ${t.adjuntos.length}</span>` : ''}<button type="button" class="ad-det" onclick="event.stopPropagation();atAbrir_('${pcEsc(t.id)}','${I.dia}')">Detalles</button></div>
     ${adEstRapido_(I.key, '', I.selE, true, t.depto !== 'limpieza')}${plBarra_(plDe_(t.depto, axSrv_('T' + t.id, false), t.plantilla), I.key, I.selE)}
   </div>`;
 }
@@ -72909,11 +72911,15 @@ html body .ad-card.bw .r2,html body .ad-card.bw .r3,html body .ad-card.bw .ad-eq
 `;
   document.head.appendChild(st);
 }
+// v2810: encabezado homologado de todas las cards (aseo, tareas y reportes técnicos): nombre corto · tipo › servicio · prioridad · estado
+function bwCatDual_(cat) { const c = String(cat || ''); if (!c) return '';
+  const h = c.replace(/(<span class="t">)(\S+)\s[^<]*(<\/span>)/, '$1$2$3').replace(/(<span class="s">)([^<]*)(<\/span>)/, (m, x, t, z) => x + (/^\S+\s/.test(t) ? t.split(/\s/)[0] : ({ General: 'Gral.', Correctivo: 'Corr.', Preventivo: 'Prev.', 'Check-out': 'C-out' })[t.trim()] || t) + z);
+  return `<span class="bw-cf">${c}</span><span class="bw-cc">${h}</span>`; }
 function bwBand_(iso, estTxt, chips, tit) { // v2782: con «tit» la banda muestra el nombre corto y la prioridad en lugar de la fecha (el selector de fecha queda fijo arriba)
   bwEnsureCss_();
   const hoy = typeof aseoHoyIso_ === 'function' ? aseoHoyIso_() : '', d = iso ? tarParseIso_(iso) : null;
   const f = d ? ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()] + ' ' + d.getDate() + ' ' + TAR_MESES[d.getMonth()] : 'Sin fecha';
-  if (tit) { bwEnsureCss_(); const cortoE = ({ 'Pendiente': 'Pend.', 'En proceso': 'Proceso', 'Terminado': 'Term.', 'Inspeccionado': 'Insp.' })[estTxt] || estTxt || ''; return `<div class="bw-h bw-h2"><div class="bw-ti">${tit}</div><div class="bw-r">${chips || ''}<b title="${pcEsc(estTxt || '')}"><span class="bw-ef">${pcEsc(estTxt || '')}</span><span class="bw-ec">${pcEsc(cortoE)}</span></b></div></div>`; }
+  if (tit) { bwEnsureCss_(); const cortoE = ({ 'Pendiente': 'Pend.', 'En proceso': 'Proceso', 'Terminado': 'Term.', 'Inspeccionado': 'Insp.', 'Cancelado': 'Cancel.' })[estTxt] || estTxt || ''; return `<div class="bw-h bw-h2"><div class="bw-ti">${tit}</div><div class="bw-r">${chips || ''}<b title="${pcEsc(estTxt || '')}"><span class="bw-ef">${pcEsc(estTxt || '')}</span><span class="bw-ec">${pcEsc(cortoE)}</span></b></div></div>`; }
   return `<div class="bw-h"><span>📅 ${iso && iso === hoy ? 'Hoy · ' : ''}${f}</span><div class="bw-r">${chips || ''}<b>${pcEsc(estTxt || '')}</b></div></div>`;
 }
 function aseoDiaChip_(iso) { if (typeof ckMesCss_ === 'function') ckMesCss_(); const d = tarParseIso_(iso), h = iso === aseoHoyIso_(); return `<span class="ad-dia ${h ? 'hoy' : ''}" title="${aseoDiaTxt_(iso)}">${h ? 'Hoy' : ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()] + ' ' + d.getDate() + ' de ' + TAR_MESES[d.getMonth()]}</span>`; }
