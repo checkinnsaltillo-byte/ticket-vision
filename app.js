@@ -69199,6 +69199,9 @@ function aseoEnsureCss_() {
 .ad-topch{margin:5px 0 3px}.ad-topch .ad-sol{font-size:11.5px;padding:4px 10px}.ad-topch .ad-sol.pd{background:#f97316;color:#fff;border:0}.ad-topch .ad-sol.ok{background:#16a34a;color:#fff;border:0}.ad-topch .ad-sol.acc{background:#fff;color:#15803d;border:1px solid #16a34a}.ad-topch .ad-sol.acc:hover{background:#dcfce7}.ad-sol.ns{background:#dc2626;color:#fff}.ad-sol.mu{background:#e2e8f0;color:#475569}
 html body .ad-card.bw>.ad-eq{border-top:1px solid rgba(15,23,42,.08);padding-top:7px;margin-top:2px}
 .ad-card.ad-info{cursor:default}
+.bw-h .bw-ti{display:flex;align-items:center;gap:8px;min-width:0}.bw-h .bw-cd{font-style:normal;font-weight:800;font-size:15px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bw-h .bw-pz{display:inline-flex;align-items:center;flex:none;background:rgba(255,255,255,.94);border-radius:6px;padding:3px 5px}.bw-h .bw-pz .p4{margin:0}
+html body .ad-card.bw .r1:empty{display:none}html body .ad-card.bw .ad-camr{margin-top:4px}
+#aseo-dnav.fijo{position:fixed;z-index:45;background:#fff;border-radius:8px;box-shadow:0 4px 14px rgba(15,23,42,.22)}
 .axv-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9}.axv-t{flex:1;min-width:0;display:flex;flex-direction:column}.axv-t b{font-size:13px;color:#0f172a;overflow-wrap:anywhere}.axv-t span{font-size:11.5px;color:#64748b}.axv-d{flex:none;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;background:#dbeafe;color:#1d4ed8}.axv-d.a{background:#fef3c7;color:#92400e}
 .axv-res{margin-top:6px;max-height:240px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;background:#fff}.axv-it{all:unset;box-sizing:border-box;display:flex;flex-direction:column;width:100%;padding:7px 10px;cursor:pointer;border-bottom:1px solid #f1f5f9}.axv-it:hover{background:#eef2ff}.axv-it b{font-size:12.5px;color:#0f172a}.axv-it span{font-size:11px;color:#64748b}
 .axv-dir{display:grid;grid-template-columns:1fr 1fr;gap:8px}.axv-dir button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:9px 10px;border:1px solid #c7d2fe;border-radius:10px;background:#eef2ff}.axv-dir button:hover{background:#e0e7ff}.axv-dir b{font-size:12.5px;color:#3730a3}.axv-dir small{font-size:11px;color:#475569}.ax-mini.rb-retcard{font-size:0!important;margin-right:2px}.ax-mini.rb-retcard::before,.ad-card .ax-mini.rb-retcard::before,.ad-card.ad-simp .ax-mini.rb-retcard::before{content:'⏱';font-size:11px}.ax-mini.rb-retcard:hover{color:#b45309;background:#fef3c7}
@@ -70069,6 +70072,19 @@ function axObjIco_(I) {
   const n = axObjsDe_(I.hid, I._dia || aseoDia_(), axObjSalRes_(I)).length; if (!n) return '';
   return `<span class="ad-incchip" style="background:#7c3aed;margin-left:4px" title="${n > 1 ? n + ' objetos olvidados' : 'Objeto olvidado'}">🧳 ${n}</span>`;
 }
+// ── v2782 · El selector de fecha de Operaciones (‹ Hoy · 10 dic ›) queda fijo bajo el encabezado al desplazarse ──
+(function () {
+  const f = () => { try {
+    const el = document.getElementById('aseo-dnav'); if (!el) return; const mod = document.getElementById('module-aseo');
+    let ph = document.getElementById('aseo-dnav-ph');
+    if (!ph) { ph = document.createElement('span'); ph.id = 'aseo-dnav-ph'; ph.style.cssText = 'display:inline-block;width:0;height:0;flex:none'; el.parentNode.insertBefore(ph, el); }
+    const g = document.getElementById('user-greeting'), top = g ? Math.max(0, Math.round(g.getBoundingClientRect().bottom)) : 0, r = ph.getBoundingClientRect();
+    const fijo = !!mod && !mod.classList.contains('hidden') && r.width + r.height + r.top !== 0 && r.top < top + 6 && !el.classList.contains('hidden') && (el.offsetWidth > 0 || el.classList.contains('fijo'));
+    if (fijo) { if (!el.classList.contains('fijo')) { ph.style.width = el.offsetWidth + 'px'; ph.style.height = el.offsetHeight + 'px'; el.classList.add('fijo'); } el.style.top = (top + 6) + 'px'; el.style.left = Math.max(8, Math.round(ph.getBoundingClientRect().left)) + 'px'; }
+    else if (el.classList.contains('fijo')) { el.classList.remove('fijo'); el.style.top = el.style.left = ''; ph.style.width = ph.style.height = '0'; }
+  } catch (_) {} };
+  window.addEventListener('scroll', f, { passive: true }); window.addEventListener('resize', f); window.addEventListener('hashchange', () => setTimeout(f, 60));
+})();
 // ── v2781 · Chip «Objetos olvidados» de la card (vista simple): abre la ventana lateral con la lista de objetos ──
 function axObjChipRow_(I) {
   if (!I || I.depto !== 'limpieza' || !I.hid) return '';
@@ -70510,6 +70526,7 @@ function adCard_(I) {
   const meta = [];
   const solB = adSolBtns_(I); // solicitudes de salida tardía / entrada temprana: se aceptan directo en la card
   const info = !!(I.aviso && I.aviso.c === 'ext'), noAdm = typeof clModoPersonal_ === 'function' && clModoPersonal_(); // v2781: la card «Extendió» es solo informativa (sin asignar, estados ni arrastre; sin iconos para quien no es administrador)
+  const prioH = prio4Html_(I.prio, true, info ? '' : `adPrioCiclo_('${pcEsc(I.asigId)}','${I.prio}')`), camasR = (c => c ? `<div class="r2 ad-camr">${c}</div>` : '')(adCamasHtml_(I.hid)); // v2782: prioridad junto al nombre corto (banda) y tipo de cama debajo del tipo de tarea
   const abreK = `adAbrir_('${pcEsc(I.k)}'${I._dia ? `,'${I._dia}'` : ''})`, abre = info ? (noAdm ? '' : `onclick="${abreK}"`) : `onclick="${abreK}" draggable="true" ondragstart="adDragStart_(event,'${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',false)" ondragend="adDragEnd_(event)"`;
   const solX = info ? '' : (I.g.ent || []).filter(x => x !== I.xe).map(x => { const r = (ASEO.temprana || {})[String(x.b.Id)], c = x.cambio && x.cambio.k === 'cancelada'; return r && r.on ? `<span class="ad-sol ${c ? 'mu' : 'pd'}"${c ? ' title="La reserva está cancelada"' : ''}>⏰ Entrada temprana ${aseoHoraTxt_(r.hora || '12:00')}${c ? ' · reserva cancelada' : ''}</span>` : ''; }).join('') + (I.g.sal || []).filter(x => x !== I.xs).map(x => { const r = aseoTardRec_(x.b.Id), c = x.cambio && x.cambio.k === 'cancelada'; return r ? `<span class="ad-sol ${c ? 'mu' : 'pd'}"${c ? ' title="La reserva está cancelada"' : ''}>🕚 Salida tardía ${aseoHoraTxt_(r.hora || '11:00')}${c ? ' · reserva cancelada' : ''}</span>` : ''; }).join(''); // solicitudes de reservas que no son la principal (p. ej. canceladas)
   const topCh = info ? '' : solX + (I.noSale ? '<span class="ad-sol ns" title="El huésped que sale hoy aún no desaloja">🚨 No ha desalojado</span>' : '') + solB, topChH = topCh ? `<div class="r2 ad-solr ad-topch">${topCh}</div>` : '';
@@ -70534,11 +70551,12 @@ function adCard_(I) {
   const sel = ASEO._dr && ASEO._dr.k === I.k;
   if (ASEO.simple) // Vista «Simple»: nombre corto · Sale/Entra · tipo y servicio · no ha desalojado · ＋⚠ · prioridad · estados
     return `<div class="ad-card tipo est-tint ad-simp bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''} ${info ? 'ad-info' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" ${abre}>
-    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '')}
-    <div class="bw-top"><div class="r1"><span class="code">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</span>${adCamasHtml_(I.hid)}${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${prio4Html_(I.prio, true, info ? '' : `adPrioCiclo_('${pcEsc(I.asigId)}','${I.prio}')`)}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, true)}</div>
+    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '', `<em class="bw-cd">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</em><i class="bw-pz">${prioH}</i>`)}
+    <div class="bw-top"><div class="r1">${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, true)}</div>
     ${topChH}
     ${I.aviso && I.aviso.cb ? `<div class="mv-alert${I.aviso.cb.k === 'extendida' ? ' amar' : ''}" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
     <div class="r2">${catP}${axEx_(I.asigId).chat ? '<span class="chat" title="Card generada desde el chat de WhatsApp (no había limpieza prevista)">💬 Desde el chat</span>' : ''}</div>
+    ${camasR}
     <div class="mv bw-mvw">${bwMov_(I, mov)}</div>
     ${bwEvHtml_(I)}
     </div>
@@ -70548,12 +70566,13 @@ function adCard_(I) {
     ${info ? '' : adEstRapido_(I.asigId, I.hid, I.selE, false, false) + plB}
   </div>`;
   return `<div class="ad-card tipo est-tint bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''} ${info ? 'ad-info' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" ${abre}>
-    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '')}
-    <div class="bw-top"><div class="r1"><span class="code">${pcEsc(I.corto || '—')}</span>${adCamasHtml_(I.hid)}${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${prio4Html_(I.prio, true, info ? '' : `adPrioCiclo_('${pcEsc(I.asigId)}','${I.prio}')`)}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, false)}</div>
+    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '', `<em class="bw-cd">${pcEsc(I.corto || '—')}</em><i class="bw-pz">${prioH}</i>`)}
+    <div class="bw-top"><div class="r1">${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, false)}</div>
     ${topChH}
     ${I.aviso && I.aviso.cb ? `<div class="mv-alert${I.aviso.cb.k === 'extendida' ? ' amar' : ''}" style="--ac:${I.aviso.cb.c};animation:none"><b>${I.aviso.cb.ico} ${pcEsc(I.aviso.cb.t)}</b><span>${pcEsc(I.aviso.cb.d)}</span></div>` : ''}
     ${I.mant ? `<div class="flag ${I.mant.c}" title="Mantenimiento abierto en este alojamiento"><i></i>${I.mant.ico} ${pcEsc(I.mant.t)}</div>` : ''}
     ${meta.length ? `<div class="r2">${meta.join('<span class="sep"></span>')}</div>` : ''}
+    ${camasR}
     <div class="mv bw-mvw">${bwMov_(I, mov)}</div>
     ${bwEvHtml_(I)}
     </div>
@@ -71540,7 +71559,7 @@ function adEmpFiltrar_(dr) {
       let ver = !on || !!kind;
       if (on && kind === 'srv' && !(ini || el.classList.contains('ad-steps'))) ver = false;
       if (on && (el.classList.contains('ad-tgl') || el.classList.contains('ad-res') || el.classList.contains('ad-hist') || el.tagName === 'DETAILS')) ver = false;
-      if (el.dataset && el.dataset.sec) { kind = ''; ver = !on || ['estado', 'plantilla', 'tarea', 'linea', 'equipo', 'fotos', 'coment', 'otros'].includes(el.dataset.sec); } // ventana rediseñada: secciones con data-sec
+      if (el.dataset && el.dataset.sec) { kind = ''; ver = !on || ['estado', 'plantilla', 'tarea', 'linea', 'equipo', 'fotos', 'coment', 'otros', 'objetos', 'rel', 'notas'].includes(el.dataset.sec); } // ventana rediseñada: secciones con data-sec
       el.style.display = ver ? '' : 'none';
     });
   } catch (_) {}
@@ -72843,10 +72862,11 @@ html body .ad-card.bw .r2,html body .ad-card.bw .r3,html body .ad-card.bw .ad-eq
 `;
   document.head.appendChild(st);
 }
-function bwBand_(iso, estTxt, chips) {
+function bwBand_(iso, estTxt, chips, tit) { // v2782: con «tit» la banda muestra el nombre corto y la prioridad en lugar de la fecha (el selector de fecha queda fijo arriba)
   bwEnsureCss_();
   const hoy = typeof aseoHoyIso_ === 'function' ? aseoHoyIso_() : '', d = iso ? tarParseIso_(iso) : null;
   const f = d ? ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()] + ' ' + d.getDate() + ' ' + TAR_MESES[d.getMonth()] : 'Sin fecha';
+  if (tit) return `<div class="bw-h"><div class="bw-ti">${tit}</div><div class="bw-r">${chips || ''}<b>${pcEsc(estTxt || '')}</b></div></div>`;
   return `<div class="bw-h"><span>📅 ${iso && iso === hoy ? 'Hoy · ' : ''}${f}</span><div class="bw-r">${chips || ''}<b>${pcEsc(estTxt || '')}</b></div></div>`;
 }
 function aseoDiaChip_(iso) { if (typeof ckMesCss_ === 'function') ckMesCss_(); const d = tarParseIso_(iso), h = iso === aseoHoyIso_(); return `<span class="ad-dia ${h ? 'hoy' : ''}" title="${aseoDiaTxt_(iso)}">${h ? 'Hoy' : ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()] + ' ' + d.getDate() + ' de ' + TAR_MESES[d.getMonth()]}</span>`; }
