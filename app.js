@@ -70060,6 +70060,17 @@ window.adDrop_ = function (ev, k) {
 //  · Tipo «Check-out»: automático en las cards de la fecha de salida de una reserva; en las demás solo si se indica.
 //  · Incidencia: interruptor «Reportar incidencia» / «⚠️ Incidencia».
 function axEx_(k) { return ((window.ASEO && ASEO.extra) || {})[String(k)] || {}; }
+// v2823: el archivado de una card de reserva vale para el día en que se archivó. Si la reserva se extendió y ahora sale después de ese día,
+// la limpieza del nuevo día de salida NO hereda el archivado (antes desaparecía del tablero). Igual en el servidor (_aseoArchVale).
+function axArchDia_(k, dia) {
+  const ex = axEx_(k); if (!ex.archivada) return false;
+  if (!/^\d+$/.test(String(k)) || !dia) return true;
+  let d0 = ex.archDia || ''; if (!d0 && ex.archAt) { const d = new Date(ex.archAt); if (!isNaN(d)) d0 = d.toLocaleDateString('en-CA', { timeZone: 'America/Monterrey' }); }
+  if (!d0 || dia <= d0) return true;
+  let b = null; try { b = pcMovBookings_().find(x => String(x.Id) === String(k)); } catch (_) {}
+  const dep = b ? _pagosDateIso(b.DateDeparture) : '';
+  return !(dep && dep > d0);
+}
 function axCO_(k, auto) { const e = axEx_(k); return typeof e.checkout === 'boolean' ? e.checkout : !!auto; }
 // Tipo de servicio: Check-out · Correctivo · Preventivo · General (aseo/extra.json: checkout / correctivo / preventivo).
 const AX_SRV = [['checkout', '⇥ Check-out', '#0f766e'], ['correctivo', '🛠 Correctivo', '#b45309'], ['preventivo', '🛡 Preventivo', '#0369a1'], ['general', 'General', '#9aa1ad']];
@@ -70646,7 +70657,7 @@ function adCard_(I) {
 function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   const infos0 = gs.map(g => { if (!g.__dia) return adInfo_(g, hoy, { esHoy }); /* las reprogramadas a hoy también son del día en curso (guía, avisos) */
     const I = adInfo_(g, g.__dia, { esHoy: g.__dia === aseoHoyIso_() }); I._dia = g.__dia; return I; }); // semana/mes: una card por día
-  infos0.forEach(I => { I.arch = !!axEx_(I.asigId).archivada; });
+  infos0.forEach(I => { I.arch = axArchDia_(I.asigId, I._dia || hoy); });
   const nArch = infos0.filter(I => I.arch).length; if (!nArch) ASEO.verArch = false;
   const infos = infos0.filter(I => ASEO.verArch ? I.arch : !I.arch); // archivadas: solo con «🗄 Ver archivadas»
   ASEO._cardsHid = new Map(); infos0.forEach(I => { const k = String(I.hid || ''); if (k && !ASEO._cardsHid.has(k)) ASEO._cardsHid.set(k, I); }); // para los avisos de las tareas con reserva
@@ -71142,7 +71153,7 @@ window.adKpiMas_ = function (btn, key) {
 };
 window.adArchivar_ = function (k, hid, on) {
   if (!confirm(on ? '¿Archivar esta card? Sale del tablero y de las listas del bot. Puedes verla en ☰ › Ver archivadas.' : '¿Regresar esta card al tablero?')) return;
-  axSet_(k, { archivada: !!on }, hid);
+  axSet_(k, on && !ASEO._rango ? { archivada: true, archDia: aseoDia_() } : { archivada: !!on }, hid);
 };
 window.adFiltrosToggle_ = function () { ASEO.filtrosAb = !ASEO.filtrosAb; aseoRender_(); };
 window.adAbrir_ = function (k, dia, origen) {

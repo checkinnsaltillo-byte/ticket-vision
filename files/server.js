@@ -10551,7 +10551,11 @@ async function _aseoResumenHoy(opts) {
   });
   // Cards archivadas desde el Check-Flow: fuera de listas, resúmenes y avisos.
   await _aseoExtraLoad();
-  casas.forEach((c, hid) => { if (((_aseo.extra || {})[c.estId] || {}).archivada) casas.delete(hid); });
+  // v2823: el archivado vale para el día en que se hizo; si la reserva se extendió y sale después, la limpieza del nuevo día no lo hereda (igual que axArchDia_ en app.js).
+  const _aseoArchVale = id => { const x = (_aseo.extra || {})[id] || {}; if (!x.archivada) return false; if (!/^\d+$/.test(String(id))) return true;
+    let d0 = x.archDia || ""; if (!d0 && x.archAt) { const d = new Date(x.archAt); if (!isNaN(d)) d0 = d.toLocaleDateString("en-CA", { timeZone: "America/Monterrey" }); }
+    if (!d0 || hoy <= d0) return true; const dep = (bk.get(String(id)) || {}).dep || ""; return !(dep && dep > d0); };
+  casas.forEach((c, hid) => { if (_aseoArchVale(c.estId)) casas.delete(hid); });
   const horaMx = Number(new Date().toLocaleString("en-US", { timeZone: "America/Monterrey", hour: "numeric", hour12: false })) % 24;
   const limpia = n => String(n || "").replace(/\s*\(WhatsApp\)\s*$/, "").trim();
   const items = [...casas.values()].map(c => {
@@ -17503,7 +17507,7 @@ app.post("/aseo/extra", async (req, res) => {
       if (typeof b.checkout === "boolean") cur.checkout = b.checkout;
       if (typeof b.correctivo === "boolean") cur.correctivo = b.correctivo; // Tipo de servicio: Check-out · Correctivo · Preventivo · General
       if (typeof b.preventivo === "boolean") cur.preventivo = b.preventivo;
-      if (typeof b.archivada === "boolean") { if (b.archivada) { cur.archivada = true; cur.archAt = new Date().toISOString(); cur.archBy = user; } else delete cur.archivada; } // tarea archivada con su incidencia
+      if (typeof b.archivada === "boolean") { if (b.archivada) { cur.archivada = true; cur.archAt = new Date().toISOString(); cur.archBy = user; if (/^\d{4}-\d{2}-\d{2}$/.test(String(b.archDia || ""))) cur.archDia = String(b.archDia); else delete cur.archDia; } else { delete cur.archivada; delete cur.archDia; } } // tarea archivada con su incidencia
       if (typeof b.incidencia === "boolean") { cur.incidencia = b.incidencia; cur.incBy = user; cur.incAt = new Date().toISOString(); if (!b.incidencia) delete cur.incId; }
       if (typeof b.incId === "string" && b.incId) cur.incId = b.incId.replace(/[^\w-]/g, "").slice(0, 60); // incidencia ligada (Check-Flow › Incidencias)
       if (Array.isArray(b.incIds)) { // varias incidencias por card
