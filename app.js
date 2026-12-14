@@ -60773,7 +60773,7 @@ function tdRender_() {
       <span class="ck-sp"></span>__SEGV__
       <button type="button" class="aseo-btn ck-ib" onclick="tarOpenClasifManager()" title="Clasificaciones">⚙️</button>
       ${TAR_STATE.sub === 'rec' ? `<button type="button" class="aseo-btn ck-pri" onclick="tarOpenPanel(null,'','Recordatorio')">＋ Recordatorio</button>`
-        : `<button type="button" class="aseo-btn ck-pri" onclick="tarOpenPanel(null,'','IG')" title="Inventario de varios alojamientos con una plantilla">＋ Inventario</button>`}</div>${TAR_STATE.cal ? `<div class="ck-bar" style="margin-top:-4px">${tarPerNavHtml_(ym)}${tarCalSegHtml_()}</div>` : ''}`; // mes con flechitas + Por día/semana/mes: solo con el botón Calendario activo
+        : `<button type="button" class="aseo-btn ck-pri" onclick="tarOpenPanel(null,'','IG')" title="Inventario de varios alojamientos con una plantilla">＋ Inventario</button><button type="button" class="aseo-btn" onclick="ivpAbrir_()" title="Alojamientos con entrada o salida del día y bitácora de pendientes de inventario">🗓 Programación</button>`}</div>${TAR_STATE.cal ? `<div class="ck-bar" style="margin-top:-4px">${tarPerNavHtml_(ym)}${tarCalSegHtml_()}</div>` : ''}`; // mes con flechitas + Por día/semana/mes: solo con el botón Calendario activo
   const mio = r => typeof clSoloEtiq_ !== 'function' || clSoloEtiq_(tarPersonalList_(r)); const nRec = TAR_STATE.list.filter(r => tarEsRec_(r) && mio(r)).length, nIG = TAR_STATE.list.filter(r => tdEsIG_(r) && mio(r)).length;
   const nav = `<div class="cl-nav-slot" data-act="tareas">${typeof clNavHtml_ === 'function' ? clNavHtml_('tareas') : ''}</div>
     <div class="cl-sub">${[['ig', '📝 Inventarios', nIG, AT_DEPTO.inspeccion.c], ['rec', '📌 Recordatorios', nRec, '#d97706']].map(([k, t, n, c]) => `<button type="button" class="cl-sb ${(TAR_STATE.sub || 'ig') === k ? 'on' : ''}" style="--c:${c}" onclick="TAR_STATE.sub='${k}';tdRender_()">${t} · ${n}</button>`).join('')}</div>`;
@@ -75975,22 +75975,190 @@ function rbHeatHtml_(pers, ym, hm) { // mismo diseño que el calendario «Por d�
     <div class="ocup-cal-container rbh-cont"><div class="ocup-cal" data-ocup-cal="continuous" style="--ocup-days:${nd + 1}"><div class="ocup-cal-head"><div class="ocup-head-aloj">${porAloj ? `🏢 Alojamientos (${nR})` : `👤 Personal (${nR})`}</div>${head}</div>${rows || `<div class="rb-s" style="padding:20px">${porAloj ? 'Sin tareas en alojamientos este mes' : 'Sin personal'}</div>`}</div></div>`;
 }
 // ── Atajo en Tareas: «🪄 Programar limpiezas del día» en ventana lateral (asistencia del día → Programar → Asignar) ──
-window.rbDrAbrir_ = async function () {
+window.rbDrAbrir_ = async function (inv) {
   if (typeof atShell_ !== 'function') return;
+  RB.inv = inv === true;
   if (window.ASEO) ASEO._dr = { form: true, k: 'rbp' }; // como formulario: los refrescos de Tareas no lo re-dibujan
   RB.dr = true; RB.pdia = aseoHoyIso_(); RB.tdia = null; RB.prog = null; RB.asignado = ''; RB.pasos = new Set([1]); RB.verAuto = false;
-  const dr = atShell_(); dr.classList.add('rb-ancho'); dr.innerHTML = '<div class="ad-dh"><div class="r"><b class="ad-ftit">🪄 Programar limpiezas del día</b><button type="button" class="ad-close" onclick="rbDrCerrar_()">✕</button></div></div><div class="ad-db"><div class="rb-s" style="padding:20px">⏳ Cargando personal y asistencia…</div></div>';
+  const dr = atShell_(); dr.classList.add('rb-ancho'); dr.innerHTML = `<div class="ad-dh"><div class="r"><b class="ad-ftit">${RB.inv ? '🗓 Programación de inventarios' : '🪄 Programar limpiezas del día'}</b><button type="button" class="ad-close" onclick="rbDrCerrar_()">✕</button></div></div><div class="ad-db"><div class="rb-s" style="padding:20px">⏳ Cargando…</div></div>`;
   const dim = document.getElementById('ad-dim'); if (dim) dim.onclick = rbDrCerrar_;
   await rbCargar_(); rbDrPintar_();
   if (((RB.reglas || {}).prog || {})[RB.pdia]) { try { const R = await rbPlanAceptado_(RB.pdia); if (R && RB.dr) { RB.prog = R; rbDrPintar_(); } } catch (_) {} } // muestra la programación aceptada
 };
-window.rbDrCerrar_ = function () { RB.dr = false; if (typeof adCerrar_ === 'function') adCerrar_(); };
+window.rbDrCerrar_ = function () { RB.dr = false; RB.inv = false; if (typeof adCerrar_ === 'function') adCerrar_(); };
 window.rbDrDia_ = async function (v) { if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; RB.pdia = v; RB.prog = null; RB.asignado = ''; rbDrPintar_(); if (((RB.reglas || {}).prog || {})[v]) { try { const R = await rbPlanAceptado_(v); if (R && RB.dr && RB.pdia === v) { RB.prog = R; rbDrPintar_(); } } catch (_) {} } };
 const RB_CSS2 = `<style>#ad-drawer.rb-ancho{width:min(880px,100vw)!important;max-width:100vw!important}.rb-auto{display:inline-flex;align-items:center;gap:8px;margin-left:auto;padding:5px 10px;border:1px solid #c7d2fe;border-radius:999px;background:#fff;font-size:12.5px;color:#312e81}.rb-auto small{color:#64748b;font-size:11px}.rb-auto .ad-sw{cursor:pointer;display:inline-block}.rb-auto+.rb-q{margin-left:0}
   #ad-drawer .rb-t{width:100%!important;display:table!important;table-layout:auto}#ad-drawer .rb-t{box-sizing:border-box;min-width:0!important}#ad-drawer .rb-t td:last-child{width:1%;white-space:nowrap}#ad-drawer .rbd-lb{font-size:11px;font-weight:700;color:#64748b;margin-right:6px}.rb-param{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;background:#fff;border:1.5px solid #a5b4fc;color:#4338ca;font-weight:800;font-size:13px;flex:none}.rb-param:hover{background:#eef2ff}.rb-auto+.rb-param{margin-left:0}
   .rb-q{all:unset;box-sizing:border-box;cursor:pointer;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1.5px solid #a5b4fc;color:#4f46e5;font-weight:800;font-size:15px;margin-left:auto;flex:none}.rb-q:hover{background:#eef2ff}</style><style>.np-tabs{display:inline-flex;gap:0;padding:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}.np-tabs button{all:unset;cursor:pointer;padding:8px 14px;border-radius:0;font-size:13px;font-weight:700;color:#475569;border-left:1px solid #e2e8f0}.np-tabs button:first-child{border-left:0}.np-tabs button:hover{background:#e2e8f0}.np-tabs button.on{background:#0f1729;color:#fff}.np-tabs.sm button{font-size:12.5px;padding:6px 12px}</style>`; // estilos de la propuesta (módulo y ventana lateral de Tareas)
+// ═══ v2825 · Inventarios › «🗓 Programación»: alojamientos con actividad del día → bitácora de hallazgos (urgencia Alta y Media) → PDF / WhatsApp ═══
+const IVP = { on: '', dest: new Set(), dd: false, busy: false, msg: '', msgC: '', tries: 0, fotos: [], B: null };
+window.ivpAbrir_ = function () { IVP.on = ''; IVP.dd = false; IVP.msg = ''; IVP.tries = 0; return rbDrAbrir_(true); };
+// Alojamientos marcados en la tabla del día (hid → código, propiedad, entra/sale).
+function ivpHids_(dia) {
+  const X = (RB.excl || {})[dia] || new Set(), T = (RB.tdia && RB.tdia.dia === dia && RB.tdia.T) || [], m = new Map();
+  T.forEach(t => { if (X.has(t.id) || !t.hid) return; const k = String(t.hid), o = m.get(k) || { hid: k, cod: t.cod || '', prop: t.prop || '', entra: false, sale: false }; if (t.entra) o.entra = true; if ((t.inf || {}).sale) o.sale = true; m.set(k, o); });
+  return m;
+}
+// Hallazgos de inventarios (mismos datos que Inventarios › Tabla › Por urgencia) de los alojamientos marcados: solo urgencia Alta y Media, sin resueltos.
+function ivpDatos_(dia) {
+  const H = ivpHids_(dia), hoyLv = tarIso_(tarToday_());
+  const O = ((typeof TAR_STATE !== 'undefined' && TAR_STATE.list) || []).filter(r => tdEsIG_(r) && tarVigencia_(r) !== 'Cancelada').map(r => ({ r, iso: hoyLv }));
+  const D = tdUrgDatos_(O); if (!D) return null;
+  const tareaDe = x => Object.values(ASEO.tareas || {}).find(t => t && t.lv && t.lv.key === x.key && t.lv.item === x.it.id);
+  const G = new Map();
+  (TAR_STATE._ufTodos || []).forEach(x => { const h = H.get(String(x.hid)); if (!h || x.res || !(x.niv.k === 'alta' || x.niv.k === 'media')) return;
+    if (!G.has(h.hid)) G.set(h.hid, { h, a: (typeof atAloj_ === 'function' ? atAloj_(h.hid) : null) || {}, items: [] }); G.get(h.hid).items.push(Object.assign({}, x, { T: tareaDe(x) })); });
+  const grupos = [...G.values()];
+  grupos.forEach(g => { g.items.sort((a, b) => b.niv.r - a.niv.r || (b.crit - a.crit) || b.u.n - a.u.n); g.nA = g.items.filter(x => x.niv.k === 'alta').length; g.nM = g.items.length - g.nA; });
+  grupos.sort((a, b) => (b.nA > 0) - (a.nA > 0) || b.nA - a.nA || b.nM - a.nM || String(a.h.cod).localeCompare(String(b.h.cod), 'es', { numeric: true })); // los alojamientos con urgencia alta primero
+  const n = grupos.reduce((s, g) => s + g.items.length, 0), nA = grupos.reduce((s, g) => s + g.nA, 0);
+  return { dia, grupos, n, nA, nM: n - nA, nSel: H.size, cargando: D.faltan.length > 0 };
+}
+function ivpFotosDe_(x) { return ((x.rr || {}).fotos || []).filter(f => !f.subiendo); }
+function ivpTareaTxt_(T) { return T ? `Sí · ${T.titulo || 'tarea creada'}${(T.asignados || []).length ? ' · ' + T.asignados.map(n => aseoNombreCorto_(n)).join(', ') : ' · sin asignar'}` : 'No'; }
+function ivpLevTxt_(x) { return x.at ? aseoDiaTxt_(String(x.at).slice(0, 10)) : '—'; }
+window.ivpFoto_ = function (i, j) { const L = IVP.fotos[i]; if (L && typeof fotoVer_ === 'function') fotoVer_(L, j || 0); };
+window.ivpProgramar_ = function () {
+  const dia = RB.pdia || aseoHoyIso_(); if (!ivpHids_(dia).size) return alert('Marca al menos un alojamiento de la tabla.');
+  IVP.on = dia; IVP.tries = 0; IVP.msg = ''; rbDrPintar_();
+  setTimeout(() => { const el = document.getElementById('ivp-bit'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+};
+window.ivpDd_ = function () { IVP.dd = !IVP.dd; const p = document.getElementById('ivp-ddp'); if (p) p.style.display = IVP.dd ? '' : 'none'; };
+function ivpDdLbl_() { const n = IVP.dest.size; return n ? `${n} persona${n === 1 ? '' : 's'}` : 'Elegir personal'; }
+window.ivpDest_ = function (el, t) { if (IVP.dest.has(t)) IVP.dest.delete(t); else IVP.dest.add(t); el.classList.toggle('on', IVP.dest.has(t)); const l = document.getElementById('ivp-ddl'); if (l) l.textContent = ivpDdLbl_(); }; // sin re-dibujar la lista
+function ivpMsg_(t, c) { IVP.msg = t || ''; IVP.msgC = c || '#475569'; const m = document.getElementById('ivp-msg'); if (m) { m.style.color = IVP.msgC; m.textContent = IVP.msg; } }
+function ivpBitHtml_(dia) {
+  if (IVP.on !== dia) return '';
+  const B = ivpDatos_(dia);
+  if (!B || B.cargando) { if (IVP.tries < 30) { IVP.tries++; setTimeout(() => { if (RB.dr && RB.inv && IVP.on === dia) rbDrPintar_(); }, 1400); }
+    return `<div id="ivp-bit"><div class="rbtd-load"><i></i><i></i><i></i> Cargando los inventarios…</div></div>`; }
+  IVP.tries = 0; IVP.B = B; IVP.fotos = [];
+  const tit = `<div class="ivp-t">📋 Bitácora del día · ${pcEsc(aseoDiaTxt_(dia))}</div>`;
+  if (!B.n) return `<div id="ivp-bit">${tit}<div class="rb-s">Los ${B.nSel} alojamientos marcados no tienen campos de inventario con urgencia alta o media sin resolver.</div></div>`;
+  const tels = typeof arptTels_ === 'function' ? arptTels_() : [];
+  const exp = `<div class="ivp-x"><button type="button" class="ad-bt" onclick="ivpDescargar_()">⬇ Descargar PDF</button>
+    <span class="ivp-dd"><button type="button" class="ivp-ddb" onclick="ivpDd_()" title="Personal que recibirá la bitácora por WhatsApp">👥 <span id="ivp-ddl">${ivpDdLbl_()}</span> ▾</button>
+      <div id="ivp-ddp" class="ivp-ddp" style="${IVP.dd ? '' : 'display:none'}">${tels.map(x => `<div class="ivp-o ${IVP.dest.has(x.t) ? 'on' : ''}" onclick="ivpDest_(this,'${x.t}')"><i>✓</i>${pcEsc(x.n)}</div>`).join('') || '<div class="rb-s" style="margin:6px 8px">Nadie del personal tiene celular capturado.</div>'}</div></span>
+    <button type="button" class="ad-bt pri" style="background:#16a34a;border-color:#16a34a" onclick="ivpEnviar_()">📲 Enviar por WhatsApp</button>
+    <div id="ivp-msg" style="flex:1 1 100%;font-size:12px;font-weight:700;color:${IVP.msgC || '#475569'}">${pcEsc(IVP.msg || '')}</div></div>`;
+  const grupos = B.grupos.map(g => { const nom = String(g.a.nombre || g.h.hid).replace(/^Calle\s+/i, '');
+    const its = g.items.map(x => { const F = ivpFotosDe_(x), fi = IVP.fotos.push(F.map(f => f.loc || BACKEND + (f.url || f.turl))) - 1;
+      return `<div class="ivp-it" style="--c:${x.niv.c}"><div class="l1"><span class="nv"><i></i>${x.niv.t}</span><b>${pcEsc(x.it.texto || x.s.titulo || '')}</b>${tdRelChip_(x.crit)}</div>
+        <div class="l2"><span>Respuesta: <b style="color:${x.u.c}">${pcEsc(x.u.t)}</b>${tdRespTxt_(x.it, x.rr) !== x.u.t ? ` (${pcEsc(tdRespTxt_(x.it, x.rr))})` : ''}</span><span>Sección: <b>${pcEsc(x.s.titulo || '—')}</b></span><span>Inventario: <b>${pcEsc(x.r.Nombre || x.p.titulo || '—')}</b></span><span>Levantado: <b>${pcEsc(ivpLevTxt_(x))}</b></span><span>Tarea generada: <b style="color:${x.T ? '#15803d' : '#b91c1c'}">${pcEsc(ivpTareaTxt_(x.T))}</b></span></div>
+        ${String(x.rr.nota || '').trim() ? `<div class="l3">📝 ${pcEsc(String(x.rr.nota).trim())}</div>` : ''}
+        ${F.length ? `<div class="fs">${F.map((f, j) => `<img loading="lazy" src="${pcEsc(f.loc || BACKEND + (f.turl || f.url))}" onclick="ivpFoto_(${fi},${j})" alt="Foto">`).join('')}</div>` : ''}</div>`; }).join('');
+    return `<div class="ivp-g"><div class="ivp-gh"><b class="cd">${pcEsc(String(g.h.cod || g.a.corto || '—').toUpperCase())}</b><span class="nm">${pcEsc(nom)}</span>${g.h.entra ? '<span class="mv e">↘ Entra</span>' : ''}${g.h.sale ? '<span class="mv s">↗ Sale</span>' : ''}<em>${g.nA ? `🔴 ${g.nA} alta` : ''}${g.nA && g.nM ? ' · ' : ''}${g.nM ? `🟠 ${g.nM} media` : ''}</em></div>${its}</div>`; }).join('');
+  return `<div id="ivp-bit">${tit}<div class="rb-s">${B.grupos.length} de ${B.nSel} alojamientos marcados tienen pendientes · ${B.n} campos (${B.nA} de urgencia alta, ${B.nM} media). Primero los alojamientos con urgencia alta; en cada visita se incluyen también los de urgencia media.</div>${exp}${grupos}</div>`;
+}
+function ivpPintar_(dr) {
+  const dia = RB.pdia || aseoHoyIso_(), top = dr.querySelector('.ad-db') ? dr.querySelector('.ad-db').scrollTop : 0, nS = ivpHids_(dia).size;
+  dr.innerHTML = `<div class="ad-dh"><div class="r"><b class="ad-ftit">🗓 Programación de inventarios</b><button type="button" class="ad-close" onclick="rbDrCerrar_()">✕</button></div></div>
+    <div class="ad-db" style="font-family:Inter,system-ui,sans-serif">${RB_CSS2}<style>.rb-h{font-size:15px;font-weight:800;color:#0f172a;margin:0 0 4px}.rb-s{font-size:12px;color:#64748b;margin:0 0 12px}.rb-tlbtn{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;font-size:13px;font-weight:700;color:#475569}
+      #ad-drawer .rb-fija{position:sticky;top:0;z-index:40;background:#fff;padding:6px 0;margin:-6px 0 6px}#ad-drawer .rb-fija>div{margin-bottom:0!important}#ad-drawer .rb-fija .rb-fd{display:none}
+      .ivp-t{font-size:15px;font-weight:800;color:#0f172a;margin:18px 0 4px;scroll-margin-top:70px}#ivp-bit{scroll-margin-top:70px}
+      .ivp-x{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}.ivp-dd{position:relative;display:inline-block}.ivp-ddb{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:13px;font-weight:700;color:#0f172a}.ivp-ddb:hover{background:#f8fafc}
+      .ivp-ddp{position:absolute;left:0;top:calc(100% + 4px);z-index:60;min-width:250px;max-height:280px;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 14px 40px rgba(15,23,42,.22);padding:6px}
+      .ivp-o{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;font-size:13px;font-weight:600;color:#0f172a;cursor:pointer;user-select:none}.ivp-o:hover{background:#f1f5f9}.ivp-o i{width:18px;height:18px;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:800;color:transparent;flex:none}.ivp-o.on i{background:#4f46e5;border-color:#4f46e5;color:#fff}
+      .ivp-g{margin:0 0 16px}.ivp-gh{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;border-bottom:2px solid #0f172a}.ivp-gh .cd{font:800 13px ui-monospace,Menlo,monospace;background:#0f172a;color:#fff;padding:2px 8px;border-radius:6px}.ivp-gh .nm{font-size:13.5px;font-weight:800;color:#0f172a}.ivp-gh .mv{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px}.ivp-gh .mv.e{color:#15803d;background:#dcfce7}.ivp-gh .mv.s{color:#6d28d9;background:#ede9fe}.ivp-gh em{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;color:#334155}
+      .ivp-it{padding:10px 0 10px 12px;border-bottom:1px solid #e2e8f0;border-left:4px solid var(--c);margin-top:6px}.ivp-it .l1{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.ivp-it .l1 b{font-size:13.5px;color:#0f172a}.ivp-it .nv{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--c);white-space:nowrap}.ivp-it .nv i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+      .ivp-it .l2{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:5px;font-size:12px;color:#64748b}.ivp-it .l2 b{color:#0f172a;font-weight:700}.ivp-it .l3{margin-top:6px;font-size:12.5px;color:#0f172a;white-space:pre-wrap}.ivp-it .fs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ivp-it .fs img{width:92px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;cursor:zoom-in;background:#f1f5f9}</style>
+      <div class="rb-fija">${rbDiaCtlHtml_()}</div>
+      <div class="rb-h">Alojamientos con actividad · ${pcEsc(aseoDiaTxt_(dia))}</div>
+      ${rbTDiaHtml_(true)}
+      <div style="margin:12px 0 4px"><button type="button" class="ad-bt pri" style="width:100%;justify-content:center;text-align:center;box-sizing:border-box;background:#16a34a;border-color:#16a34a" title="Arma la bitácora del día con los pendientes de inventario (urgencia alta y media) de los alojamientos marcados" onclick="ivpProgramar_()">📋 Programar tareas${nS ? ` (${nS} alojamiento${nS === 1 ? '' : 's'})` : ''}</button></div>
+      ${ivpBitHtml_(dia)}
+    </div>`;
+  const b = dr.querySelector('.ad-db'); if (b) b.scrollTop = top;
+}
+// Foto reducida para el PDF (JPEG ≤ 520 px). Si no se puede leer, se omite.
+async function ivpImg_(url) {
+  try { const bl = await (await fetch(url)).blob(), bm = await createImageBitmap(bl), k = Math.min(1, 520 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bm.width * k)); c.height = Math.max(1, Math.round(bm.height * k)); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    return { d: c.toDataURL('image/jpeg', .72), w: c.width, h: c.height }; } catch (_) { return null; }
+}
+// PDF de la bitácora: mismo diseño que los reportes de asistencia y puntualidad (barra amarilla, pin, título, pie con página).
+async function ivpPdf_(B) {
+  const jsPDF = await arptLibPdf_(), logo = await arptLogo_(), pdf = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'p', compress: true });
+  const W = 612, H = 792, M = 40, CW = W - 2 * M; let y = 0, pag = 0;
+  const lim = s => String(s == null ? '' : s).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E -ÿ\n]/g, '').replace(/[ \t]+/g, ' ').trim();
+  const diaTxt = lim(aseoDiaTxt_(B.dia)), hoyTxt = (d => `${d.getDate()} de ${NOM_MONTHS_FULL[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`)(new Date());
+  const txt = (t, x, yy, o = {}) => { pdf.setFont('helvetica', o.b ? 'bold' : 'normal'); pdf.setFontSize(o.s || 9); const c = o.c || [15, 23, 42]; pdf.setTextColor(c[0], c[1], c[2]); pdf.text(String(t), x, yy, { align: o.a || 'left', charSpace: o.cs || 0 }); };
+  const parte = (t, w, s, b) => { pdf.setFont('helvetica', b ? 'bold' : 'normal'); pdf.setFontSize(s); return pdf.splitTextToSize(lim(t), w); };
+  const pie = () => { txt(`Check Inn · Bitácora de inventarios · ${diaTxt}`, M, H - 24, { s: 7.5, c: [100, 116, 139] }); txt(`Página ${pag}`, W - M, H - 24, { s: 7.5, c: [100, 116, 139], a: 'right' }); };
+  const nueva = () => { if (pag) { pie(); pdf.addPage(); pdf.setFillColor(254, 197, 3); pdf.rect(0, 0, W, 8, 'F'); } pag++; y = M; };
+  const rgb = h => { const n = parseInt(String(h).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  // Fotos (hasta 3 por campo), leídas antes de dibujar.
+  const P = new Map(), cola = []; B.grupos.forEach(g => g.items.forEach(x => ivpFotosDe_(x).slice(0, 3).forEach(f => cola.push(f.loc || BACKEND + (f.turl || f.url)))));
+  for (let i = 0; i < cola.length; i += 6) await Promise.all(cola.slice(i, i + 6).map(async u => { if (!P.has(u)) P.set(u, await ivpImg_(u)); }));
+  nueva();
+  pdf.setFillColor(254, 197, 3); pdf.rect(0, 0, W, 84, 'F');
+  let x0 = M; if (logo) { try { pdf.addImage(logo, 'PNG', M, 15, 34.8, 54); x0 = M + 46; } catch (_) {} }
+  txt('CHECK INN · SALTILLO', x0, 30, { s: 7.5, b: 1, c: [74, 74, 74], cs: 1.3 });
+  txt('Bitácora de inventarios', x0, 49, { s: 17, b: 1, c: [17, 17, 17] });
+  txt(`Generado el ${hoyTxt}`, x0, 64, { s: 8.5, c: [60, 50, 10] });
+  pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9.5); const pw = pdf.getTextWidth(diaTxt) + 24;
+  pdf.setFillColor(255, 255, 255); pdf.roundedRect(W - M - pw, 31, pw, 24, 7, 7, 'F'); txt(diaTxt, W - M - pw / 2, 46.5, { s: 9.5, b: 1, c: [17, 17, 17], a: 'center' });
+  y = 104;
+  txt(`${B.grupos.length} alojamientos · ${B.n} campos por atender · ${B.nA} de urgencia alta · ${B.nM} de urgencia media`, M, y, { s: 9, b: 1, c: [51, 65, 85] }); y += 12;
+  txt('Ordenada de mayor a menor urgencia. En cada visita se incluyen también los pendientes de urgencia media del mismo alojamiento.', M, y, { s: 8, c: [100, 116, 139] }); y += 22;
+  B.grupos.forEach(g => {
+    if (y + 90 > H - 44) nueva();
+    const nom = lim(String(g.a.nombre || g.h.hid).replace(/^Calle\s+/i, '')), cod = lim(String(g.h.cod || g.a.corto || '').toUpperCase());
+    pdf.setFillColor(15, 23, 42); pdf.rect(M, y, CW, 20, 'F');
+    txt(`${cod}${cod && nom ? '  ·  ' : ''}${nom}`, M + 8, y + 13.5, { s: 10.5, b: 1, c: [255, 255, 255] });
+    txt([g.h.entra ? 'Entra' : '', g.h.sale ? 'Sale' : '', g.nA ? `${g.nA} alta` : '', g.nM ? `${g.nM} media` : ''].filter(Boolean).join('  ·  '), M + CW - 8, y + 13.5, { s: 8.5, b: 1, c: [254, 197, 3], a: 'right' });
+    y += 30;
+    g.items.forEach(x => {
+      const col = rgb(x.niv.c), campo = parte(x.it.texto || x.s.titulo || '', CW - 70, 10, 1), resp = tdRespTxt_(x.it, x.rr);
+      const meta = parte([`Relevancia: ${x.crit ? 'Crítico' : 'No crítico'}`, `Respuesta: ${x.u.t}${resp !== x.u.t ? ' (' + resp + ')' : ''}`, `Sección: ${x.s.titulo || '-'}`, `Inventario: ${x.r.Nombre || x.p.titulo || '-'}`, `Levantado: ${ivpLevTxt_(x)}`, `Tarea generada: ${ivpTareaTxt_(x.T)}`].join('   |   '), CW - 14, 8, 0);
+      const nota = String(x.rr.nota || '').trim() ? parte('Nota: ' + String(x.rr.nota).trim(), CW - 14, 8.5, 0) : [];
+      const F = ivpFotosDe_(x), imgs = F.slice(0, 3).map(f => P.get(f.loc || BACKEND + (f.turl || f.url))).filter(Boolean), fh = imgs.length ? 84 : F.length ? 12 : 0;
+      const alto = campo.length * 12 + meta.length * 10 + nota.length * 10.5 + fh + 16;
+      if (y + alto > H - 44) nueva();
+      const y0 = y;
+      txt(lim(x.niv.t).toUpperCase(), M + 10, y + 9, { s: 8, b: 1, c: col });
+      campo.forEach((l, i) => txt(l, M + 70, y + 9 + i * 12, { s: 10, b: 1 })); y += campo.length * 12 + 2;
+      meta.forEach((l, i) => txt(l, M + 10, y + 8 + i * 10, { s: 8, c: [71, 85, 105] })); y += meta.length * 10 + 2;
+      nota.forEach((l, i) => txt(l, M + 10, y + 8 + i * 10.5, { s: 8.5 })); y += nota.length * 10.5;
+      if (imgs.length) { let fx = M + 10; imgs.forEach(im => { const k = Math.min(104 / im.w, 76 / im.h), w = im.w * k, h = im.h * k; try { pdf.addImage(im.d, 'JPEG', fx, y + 6, w, h); } catch (_) {} fx += w + 6; });
+        if (F.length > imgs.length) txt(`+${F.length - imgs.length} foto${F.length - imgs.length === 1 ? '' : 's'}`, fx + 2, y + 46, { s: 8, c: [100, 116, 139] }); y += 84; }
+      else if (F.length) { txt(`${F.length} foto${F.length === 1 ? '' : 's'} en el sistema`, M + 10, y + 9, { s: 8, c: [100, 116, 139] }); y += 12; }
+      y += 6; pdf.setFillColor(col[0], col[1], col[2]); pdf.rect(M, y0, 3, y - y0 - 3, 'F');
+      pdf.setDrawColor(226, 232, 240); pdf.setLineWidth(.5); pdf.line(M, y, M + CW, y); y += 6;
+    });
+    y += 10;
+  });
+  pie();
+  return { pdf, nombre: `Bitacora-inventarios-${B.dia}.pdf` };
+}
+window.ivpDescargar_ = async function () {
+  if (IVP.busy || !IVP.B || !IVP.B.n) return; IVP.busy = true; ivpMsg_('Generando el PDF…');
+  try { const { pdf, nombre } = await ivpPdf_(IVP.B); pdf.save(nombre); ivpMsg_('Listo: se descargó ' + nombre, '#15803d'); }
+  catch (e) { ivpMsg_('No se pudo generar el PDF: ' + (e.message || e), '#b91c1c'); }
+  finally { IVP.busy = false; }
+};
+window.ivpEnviar_ = async function () {
+  if (IVP.busy || !IVP.B || !IVP.B.n) return; const B = IVP.B, tels = [...IVP.dest];
+  if (!tels.length) { ivpMsg_('Elige a quién enviarla en «Elegir personal».', '#b91c1c'); return; }
+  const L = typeof arptTels_ === 'function' ? arptTels_() : [], nom = t => (L.find(x => x.t === t) || {}).n || t;
+  if (!confirm(`Se enviará la bitácora por WhatsApp a: ${tels.map(nom).join(', ')}. ¿Continuar?`)) return;
+  IVP.busy = true; ivpMsg_('Generando y enviando…');
+  try {
+    const { pdf, nombre } = await ivpPdf_(B), b64 = pdf.output('datauristring').split(',').pop();
+    const texto = `Bitácora de inventarios\n${aseoDiaTxt_(B.dia)}\n${B.grupos.length} alojamientos · ${B.n} campos por atender (${B.nA} de urgencia alta, ${B.nM} media)`;
+    const r = await fetch(`${BACKEND}/rh/reporte/enviar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tels, archivo: nombre, pdf: b64, texto, usuario: (typeof SYS_USER !== 'undefined' && SYS_USER && (SYS_USER.Nombre || SYS_USER.nombre)) || '' }) });
+    const j = await r.json(); if (!j.ok) throw new Error(j.error || 'error');
+    const ok = (j.envios || []).filter(x => x.ok), mal = (j.envios || []).filter(x => !x.ok), sinV = ok.filter(x => !x.ventana);
+    let t = ok.length ? `Enviada a ${ok.map(x => nom(x.tel)).join(', ')}.` : '';
+    if (sinV.length) t += ` Puede no llegar a ${sinV.map(x => nom(x.tel)).join(', ')}: no ha escrito al bot en las últimas 24 horas.`;
+    if (mal.length) t += ` No se pudo enviar a ${mal.map(x => nom(x.tel) + ' (' + x.error + ')').join(', ')}.`;
+    ivpMsg_(t.trim(), mal.length ? '#b91c1c' : sinV.length ? '#b45309' : '#15803d');
+  } catch (e) { ivpMsg_('No se pudo enviar: ' + (e.message || e), '#b91c1c'); }
+  finally { IVP.busy = false; }
+};
 function rbDrPintar_() {
   const dr = document.getElementById('ad-drawer'); if (!dr || !RB.dr) { RB.dr = false; return; }
+  if (RB.inv) return ivpPintar_(dr);
   const dia = RB.pdia || aseoHoyIso_(), dk = ['D', 'L', 'M', 'Mi', 'J', 'V', 'S'][tarParseIso_(dia).getDay()], L = (RB.reglas || {}).limpieza || {};
   const P = rbPersonal_().filter(r => rbRoles_(rbNomP_(r), r).length || Array.isArray((L[rbNomP_(r)] || {}).roles)); // personal con rol, o al que se le quitaron todos aquí (para poder volver a marcarlo)
   const PRI = rbPrincipal_() || (x => x ? rbNomP_(x) : '')(P.find(r => rbRoles_(rbNomP_(r), r).includes('chofer'))), ckR = (on, t, js, tt) => `<span onclick="${js}" title="${tt}" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:11.5px;font-weight:600;color:${on ? '#0f172a' : '#94a3b8'};white-space:nowrap;user-select:none"><i style="width:16px;height:16px;box-sizing:border-box;border:1.5px solid ${on ? '#4f46e5' : '#cbd5e1'};border-radius:4px;background:${on ? '#4f46e5' : '#fff'};color:#fff;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:800">${on ? '✓' : ''}</i>${t}</span>`;
