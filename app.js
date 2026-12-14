@@ -76073,7 +76073,7 @@ function ivpPintar_(dr) {
       .ivp-o{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;font-size:13px;font-weight:600;color:#0f172a;cursor:pointer;user-select:none}.ivp-o:hover{background:#f1f5f9}.ivp-o i{width:18px;height:18px;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:800;color:transparent;flex:none}.ivp-o.on i{background:#4f46e5;border-color:#4f46e5;color:#fff}
       .ivp-g{margin:0 0 16px}.ivp-gh{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;border-bottom:2px solid #0f172a}.ivp-gh .cd{font:800 13px ui-monospace,Menlo,monospace;background:#0f172a;color:#fff;padding:2px 8px;border-radius:6px}.ivp-gh .nm{font-size:13.5px;font-weight:800;color:#0f172a}.ivp-gh .mv{font-size:11px;font-weight:800;padding:3px 9px;border-radius:6px;color:#fff;letter-spacing:.03em}.ivp-gh .mv.e{background:#16a34a}.ivp-gh .mv.s{background:#dc2626}.ivp-gh .mv.md{background:#fef08a;color:#713f12;border:1.5px solid #ca8a04}.ivp-lk{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 2px}.ivp-lk a{font-size:12px;font-weight:700;color:#4338ca;text-decoration:underline;text-underline-offset:2px}.ivp-fl{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.ivp-fl small{font-size:12px;font-weight:700;color:#64748b}.ivp-fl button{all:unset;cursor:pointer;padding:5px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;font-size:12px;font-weight:700;color:#475569}.ivp-fl button.on{background:#0f172a;border-color:#0f172a;color:#fff}.ivp-gh em{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;color:#334155}
       .ivp-it{padding:10px 0 10px 12px;border-bottom:1px solid #e2e8f0;border-left:4px solid var(--c);margin-top:6px}.ivp-it .l1{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.ivp-it .l1 b{font-size:13.5px;color:#0f172a}.ivp-it .nv{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--c);white-space:nowrap}.ivp-it .nv i{width:10px;height:10px;border-radius:50%;background:var(--c)}
-      .ivp-it .l2{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:5px;font-size:12px;color:#64748b}.ivp-it .l2 b{color:#0f172a;font-weight:700}.ivp-it .l3{margin-top:6px;font-size:12.5px;color:#0f172a;white-space:pre-wrap}.ivp-it .fs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ivp-it .fs img{width:92px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;cursor:zoom-in;background:#f1f5f9}</style>
+      .ivp-it .l2{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:5px;font-size:12px;color:#64748b}.ivp-it .l2 b{color:#0f172a;font-weight:700}.ivp-it .l3{margin-top:6px;font-size:12.5px;color:#0f172a;white-space:pre-wrap}.ivp-it .fs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ivp-it .fs img{width:184px;height:140px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;cursor:zoom-in;background:#f1f5f9}</style>
       <div class="rb-fija">${rbDiaCtlHtml_()}</div>
       <div class="rb-h">Alojamientos con actividad · ${pcEsc(aseoDiaTxt_(dia))}</div>
       ${rbTDiaHtml_(true)}
@@ -76082,9 +76082,9 @@ function ivpPintar_(dr) {
     </div>`;
   const b = dr.querySelector('.ad-db'); if (b) b.scrollTop = top;
 }
-// Foto reducida para el PDF (JPEG ≤ 520 px). Si no se puede leer, se omite.
+// Foto reducida para el PDF (JPEG ≤ 720 px). Si no se puede leer, se omite.
 async function ivpImg_(url) {
-  try { const bl = await (await fetch(url)).blob(), bm = await createImageBitmap(bl), k = Math.min(1, 520 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+  try { const bl = await (await fetch(url)).blob(), bm = await createImageBitmap(bl), k = Math.min(1, 720 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(bm.width * k)); c.height = Math.max(1, Math.round(bm.height * k)); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
     return { d: c.toDataURL('image/jpeg', .72), w: c.width, h: c.height }; } catch (_) { return null; }
 }
@@ -76100,7 +76100,7 @@ async function ivpPdf_(B) {
   const nueva = () => { if (pag) { pie(); pdf.addPage(); pdf.setFillColor(254, 197, 3); pdf.rect(0, 0, W, 8, 'F'); } pag++; y = M; };
   const rgb = h => { const n = parseInt(String(h).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   // Fotos (hasta 3 por campo), leídas antes de dibujar.
-  const P = new Map(), cola = []; B.grupos.forEach(g => g.items.forEach(x => ivpFotosDe_(x).slice(0, 3).forEach(f => cola.push(f.loc || BACKEND + (f.turl || f.url)))));
+  const P = new Map(), cola = []; B.grupos.forEach(g => g.items.forEach(x => ivpFotosDe_(x).slice(0, 3).forEach(f => cola.push(f.loc || BACKEND + (f.url || f.turl)))));
   for (let i = 0; i < cola.length; i += 6) await Promise.all(cola.slice(i, i + 6).map(async u => { if (!P.has(u)) P.set(u, await ivpImg_(u)); }));
   nueva();
   pdf.setFillColor(254, 197, 3); pdf.rect(0, 0, W, 84, 'F');
@@ -76137,7 +76137,7 @@ async function ivpPdf_(B) {
       const col = rgb(x.niv.c), campo = parte(x.it.texto || x.s.titulo || '', CW - 70, 10, 1), resp = tdRespTxt_(x.it, x.rr);
       const meta = parte([`Relevancia: ${x.crit ? 'Crítico' : 'No crítico'}`, `Respuesta: ${x.u.t}${resp !== x.u.t ? ' (' + resp + ')' : ''}`, `Sección: ${x.s.titulo || '-'}`, `Inventario: ${x.r.Nombre || x.p.titulo || '-'}`, `Levantado: ${ivpLevTxt_(x)}`, `Tarea generada: ${ivpTareaTxt_(x.T)}`].join('   |   '), CW - 14, 8, 0);
       const nota = String(x.rr.nota || '').trim() ? parte('Nota: ' + String(x.rr.nota).trim(), CW - 14, 8.5, 0) : [];
-      const F = ivpFotosDe_(x), imgs = F.slice(0, 3).map(f => P.get(f.loc || BACKEND + (f.turl || f.url))).filter(Boolean), fh = imgs.length ? 84 : F.length ? 12 : 0;
+      const F = ivpFotosDe_(x), imgs = F.slice(0, 3).map(f => P.get(f.loc || BACKEND + (f.url || f.turl))).filter(Boolean), fh = imgs.length ? Math.ceil(imgs.length / 2) * 158 + 8 : F.length ? 12 : 0;
       const alto = campo.length * 12 + meta.length * 10 + nota.length * 10.5 + fh + 16;
       if (y + alto > H - 44) nueva();
       const y0 = y;
@@ -76145,8 +76145,8 @@ async function ivpPdf_(B) {
       campo.forEach((l, i) => txt(l, M + 70, y + 9 + i * 12, { s: 10, b: 1 })); y += campo.length * 12 + 2;
       meta.forEach((l, i) => txt(l, M + 10, y + 8 + i * 10, { s: 8, c: [71, 85, 105] })); y += meta.length * 10 + 2;
       nota.forEach((l, i) => txt(l, M + 10, y + 8 + i * 10.5, { s: 8.5 })); y += nota.length * 10.5;
-      if (imgs.length) { let fx = M + 10; imgs.forEach(im => { const k = Math.min(104 / im.w, 76 / im.h), w = im.w * k, h = im.h * k; try { pdf.addImage(im.d, 'JPEG', fx, y + 6, w, h); } catch (_) {} fx += w + 6; });
-        if (F.length > imgs.length) txt(`+${F.length - imgs.length} foto${F.length - imgs.length === 1 ? '' : 's'}`, fx + 2, y + 46, { s: 8, c: [100, 116, 139] }); y += 84; }
+      if (imgs.length) { let fx = M + 10, fy = y + 6; imgs.forEach((im, n) => { if (n && n % 2 === 0) { fx = M + 10; fy += 158; } const k = Math.min(208 / im.w, 152 / im.h), w = im.w * k, h = im.h * k; try { pdf.addImage(im.d, 'JPEG', fx, fy, w, h); } catch (_) {} fx += w + 8; }); // v2828: fotos al doble de tamaño, dos por renglón
+        if (F.length > imgs.length) txt(`+${F.length - imgs.length} foto${F.length - imgs.length === 1 ? '' : 's'}`, fx + 2, fy + 80, { s: 8, c: [100, 116, 139] }); y += fh; }
       else if (F.length) { txt(`${F.length} foto${F.length === 1 ? '' : 's'} en el sistema`, M + 10, y + 9, { s: 8, c: [100, 116, 139] }); y += 12; }
       y += 6; pdf.setFillColor(col[0], col[1], col[2]); pdf.rect(M, y0, 3, y - y0 - 3, 'F');
       pdf.setDrawColor(226, 232, 240); pdf.setLineWidth(.5); pdf.line(M, y, M + CW, y); y += 6;
