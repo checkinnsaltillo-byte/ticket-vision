@@ -76115,7 +76115,11 @@ async function ivpPdf_(B) {
   txt(`${B.grupos.length} alojamientos · ${B.n} campos por atender · ${B.nA} de urgencia alta · ${B.nM} de urgencia media`, M, y, { s: 9, b: 1, c: [51, 65, 85] }); y += 12;
   txt(B.fil === 'alta' ? 'Filtro: solo urgencia alta.' : B.fil === 'media' ? 'Filtro: solo urgencia media.' : 'Ordenada de mayor a menor urgencia. En cada visita se incluyen también los pendientes de urgencia media del mismo alojamiento.', M, y, { s: 8, c: [100, 116, 139] }); y += 18;
   // Índice con enlaces a la página de cada alojamiento (se dibuja al final, cuando ya se sabe en qué página quedó cada uno).
-  const IC = 3, IW = CW / IC, yIdx = y + 12, pagDe = []; txt('ÍNDICE · toca un alojamiento para ir a su página', M, y, { s: 7.5, b: 1, c: [71, 85, 105], cs: .6 }); y = yIdx + Math.ceil(B.grupos.length / IC) * 12 + 12;
+  // v2827: índice por propiedad; en cada una primero los que solo «Sale», luego «Sale y Entra» (después solo «Entra»), con sus cuadros.
+  const IC = 2, IW = CW / IC, yIdx = y + 6, pagDe = [], ordMv = g => g.h.sale && !g.h.entra ? 0 : g.h.sale && g.h.entra ? 1 : g.h.entra ? 2 : 3;
+  const IP = []; B.grupos.forEach((g, i) => { const p = g.h.prop || 'Otros'; let o = IP.find(x => x.p === p); if (!o) IP.push(o = { p, L: [] }); o.L.push({ g, i }); });
+  IP.sort((a, b) => a.p.localeCompare(b.p, 'es')); IP.forEach(o => o.L.sort((a, b) => ordMv(a.g) - ordMv(b.g) || String(a.g.h.cod).localeCompare(String(b.g.h.cod), 'es', { numeric: true })));
+  txt('ÍNDICE · toca un alojamiento para ir a su página', M, y, { s: 7.5, b: 1, c: [71, 85, 105], cs: .6 }); y = yIdx + IP.reduce((a, o) => a + 15 + Math.ceil(o.L.length / IC) * 13 + 4, 0) + 10;
   const flecha = (cx, cy, sube) => { pdf.setDrawColor(255, 255, 255); pdf.setLineWidth(1.3); const d = sube ? -1 : 1; pdf.line(cx - 3, cy - 3 * d, cx + 3, cy + 3 * d); pdf.line(cx + 3, cy + 3 * d, cx - .6, cy + 3 * d); pdf.line(cx + 3, cy + 3 * d, cx + 3, cy - .6 * d); };
   const caja = (xr, yy, t, bg, fg, fl) => { pdf.setFont('helvetica', 'bold'); pdf.setFontSize(8); const w = pdf.getTextWidth(t) + (fl ? 24 : 12), x = xr - w; pdf.setFillColor(bg[0], bg[1], bg[2]); pdf.roundedRect(x, yy, w, 14, 2.5, 2.5, 'F'); if (fl) flecha(x + 9, yy + 7, fl === 's'); txt(t, x + (fl ? 18 : 6), yy + 10, { s: 8, b: 1, c: fg }); return x - 5; };
   B.grupos.forEach(g => {
@@ -76150,8 +76154,13 @@ async function ivpPdf_(B) {
     y += 10;
   });
   pie();
-  pdf.setPage(1); B.grupos.forEach((g, i) => { const x = M + (i % IC) * IW, yy = yIdx + Math.floor(i / IC) * 12, t = lim(`${String(g.h.cod || g.a.corto || '').toUpperCase() || 'Alojamiento'} (${[g.nA ? g.nA + ' alta' : '', g.nM ? g.nM + ' media' : ''].filter(Boolean).join(', ')}) · pág. ${pagDe[i]}`);
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5); pdf.setTextColor(67, 56, 202); pdf.textWithLink(t, x, yy, { pageNumber: pagDe[i] }); });
+  pdf.setPage(1);
+  const mini = (x, yy, t, bg) => { pdf.setFont('helvetica', 'bold'); pdf.setFontSize(6.5); const w = pdf.getTextWidth(t) + 8; pdf.setFillColor(bg[0], bg[1], bg[2]); pdf.roundedRect(x, yy - 7.5, w, 10, 2, 2, 'F'); txt(t, x + 4, yy, { s: 6.5, b: 1, c: [255, 255, 255] }); return x + w + 3; };
+  let yI = yIdx; IP.forEach(o => { yI += 11; txt(lim(o.p), M, yI, { s: 8.5, b: 1, c: [15, 23, 42] }); yI += 4;
+    o.L.forEach((e, k) => { const g = e.g, x = M + (k % IC) * IW, yy = yI + (Math.floor(k / IC) + 1) * 13 - 3, t = lim(`${String(g.h.cod || g.a.corto || '').toUpperCase() || 'Alojamiento'} (${[g.nA ? g.nA + ' alta' : '', g.nM ? g.nM + ' media' : ''].filter(Boolean).join(', ')}) · pág. ${pagDe[e.i]}`);
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5); pdf.setTextColor(67, 56, 202); pdf.textWithLink(t, x, yy, { pageNumber: pagDe[e.i] });
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5); let cx = x + pdf.getTextWidth(t) + 6; if (g.h.sale) cx = mini(cx, yy, 'SALE', [220, 38, 38]); if (g.h.entra) mini(cx, yy, 'ENTRA', [22, 163, 74]); });
+    yI += Math.ceil(o.L.length / IC) * 13 + 4; });
   return { pdf, nombre: `Bitacora-mantenimiento-${B.dia}.pdf` };
 }
 window.ivpDescargar_ = async function () {
