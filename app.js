@@ -75991,7 +75991,19 @@ const RB_CSS2 = `<style>#ad-drawer.rb-ancho{width:min(880px,100vw)!important;max
   #ad-drawer .rb-t{width:100%!important;display:table!important;table-layout:auto}#ad-drawer .rb-t{box-sizing:border-box;min-width:0!important}#ad-drawer .rb-t td:last-child{width:1%;white-space:nowrap}#ad-drawer .rbd-lb{font-size:11px;font-weight:700;color:#64748b;margin-right:6px}.rb-param{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;background:#fff;border:1.5px solid #a5b4fc;color:#4338ca;font-weight:800;font-size:13px;flex:none}.rb-param:hover{background:#eef2ff}.rb-auto+.rb-param{margin-left:0}
   .rb-q{all:unset;box-sizing:border-box;cursor:pointer;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1.5px solid #a5b4fc;color:#4f46e5;font-weight:800;font-size:15px;margin-left:auto;flex:none}.rb-q:hover{background:#eef2ff}</style><style>.np-tabs{display:inline-flex;gap:0;padding:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}.np-tabs button{all:unset;cursor:pointer;padding:8px 14px;border-radius:0;font-size:13px;font-weight:700;color:#475569;border-left:1px solid #e2e8f0}.np-tabs button:first-child{border-left:0}.np-tabs button:hover{background:#e2e8f0}.np-tabs button.on{background:#0f1729;color:#fff}.np-tabs.sm button{font-size:12.5px;padding:6px 12px}</style>`; // estilos de la propuesta (módulo y ventana lateral de Tareas)
 // ═══ v2825 · Inventarios › «🗓 Programación»: alojamientos con actividad del día → bitácora de hallazgos (urgencia Alta y Media) → PDF / WhatsApp ═══
-const IVP = { on: '', dest: new Set(), dd: false, busy: false, msg: '', msgC: '', tries: 0, fotos: [], B: null };
+const IVP = { on: '', dest: new Set(), dd: false, busy: false, msg: '', msgC: '', tries: 0, fotos: [], B: null, fil: 'todas' };
+const IVP_FIL = [['todas', 'Alta y media'], ['alta', '🔴 Solo alta'], ['media', '🟠 Solo media']];
+window.ivpFil_ = function (k) { IVP.fil = k; rbDrPintar_(); };
+function ivpQuien_() { return (typeof SYS_USER !== 'undefined' && SYS_USER && (SYS_USER.Nombre || SYS_USER.nombre)) || (typeof currentUser !== 'undefined' && currentUser) || ''; }
+// Enlace directo al levantamiento de un alojamiento (lo abre el sistema al entrar: ver el lector de «?lv=» más abajo).
+function ivpLvUrl_(x) { const cur = x.per && x.per !== tdIGPerDe_(x.r, x.hid, x.P) ? x.per : ''; return 'https://www.check-inn.mx/admin/?lv=' + encodeURIComponent([x.r.ID, x.hid, cur].join('~')) + '#tareas'; }
+function ivpLvs_(g) { const m = new Map(); g.items.forEach(x => { const k = x.r.ID + '|' + (x.per || ''); if (!m.has(k)) m.set(k, { t: x.r.Nombre || x.p.titulo || 'Levantamiento', u: ivpLvUrl_(x) }); }); return [...m.values()]; }
+(function () { try { const q = new URLSearchParams(location.search).get('lv'); if (!q) return; const [pid, hid, per] = q.split('~'); if (!pid || !hid) return; let n = 0;
+  const t = setInterval(() => { try { if (++n > 150) return clearInterval(t); if (typeof currentUser === 'undefined' || !currentUser) return;
+    const mod = document.getElementById('module-tareas'); if (!mod) return;
+    if (mod.classList.contains('hidden')) { if (n % 4 === 1) switchModule('tareas'); return; }
+    if (!((TAR_STATE.list || []).some(x => x.ID === pid))) return;
+    clearInterval(t); history.replaceState(null, '', location.pathname + '#tareas'); tdAbrirHijo_(pid, hid, per || ''); } catch (_) {} }, 800); } catch (_) {} })();
 window.ivpAbrir_ = function () { IVP.on = ''; IVP.dd = false; IVP.msg = ''; IVP.tries = 0; return rbDrAbrir_(true); };
 // Alojamientos marcados en la tabla del día (hid → código, propiedad, entra/sale).
 function ivpHids_(dia) {
@@ -76006,13 +76018,13 @@ function ivpDatos_(dia) {
   const D = tdUrgDatos_(O); if (!D) return null;
   const tareaDe = x => Object.values(ASEO.tareas || {}).find(t => t && t.lv && t.lv.key === x.key && t.lv.item === x.it.id);
   const G = new Map();
-  (TAR_STATE._ufTodos || []).forEach(x => { const h = H.get(String(x.hid)); if (!h || x.res || !(x.niv.k === 'alta' || x.niv.k === 'media')) return;
+  (TAR_STATE._ufTodos || []).forEach(x => { const h = H.get(String(x.hid)); if (!h || x.res || !(x.niv.k === 'alta' || x.niv.k === 'media') || (IVP.fil !== 'todas' && x.niv.k !== IVP.fil)) return;
     if (!G.has(h.hid)) G.set(h.hid, { h, a: (typeof atAloj_ === 'function' ? atAloj_(h.hid) : null) || {}, items: [] }); G.get(h.hid).items.push(Object.assign({}, x, { T: tareaDe(x) })); });
   const grupos = [...G.values()];
   grupos.forEach(g => { g.items.sort((a, b) => b.niv.r - a.niv.r || (b.crit - a.crit) || b.u.n - a.u.n); g.nA = g.items.filter(x => x.niv.k === 'alta').length; g.nM = g.items.length - g.nA; });
   grupos.sort((a, b) => (b.nA > 0) - (a.nA > 0) || b.nA - a.nA || b.nM - a.nM || String(a.h.cod).localeCompare(String(b.h.cod), 'es', { numeric: true })); // los alojamientos con urgencia alta primero
   const n = grupos.reduce((s, g) => s + g.items.length, 0), nA = grupos.reduce((s, g) => s + g.nA, 0);
-  return { dia, grupos, n, nA, nM: n - nA, nSel: H.size, cargando: D.faltan.length > 0 };
+  return { dia, grupos, n, nA, nM: n - nA, nSel: H.size, fil: IVP.fil, cargando: D.faltan.length > 0 };
 }
 function ivpFotosDe_(x) { return ((x.rr || {}).fotos || []).filter(f => !f.subiendo); }
 function ivpTareaTxt_(T) { return T ? `Sí · ${T.titulo || 'tarea creada'}${(T.asignados || []).length ? ' · ' + T.asignados.map(n => aseoNombreCorto_(n)).join(', ') : ' · sin asignar'}` : 'No'; }
@@ -76033,8 +76045,8 @@ function ivpBitHtml_(dia) {
   if (!B || B.cargando) { if (IVP.tries < 30) { IVP.tries++; setTimeout(() => { if (RB.dr && RB.inv && IVP.on === dia) rbDrPintar_(); }, 1400); }
     return `<div id="ivp-bit"><div class="rbtd-load"><i></i><i></i><i></i> Cargando los inventarios…</div></div>`; }
   IVP.tries = 0; IVP.B = B; IVP.fotos = [];
-  const tit = `<div class="ivp-t">📋 Bitácora del día · ${pcEsc(aseoDiaTxt_(dia))}</div>`;
-  if (!B.n) return `<div id="ivp-bit">${tit}<div class="rb-s">Los ${B.nSel} alojamientos marcados no tienen campos de inventario con urgencia alta o media sin resolver.</div></div>`;
+  const tit = `<div class="ivp-t">📋 Bitácora de tareas de mantenimiento · ${pcEsc(aseoDiaTxt_(dia))}</div><div class="ivp-fl"><small>Mostrar:</small>${IVP_FIL.map(f => `<button type="button" class="${IVP.fil === f[0] ? 'on' : ''}" onclick="ivpFil_('${f[0]}')">${f[1]}</button>`).join('')}</div>`;
+  if (!B.n) return `<div id="ivp-bit">${tit}<div class="rb-s">Los ${B.nSel} alojamientos marcados no tienen campos de inventario ${IVP.fil === 'todas' ? 'con urgencia alta o media' : 'de urgencia ' + IVP.fil} sin resolver.</div></div>`;
   const tels = typeof arptTels_ === 'function' ? arptTels_() : [];
   const exp = `<div class="ivp-x"><button type="button" class="ad-bt" onclick="ivpDescargar_()">⬇ Descargar PDF</button>
     <span class="ivp-dd"><button type="button" class="ivp-ddb" onclick="ivpDd_()" title="Personal que recibirá la bitácora por WhatsApp">👥 <span id="ivp-ddl">${ivpDdLbl_()}</span> ▾</button>
@@ -76047,7 +76059,7 @@ function ivpBitHtml_(dia) {
         <div class="l2"><span>Respuesta: <b style="color:${x.u.c}">${pcEsc(x.u.t)}</b>${tdRespTxt_(x.it, x.rr) !== x.u.t ? ` (${pcEsc(tdRespTxt_(x.it, x.rr))})` : ''}</span><span>Sección: <b>${pcEsc(x.s.titulo || '—')}</b></span><span>Inventario: <b>${pcEsc(x.r.Nombre || x.p.titulo || '—')}</b></span><span>Levantado: <b>${pcEsc(ivpLevTxt_(x))}</b></span><span>Tarea generada: <b style="color:${x.T ? '#15803d' : '#b91c1c'}">${pcEsc(ivpTareaTxt_(x.T))}</b></span></div>
         ${String(x.rr.nota || '').trim() ? `<div class="l3">📝 ${pcEsc(String(x.rr.nota).trim())}</div>` : ''}
         ${F.length ? `<div class="fs">${F.map((f, j) => `<img loading="lazy" src="${pcEsc(f.loc || BACKEND + (f.turl || f.url))}" onclick="ivpFoto_(${fi},${j})" alt="Foto">`).join('')}</div>` : ''}</div>`; }).join('');
-    return `<div class="ivp-g"><div class="ivp-gh"><b class="cd">${pcEsc(String(g.h.cod || g.a.corto || '—').toUpperCase())}</b><span class="nm">${pcEsc(nom)}</span>${g.h.entra ? '<span class="mv e">↘ Entra</span>' : ''}${g.h.sale ? '<span class="mv s">↗ Sale</span>' : ''}<em>${g.nA ? `🔴 ${g.nA} alta` : ''}${g.nA && g.nM ? ' · ' : ''}${g.nM ? `🟠 ${g.nM} media` : ''}</em></div>${its}</div>`; }).join('');
+    return `<div class="ivp-g"><div class="ivp-gh"><b class="cd">${pcEsc(String(g.h.cod || g.a.corto || '—').toUpperCase())}</b><span class="nm">${pcEsc(nom)}</span>${g.h.sale ? '<span class="mv s">↗ SALE</span>' : ''}${g.h.entra ? '<span class="mv e">↘ ENTRA</span>' : ''}${g.h.entra && g.h.sale ? '<span class="mv md">⚠ Entra huésped el mismo día</span>' : ''}<em>${g.nA ? `🔴 ${g.nA} alta` : ''}${g.nA && g.nM ? ' · ' : ''}${g.nM ? `🟠 ${g.nM} media` : ''}</em></div><div class="ivp-lk">${ivpLvs_(g).map(l => `<a href="${pcEsc(l.u)}" target="_blank" rel="noopener">🔗 Ver levantamiento · ${pcEsc(l.t)}</a>`).join('')}</div>${its}</div>`; }).join('');
   return `<div id="ivp-bit">${tit}<div class="rb-s">${B.grupos.length} de ${B.nSel} alojamientos marcados tienen pendientes · ${B.n} campos (${B.nA} de urgencia alta, ${B.nM} media). Primero los alojamientos con urgencia alta; en cada visita se incluyen también los de urgencia media.</div>${exp}${grupos}</div>`;
 }
 function ivpPintar_(dr) {
@@ -76059,7 +76071,7 @@ function ivpPintar_(dr) {
       .ivp-x{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}.ivp-dd{position:relative;display:inline-block}.ivp-ddb{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:13px;font-weight:700;color:#0f172a}.ivp-ddb:hover{background:#f8fafc}
       .ivp-ddp{position:absolute;left:0;top:calc(100% + 4px);z-index:60;min-width:250px;max-height:280px;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 14px 40px rgba(15,23,42,.22);padding:6px}
       .ivp-o{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;font-size:13px;font-weight:600;color:#0f172a;cursor:pointer;user-select:none}.ivp-o:hover{background:#f1f5f9}.ivp-o i{width:18px;height:18px;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:800;color:transparent;flex:none}.ivp-o.on i{background:#4f46e5;border-color:#4f46e5;color:#fff}
-      .ivp-g{margin:0 0 16px}.ivp-gh{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;border-bottom:2px solid #0f172a}.ivp-gh .cd{font:800 13px ui-monospace,Menlo,monospace;background:#0f172a;color:#fff;padding:2px 8px;border-radius:6px}.ivp-gh .nm{font-size:13.5px;font-weight:800;color:#0f172a}.ivp-gh .mv{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px}.ivp-gh .mv.e{color:#15803d;background:#dcfce7}.ivp-gh .mv.s{color:#6d28d9;background:#ede9fe}.ivp-gh em{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;color:#334155}
+      .ivp-g{margin:0 0 16px}.ivp-gh{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;border-bottom:2px solid #0f172a}.ivp-gh .cd{font:800 13px ui-monospace,Menlo,monospace;background:#0f172a;color:#fff;padding:2px 8px;border-radius:6px}.ivp-gh .nm{font-size:13.5px;font-weight:800;color:#0f172a}.ivp-gh .mv{font-size:11px;font-weight:800;padding:3px 9px;border-radius:6px;color:#fff;letter-spacing:.03em}.ivp-gh .mv.e{background:#16a34a}.ivp-gh .mv.s{background:#dc2626}.ivp-gh .mv.md{background:#fef08a;color:#713f12;border:1.5px solid #ca8a04}.ivp-lk{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 2px}.ivp-lk a{font-size:12px;font-weight:700;color:#4338ca;text-decoration:underline;text-underline-offset:2px}.ivp-fl{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.ivp-fl small{font-size:12px;font-weight:700;color:#64748b}.ivp-fl button{all:unset;cursor:pointer;padding:5px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;font-size:12px;font-weight:700;color:#475569}.ivp-fl button.on{background:#0f172a;border-color:#0f172a;color:#fff}.ivp-gh em{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;color:#334155}
       .ivp-it{padding:10px 0 10px 12px;border-bottom:1px solid #e2e8f0;border-left:4px solid var(--c);margin-top:6px}.ivp-it .l1{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.ivp-it .l1 b{font-size:13.5px;color:#0f172a}.ivp-it .nv{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--c);white-space:nowrap}.ivp-it .nv i{width:10px;height:10px;border-radius:50%;background:var(--c)}
       .ivp-it .l2{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:5px;font-size:12px;color:#64748b}.ivp-it .l2 b{color:#0f172a;font-weight:700}.ivp-it .l3{margin-top:6px;font-size:12.5px;color:#0f172a;white-space:pre-wrap}.ivp-it .fs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ivp-it .fs img{width:92px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;cursor:zoom-in;background:#f1f5f9}</style>
       <div class="rb-fija">${rbDiaCtlHtml_()}</div>
@@ -76084,7 +76096,7 @@ async function ivpPdf_(B) {
   const diaTxt = lim(aseoDiaTxt_(B.dia)), hoyTxt = (d => `${d.getDate()} de ${NOM_MONTHS_FULL[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`)(new Date());
   const txt = (t, x, yy, o = {}) => { pdf.setFont('helvetica', o.b ? 'bold' : 'normal'); pdf.setFontSize(o.s || 9); const c = o.c || [15, 23, 42]; pdf.setTextColor(c[0], c[1], c[2]); pdf.text(String(t), x, yy, { align: o.a || 'left', charSpace: o.cs || 0 }); };
   const parte = (t, w, s, b) => { pdf.setFont('helvetica', b ? 'bold' : 'normal'); pdf.setFontSize(s); return pdf.splitTextToSize(lim(t), w); };
-  const pie = () => { txt(`Check Inn · Bitácora de inventarios · ${diaTxt}`, M, H - 24, { s: 7.5, c: [100, 116, 139] }); txt(`Página ${pag}`, W - M, H - 24, { s: 7.5, c: [100, 116, 139], a: 'right' }); };
+  const pie = () => { txt(`Check Inn · Bitácora de tareas de mantenimiento · ${diaTxt}`, M, H - 24, { s: 7.5, c: [100, 116, 139] }); txt(`Página ${pag}`, W - M, H - 24, { s: 7.5, c: [100, 116, 139], a: 'right' }); };
   const nueva = () => { if (pag) { pie(); pdf.addPage(); pdf.setFillColor(254, 197, 3); pdf.rect(0, 0, W, 8, 'F'); } pag++; y = M; };
   const rgb = h => { const n = parseInt(String(h).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   // Fotos (hasta 3 por campo), leídas antes de dibujar.
@@ -76094,20 +76106,29 @@ async function ivpPdf_(B) {
   pdf.setFillColor(254, 197, 3); pdf.rect(0, 0, W, 84, 'F');
   let x0 = M; if (logo) { try { pdf.addImage(logo, 'PNG', M, 15, 34.8, 54); x0 = M + 46; } catch (_) {} }
   txt('CHECK INN · SALTILLO', x0, 30, { s: 7.5, b: 1, c: [74, 74, 74], cs: 1.3 });
-  txt('Bitácora de inventarios', x0, 49, { s: 17, b: 1, c: [17, 17, 17] });
-  txt(`Generado el ${hoyTxt}`, x0, 64, { s: 8.5, c: [60, 50, 10] });
+  txt('Bitácora de tareas de mantenimiento', x0, 47, { s: 17, b: 1, c: [17, 17, 17] });
+  txt(`Generado el ${hoyTxt}`, x0, 61, { s: 8.5, c: [60, 50, 10] });
+  if (lim(ivpQuien_())) txt(`Generado por ${lim(ivpQuien_())}`, x0, 72.5, { s: 8.5, c: [60, 50, 10] });
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9.5); const pw = pdf.getTextWidth(diaTxt) + 24;
   pdf.setFillColor(255, 255, 255); pdf.roundedRect(W - M - pw, 31, pw, 24, 7, 7, 'F'); txt(diaTxt, W - M - pw / 2, 46.5, { s: 9.5, b: 1, c: [17, 17, 17], a: 'center' });
   y = 104;
   txt(`${B.grupos.length} alojamientos · ${B.n} campos por atender · ${B.nA} de urgencia alta · ${B.nM} de urgencia media`, M, y, { s: 9, b: 1, c: [51, 65, 85] }); y += 12;
-  txt('Ordenada de mayor a menor urgencia. En cada visita se incluyen también los pendientes de urgencia media del mismo alojamiento.', M, y, { s: 8, c: [100, 116, 139] }); y += 22;
+  txt(B.fil === 'alta' ? 'Filtro: solo urgencia alta.' : B.fil === 'media' ? 'Filtro: solo urgencia media.' : 'Ordenada de mayor a menor urgencia. En cada visita se incluyen también los pendientes de urgencia media del mismo alojamiento.', M, y, { s: 8, c: [100, 116, 139] }); y += 18;
+  // Índice con enlaces a la página de cada alojamiento (se dibuja al final, cuando ya se sabe en qué página quedó cada uno).
+  const IC = 3, IW = CW / IC, yIdx = y + 12, pagDe = []; txt('ÍNDICE · toca un alojamiento para ir a su página', M, y, { s: 7.5, b: 1, c: [71, 85, 105], cs: .6 }); y = yIdx + Math.ceil(B.grupos.length / IC) * 12 + 12;
+  const flecha = (cx, cy, sube) => { pdf.setDrawColor(255, 255, 255); pdf.setLineWidth(1.3); const d = sube ? -1 : 1; pdf.line(cx - 3, cy - 3 * d, cx + 3, cy + 3 * d); pdf.line(cx + 3, cy + 3 * d, cx - .6, cy + 3 * d); pdf.line(cx + 3, cy + 3 * d, cx + 3, cy - .6 * d); };
+  const caja = (xr, yy, t, bg, fg, fl) => { pdf.setFont('helvetica', 'bold'); pdf.setFontSize(8); const w = pdf.getTextWidth(t) + (fl ? 24 : 12), x = xr - w; pdf.setFillColor(bg[0], bg[1], bg[2]); pdf.roundedRect(x, yy, w, 14, 2.5, 2.5, 'F'); if (fl) flecha(x + 9, yy + 7, fl === 's'); txt(t, x + (fl ? 18 : 6), yy + 10, { s: 8, b: 1, c: fg }); return x - 5; };
   B.grupos.forEach(g => {
-    if (y + 90 > H - 44) nueva();
+    if (y + 110 > H - 44) nueva();
+    pagDe.push(pag);
     const nom = lim(String(g.a.nombre || g.h.hid).replace(/^Calle\s+/i, '')), cod = lim(String(g.h.cod || g.a.corto || '').toUpperCase());
     pdf.setFillColor(15, 23, 42); pdf.rect(M, y, CW, 20, 'F');
     txt(`${cod}${cod && nom ? '  ·  ' : ''}${nom}`, M + 8, y + 13.5, { s: 10.5, b: 1, c: [255, 255, 255] });
-    txt([g.h.entra ? 'Entra' : '', g.h.sale ? 'Sale' : '', g.nA ? `${g.nA} alta` : '', g.nM ? `${g.nM} media` : ''].filter(Boolean).join('  ·  '), M + CW - 8, y + 13.5, { s: 8.5, b: 1, c: [254, 197, 3], a: 'right' });
-    y += 30;
+    { let xr = M + CW - 4; if (g.h.entra && g.h.sale) xr = caja(xr, y + 3, 'ENTRA HUÉSPED EL MISMO DÍA', [254, 240, 138], [113, 63, 18]); if (g.h.entra) xr = caja(xr, y + 3, 'ENTRA', [22, 163, 74], [255, 255, 255], 'e'); if (g.h.sale) xr = caja(xr, y + 3, 'SALE', [220, 38, 38], [255, 255, 255], 's'); }
+    y += 31;
+    txt([g.nA ? `${g.nA} de urgencia alta` : '', g.nM ? `${g.nM} de urgencia media` : ''].filter(Boolean).join('  ·  '), M + CW, y, { s: 8.5, b: 1, c: [51, 65, 85], a: 'right' });
+    ivpLvs_(g).forEach(l => { const t = lim('Ver levantamiento: ' + l.t); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(8.5); pdf.setTextColor(67, 56, 202); pdf.textWithLink(t, M, y, { url: l.u }); pdf.setDrawColor(67, 56, 202); pdf.setLineWidth(.5); pdf.line(M, y + 1.5, M + pdf.getTextWidth(t), y + 1.5); y += 12; });
+    y += 6;
     g.items.forEach(x => {
       const col = rgb(x.niv.c), campo = parte(x.it.texto || x.s.titulo || '', CW - 70, 10, 1), resp = tdRespTxt_(x.it, x.rr);
       const meta = parte([`Relevancia: ${x.crit ? 'Crítico' : 'No crítico'}`, `Respuesta: ${x.u.t}${resp !== x.u.t ? ' (' + resp + ')' : ''}`, `Sección: ${x.s.titulo || '-'}`, `Inventario: ${x.r.Nombre || x.p.titulo || '-'}`, `Levantado: ${ivpLevTxt_(x)}`, `Tarea generada: ${ivpTareaTxt_(x.T)}`].join('   |   '), CW - 14, 8, 0);
@@ -76129,7 +76150,9 @@ async function ivpPdf_(B) {
     y += 10;
   });
   pie();
-  return { pdf, nombre: `Bitacora-inventarios-${B.dia}.pdf` };
+  pdf.setPage(1); B.grupos.forEach((g, i) => { const x = M + (i % IC) * IW, yy = yIdx + Math.floor(i / IC) * 12, t = lim(`${String(g.h.cod || g.a.corto || '').toUpperCase() || 'Alojamiento'} (${[g.nA ? g.nA + ' alta' : '', g.nM ? g.nM + ' media' : ''].filter(Boolean).join(', ')}) · pág. ${pagDe[i]}`);
+    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5); pdf.setTextColor(67, 56, 202); pdf.textWithLink(t, x, yy, { pageNumber: pagDe[i] }); });
+  return { pdf, nombre: `Bitacora-mantenimiento-${B.dia}.pdf` };
 }
 window.ivpDescargar_ = async function () {
   if (IVP.busy || !IVP.B || !IVP.B.n) return; IVP.busy = true; ivpMsg_('Generando el PDF…');
@@ -76145,7 +76168,7 @@ window.ivpEnviar_ = async function () {
   IVP.busy = true; ivpMsg_('Generando y enviando…');
   try {
     const { pdf, nombre } = await ivpPdf_(B), b64 = pdf.output('datauristring').split(',').pop();
-    const texto = `Bitácora de inventarios\n${aseoDiaTxt_(B.dia)}\n${B.grupos.length} alojamientos · ${B.n} campos por atender (${B.nA} de urgencia alta, ${B.nM} media)`;
+    const texto = `Bitácora de tareas de mantenimiento\n${aseoDiaTxt_(B.dia)}\n${B.grupos.length} alojamientos · ${B.n} campos por atender (${B.nA} de urgencia alta, ${B.nM} media)`;
     const r = await fetch(`${BACKEND}/rh/reporte/enviar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tels, archivo: nombre, pdf: b64, texto, usuario: (typeof SYS_USER !== 'undefined' && SYS_USER && (SYS_USER.Nombre || SYS_USER.nombre)) || '' }) });
     const j = await r.json(); if (!j.ok) throw new Error(j.error || 'error');
     const ok = (j.envios || []).filter(x => x.ok), mal = (j.envios || []).filter(x => !x.ok), sinV = ok.filter(x => !x.ventana);
