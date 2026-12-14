@@ -63493,7 +63493,7 @@ function pcMovAlojGrupos_(cols, dia) {
   const key = x => String(x.b.HouseId || x.aloj);
   // Solo reservas confirmadas (Booked): fuera "Abierta" (Open) y tentativas. Las
   // canceladas se conservan únicamente para mostrar su aviso de cancelación.
-  const okB = x => /^booked$/i.test(String(x.b.Status || '').trim()) || (x.cambio && x.cambio.k === 'cancelada');
+  const okB = x => /^booked$/i.test(String(x.b.Status || '').trim()); // v2824: las canceladas ya no aparecen (ni en la card ni en Programación)
   cols = cols.map(c => Object.assign({}, c, { list: c.list.filter(okB) }));
   // v2130-2132: si la reserva se extendió o cambió de fechas y ya NO sale este día, la card de este día se marca `ext` (sombreada, sin
   // contar en avances) y la limpieza real aparece en el nuevo día de salida. No se marca si alguien fijó la fecha de aseo en este día o ya la empezó.
