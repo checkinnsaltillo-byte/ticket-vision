@@ -61268,10 +61268,10 @@ window.tdDrop_ = function (ev, k) { ev.preventDefault(); const id = TAR_STATE._d
 window.tdAbrir_ = function (id) {
   TAR_STATE.dr = { id: String(id) };
   { const r0 = TAR_STATE.list.find(x => x.ID === String(id)); if (tdEsIG_(r0)) (TAR_STATE.igAb = TAR_STATE.igAb || new Set()).add(String(id)); }
-  document.querySelectorAll('#module-tareas .ad-card').forEach(c => c.classList.toggle('sel', c.dataset.k === String(id)));
+  document.querySelectorAll('#module-tareas .ad-card').forEach(c => { if (!c.closest('.td-ig2-l')) c.classList.toggle('sel', c.dataset.k === String(id)); });
   tdPintar_(true);
 };
-window.tdCerrar_ = function () { TAR_STATE.dr = null; TAR_STATE.drFull = false; document.getElementById('ad-drawer')?.remove(); document.getElementById('ad-dim')?.remove(); document.querySelectorAll('#module-tareas .ad-card.sel').forEach(c => c.classList.remove('sel')); };
+window.tdCerrar_ = function () { TAR_STATE.dr = null; TAR_STATE.drFull = false; document.getElementById('ad-drawer')?.remove(); document.getElementById('ad-dim')?.remove(); document.querySelectorAll('#module-tareas .ad-card.sel').forEach(c => { if (!c.closest('.td-ig2-l')) c.classList.remove('sel'); }); };
 function tdPintar_(nuevo) {
   const D = TAR_STATE.dr; if (!D) return;
   const r = TAR_STATE.list.find(x => x.ID === D.id); if (!r) { tdCerrar_(); return; }
