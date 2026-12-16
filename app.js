@@ -60624,13 +60624,32 @@ function tdAvisoLim_(r, dia) {
   return `<div class="flag ${c}"><i></i>⏳ Límite ${esc(tarFmtFecha_(f))} · ${n < 0 ? `vencida hace ${-n} día${n === -1 ? '' : 's'}` : n === 0 ? 'vence hoy' : n === 1 ? 'vence mañana' : `faltan ${n} días`}</div>`;
 }
 function tdIGOcurre_(r, iso) { const p = tarProg_(r); return tarOccursOn_(r, tdLimIG_(r, iso)) && (!p.fin || iso <= p.fin); }
-// v2829 · Asignación del inventario: en su totalidad (Personal) o por alojamiento (Asig_IG = { hid: [nombres] }; Personal = todos ellos).
+// v2832 · Asignación del inventario: Personal = todo el inventario; Asig_IG = { hid: [nombres] } = responsables específicos de un alojamiento (sustituyen a los generales en ese alojamiento).
 function tdIGAlojsT_(r) { try { return (JSON.parse(r.Alojamientos || '[]') || []).map(String); } catch (_) { return []; } } // todos, sin importar quién mira
 function tdIGAsig_(r) { try { const o = JSON.parse((r && r.Asig_IG) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (_) { return {}; } }
 function tdIGEsp_(r) { return Object.values(tdIGAsig_(r)).some(a => (a || []).length); } // ¿asignado por alojamiento?
-function tdIGPersH_(r, hid) { return tdIGEsp_(r) ? (tdIGAsig_(r)[String(hid)] || []) : tarPersonalList_(r); } // responsables de un alojamiento
+function tdIGPersE_(r, hid) { return tdIGAsig_(r)[String(hid)] || []; } // asignados específicamente a ese alojamiento
+function tdIGPersH_(r, hid) { const e = tdIGPersE_(r, hid); return e.length ? e : tarPersonalList_(r); } // responsables de un alojamiento
+function tdIGPersT_(r) { return tdEsIG_(r) ? [...new Set(tarPersonalList_(r).concat(Object.values(tdIGAsig_(r)).flat()))] : tarPersonalList_(r); } // todos los que participan (generales + específicos)
 // Alojamientos que ve quien tiene la sesión: administración, todos; el personal, solo los suyos si el inventario se asignó por alojamiento.
-function tdIGAlojs_(r) { const L = tdIGAlojsT_(r); if (typeof clModoPersonal_ !== 'function' || !clModoPersonal_()) return L; const M = tdIGAsig_(r); return Object.values(M).some(a => (a || []).length) ? L.filter(h => clSoloEtiq_(M[h] || [])) : L; }
+function tdIGAlojs_(r) { const L = tdIGAlojsT_(r); if (typeof clModoPersonal_ !== 'function' || !clModoPersonal_() || !tdIGEsp_(r) || (clCap_('asignar') && clSoloEtiq_(tarPersonalList_(r)))) return L; return L.filter(h => clSoloEtiq_(tdIGPersH_(r, h))); } // quien asigna no pierde de vista lo que repartió
+// «＋ Asignar» en la card y en la ventana del alojamiento: misma ventana de personal que Limpieza (multi-selección).
+function tdAsigBtn_(r, hid, cls) { return typeof clCap_ === 'function' && !clCap_('asignar') ? '' : `<button type="button" class="${cls || 'ad-asg'}" title="Asignar personal específico a este alojamiento" onclick="event.stopPropagation();tdAsigH_('${esc(r.ID)}','${esc(hid)}',this)">＋ Asignar</button>`; }
+window.tdAsigH_ = function (rid, hid, anchor) {
+  const r = TAR_STATE.list.find(x => x.ID === String(rid)); if (!r || (typeof clCap_ === 'function' && !clCap_('asignar'))) return; hid = String(hid);
+  aseoAsignar_('__tarea', anchor, 'inspeccion');
+  const cur = tdIGPersE_(r, hid), a = typeof atAloj_ === 'function' ? atAloj_(hid) : null, pop = document.querySelector('.pz-pop');
+  if (pop && pop.firstElementChild) pop.firstElementChild.textContent = `👤 Personal de ${a && a.corto ? String(a.corto).toUpperCase() : (a && a.nombre) || hid}`;
+  ASEO._pop = { id: '__tarea', rol: 'inspeccion', sel: new Set(cur), orig: cur.join('|'), tid: tdIGHijo_(r, hid), save: arr => {
+    const antes = r.Asig_IG, M = Object.assign({}, tdIGAsig_(r)); if (arr.length) M[hid] = arr; else delete M[hid]; // sin nadie: vuelve al personal de todo el inventario
+    const pinta = () => { tarRender(); if (TAR_STATE.dr) tdPintar_(); };
+    r.Asig_IG = JSON.stringify(M); pinta();
+    return Promise.resolve(tarSaveRow_({ ID: r.ID, Asig_IG: r.Asig_IG, Updated_at: new Date().toISOString() }))
+      .then(() => { try { tarHistAdd_([{ Tarea_ID: r.ID, Fecha: '', Campo: 'Asignación por alojamiento', Antes: tdIGAsigTxt_(antes), Despues: tdIGAsigTxt_(JSON.stringify(M)), Usuario: tarUser_(), Timestamp: new Date().toISOString() }]); } catch (_) {} })
+      .catch(e => { r.Asig_IG = antes; pinta(); alert('No se pudo asignar: ' + (e.message || e)); });
+  } };
+  aseoPopFill_();
+};
 function tdGes_() { return typeof clCap_ !== 'function' || clCap_('crear'); } // crear, editar o programar inventarios: administración y supervisores con esa función
 function tdIGAsigTxt_(j) { const M = tdIGAsig_({ Asig_IG: j }), G = new Map(); Object.keys(M).forEach(h => (M[h] || []).forEach(n => { if (!G.has(n)) G.set(n, []); const a = typeof atAloj_ === 'function' ? atAloj_(h) : null; G.get(n).push(a && a.corto ? String(a.corto).toUpperCase() : h); })); return [...G.entries()].map(([n, L]) => `${n}: ${L.join(', ')}`).join(' · '); }
 function tdIGHijo_(r, hid) { return `${r.ID}~${hid}`; }
@@ -60790,7 +60809,7 @@ function tdRender_() {
       ${tdGes_() ? '<button type="button" class="aseo-btn ck-ib" onclick="tarOpenClasifManager()" title="Clasificaciones">⚙️</button>' : ''}
       ${TAR_STATE.sub === 'rec' ? `<button type="button" class="aseo-btn ck-pri" onclick="tarOpenPanel(null,'','Recordatorio')">＋ Recordatorio</button>`
         : !tdGes_() ? '' : `<button type="button" class="aseo-btn ck-pri" onclick="tarOpenPanel(null,'','IG')" title="Inventario de varios alojamientos con una plantilla">＋ Inventario</button><button type="button" class="aseo-btn" onclick="ivpAbrir_()" title="Alojamientos con entrada o salida del día y bitácora de pendientes de inventario">🗓 Programación</button>`}</div>${TAR_STATE.cal ? `<div class="ck-bar" style="margin-top:-4px">${tarPerNavHtml_(ym)}${tarCalSegHtml_()}</div>` : ''}`; // mes con flechitas + Por día/semana/mes: solo con el botón Calendario activo
-  const mio = r => typeof clSoloEtiq_ !== 'function' || clSoloEtiq_(tarPersonalList_(r)); const nRec = TAR_STATE.list.filter(r => tarEsRec_(r) && mio(r)).length, nIG = TAR_STATE.list.filter(r => tdEsIG_(r) && mio(r)).length;
+  const mio = r => typeof clSoloEtiq_ !== 'function' || clSoloEtiq_(tdIGPersT_(r)); const nRec = TAR_STATE.list.filter(r => tarEsRec_(r) && mio(r)).length, nIG = TAR_STATE.list.filter(r => tdEsIG_(r) && mio(r)).length;
   const nav = `<div class="cl-nav-slot" data-act="tareas">${typeof clNavHtml_ === 'function' ? clNavHtml_('tareas') : ''}</div>
     <div class="cl-sub">${[['ig', '📝 Inventarios', nIG, AT_DEPTO.inspeccion.c], ['rec', '📌 Recordatorios', nRec, '#d97706']].map(([k, t, n, c]) => `<button type="button" class="cl-sb ${(TAR_STATE.sub || 'ig') === k ? 'on' : ''}" style="--c:${c}" onclick="TAR_STATE.sub='${k}';tdRender_()">${t} · ${n}</button>`).join('')}</div>`;
   const head = `<div class="cl-title">🛠️ Operaciones</div>`;
@@ -60844,7 +60863,7 @@ function tdOcMes_(ym, filtrar) {
   return out;
 }
 function tdKpisOc_(O, ym) {
-  if (typeof clSoloEtiq_ === 'function') O = O.filter(x => clSoloEtiq_(tarPersonalList_(x.r))); // modo personal: solo lo asignado a la persona
+  if (typeof clSoloEtiq_ === 'function') O = O.filter(x => clSoloEtiq_(tdIGPersT_(x.r))); // modo personal: solo lo asignado a la persona
   const est = x => tdEst_(x.r, x.iso), vivos = O.filter(x => est(x) !== 'Cancelado'), n = k => O.filter(x => est(x) === k).length;
   const res = n('Resuelto'), pct = vivos.length ? Math.round(res / vivos.length * 100) : 0, abierta = x => !['Resuelto', 'Cancelado'].includes(est(x));
   const recs = O.filter(x => tarEsRec_(x.r) && abierta(x)).length, urg = O.filter(x => ['Crítico', 'Alto'].includes(tdPrioEf_(x.r, x.iso)) && abierta(x)).length;
@@ -60887,7 +60906,7 @@ function tdKpis_(L, dia) {
 function tdFiltros_(base) {
   const fx = TAR_STATE.fx;
   const pers = [...new Set(base.flatMap(tarPersonalList_).concat([...fx.pers].filter(v => v !== TAR_SIN_PERS)))].sort((a, b) => a.localeCompare(b, 'es'));
-  const sinAsig = base.some(r => !tarPersonalList_(r).length) || fx.pers.has(TAR_SIN_PERS);
+  const sinAsig = base.some(r => !tdIGPersT_(r).length) || fx.pers.has(TAR_SIN_PERS);
   const clas = [...new Set(base.map(r => r.Clasificacion || TAR_SIN).concat([...fx.clas]))].sort((a, b) => a === TAR_SIN ? 1 : b === TAR_SIN ? -1 : a.localeCompare(b, 'es'));
   const cuenta = f => base.filter(f).length;
   const chip = (on, html, onclick, extra) => `<button type="button" class="mv-pf-c ${extra || ''} ${on ? 'on' : ''}" onclick="${onclick}">${html}</button>`;
@@ -60997,7 +61016,7 @@ function tdHijoFila_(r, hid, dia) {
   const ult = g ? `<span class="dt" style="margin-left:auto;white-space:nowrap;font-weight:700" title="Último registro: ${esc(aseoDiaTxt_(g.d))} · ${gok ? 'completo' : 'inconcluso'} (${gp} %)">${(() => { const d0 = tarParseIso_(g.d); return d0 ? String(d0.getDate()).padStart(2, '0') + '/' + TAR_MESES[d0.getMonth()] + '/' + String(d0.getFullYear()).slice(2) : esc(g.d); })()} ${gok ? '✅' : '⏳'} ${gp}%</span>` : `<span class="dt" style="margin-left:auto;white-space:nowrap" title="Aún no hay ningún registro de este alojamiento">Sin previo</span>`;
   return `<div class="td-hf" style="--c:${c}" onclick="tdAbrirHijo_('${esc(r.ID)}','${esc(hid)}')" title="${esc(a.nombre || hid)} · ${txt}${x ? ` · ${x.h} de ${x.t} campos` : ''} — clic para abrir el formulario">
     <b>${esc(a.corto ? String(a.corto).toUpperCase() : '—')}</b><span class="nm">${esc(String(a.nombre || hid).replace(/^Calle\s+/i, ''))}</span>
-    ${ult}${tdIGRetHtml_(R, true)}${tdIGEsp_(r) ? `<span style="flex:1 1 100%;font-size:10.5px;font-weight:600;color:${tdIGPersH_(r, hid).length ? '#475569' : '#b91c1c'}">👤 ${esc(tdIGPersH_(r, hid).map(n => aseoNombreCorto_(n)).join(', ') || 'Sin asignar')}</span>` : ''}</div>`;
+    ${ult}${tdIGRetHtml_(R, true)}${(e => e.length || clCap_('asignar') ? `<span style="flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:2px">${e.length ? `<span class="ad-avs">${e.map(n => adNom_(n)).join('')}</span>` : ''}${tdAsigBtn_(r, hid)}</span>` : '')(tdIGPersE_(r, hid))}</div>`;
 }
 window.tdIGRow_ = function (id) { const S = TAR_STATE.igRowAb = TAR_STATE.igRowAb || new Set(); if (S.has(id)) S.delete(id); else S.add(id); tarRender(); };
 // Sub-card de un alojamiento dentro de la inspección general (mismo formato de card de tarea).
@@ -61008,7 +61027,7 @@ function tdHijoCard_(r, hid, dia) {
   return `<div class="ad-card tipo est-tint td-card td-hijo ${sel ? 'sel' : ''} ${est === 'Cancelado' ? 'ghost' : ''}" style="--tc:${AT_DEPTO.inspeccion.c};--sc:${TD_EST[est] || '#94a3b8'}" onclick="tdAbrirHijo_('${esc(r.ID)}','${esc(hid)}')">
     <div class="r1"><span class="code">${esc(a.corto ? String(a.corto).toUpperCase() : '—')}</span>${prio4Html_(r.Prioridad || 'Medio', true)}<span class="prop">🔍 ${esc(String(a.nombre || hid).replace(/^Calle\s+/i, ''))}</span></div>
     <div class="r2"><span class="ax-cat" style="--cc:${AT_DEPTO.inspeccion.c};--sc:#6b7280"><span class="t">📝 Inventario</span><span class="a">›</span><span class="s">${esc(p ? p.titulo : 'Sin plantilla')}</span></span></div>
-    <div class="r3">${tdIGPersH_(r, hid).length ? `<span class="ad-avs">${tdIGPersH_(r, hid).map(n => adNom_(n)).join('')}</span>` : '<span class="ad-un">Sin asignación</span>'}<span class="sp"></span>${oc && oc.Comentarios ? '<span class="ad-gd" title="Tiene comentarios">🗒</span>' : ''}<button type="button" class="ad-det" onclick="event.stopPropagation();tdAbrirHijo_('${esc(r.ID)}','${esc(hid)}')">Detalles</button></div>
+    <div class="r3">${tdIGPersH_(r, hid).length ? `<span class="ad-avs">${tdIGPersH_(r, hid).map(n => adNom_(n)).join('')}</span>` : clCap_('asignar') ? '' : '<span class="ad-un">Sin asignación</span>'}${tdAsigBtn_(r, hid)}<span class="sp"></span>${oc && oc.Comentarios ? '<span class="ad-gd" title="Tiene comentarios">🗒</span>' : ''}<button type="button" class="ad-det" onclick="event.stopPropagation();tdAbrirHijo_('${esc(r.ID)}','${esc(hid)}')">Detalles</button></div>
     ${tdHijoFechas_(r, hid)}${p ? tdBarra_(x ? x.p : (est === 'Resuelto' ? 100 : 0), 'Avance de la plantilla ' + p.titulo) : ''}
   </div>`;
 }
@@ -61173,7 +61192,7 @@ function tdInvFila_(r, hid, dia) {
   const x = plIdxGet_(tdIGKey_(r, hid, dia)), sel = TAR_STATE.dr && TAR_STATE.dr.hijo === id, pers = tdIGPersH_(r, hid), oc = tarOcur_(id, iso);
   return `<div class="td-inv ${sel ? 'sel' : ''} ${est === 'Cancelado' ? 'ghost' : ''}" style="--sc:${TD_EST[est] || '#94a3b8'}" onclick="tdAbrirHijo_('${esc(r.ID)}','${esc(hid)}')">
     <div class="ih"><span class="t" title="${esc(r.Nombre || '')}">📝 ${esc(r.Nombre || (p ? p.titulo : 'Sin nombre'))}</span>${prio4Html_(r.Prioridad || 'Medio', true)}${oc && oc.Comentarios ? '<span class="ad-gd" title="Tiene comentarios">🗒</span>' : ''}</div>
-    <div class="ip">${pers.length ? `<span class="ad-avs">${pers.map(n => adNom_(n)).join('')}</span>` : '<span class="ad-un">Sin asignación</span>'}</div>
+    <div class="ip" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px">${pers.length ? `<span class="ad-avs">${pers.map(n => adNom_(n)).join('')}</span>` : clCap_('asignar') ? '' : '<span class="ad-un">Sin asignación</span>'}${tdAsigBtn_(r, hid)}</div>
     ${tdHijoFechas_(r, hid)}${p ? tdBarra_(x ? x.p : (est === 'Resuelto' ? 100 : 0), 'Avance de la plantilla ' + p.titulo) : ''}
   </div>`;
 }
@@ -61312,7 +61331,7 @@ function tdPintarHijo_(r, D, nuevo) {
       bot: `<div onclick="event.stopPropagation()" style="margin-top:8px;cursor:default">${o2 && o2.Atendido_por ? `<div class="ad-hint">Último cambio: ${esc(o2.Atendido_por)}${o2.Updated_at ? ' · ' + esc(String(o2.Updated_at).replace('T', ' ').slice(0, 16)) : ''}</div>` : ''}<textarea class="at-in td-com" rows="2" placeholder="Comentarios de este levantamiento…" onchange="tdComentario_('${esc(id)}','${iso}',this.value,1)">${esc((o2 && o2.Comentarios) || '')}</textarea></div>`
     };
   };
-  const pe = `<div class="ad-pe"><div class="lab">Personal asignado</div><div class="ad-ppl">${tdIGPersH_(r, D.hid).map(n => `<div class="ad-pp">${adAv_(n)}<span>${esc(n)}</span></div>`).join('') || '<div class="ad-un">Sin asignar</div>'}</div></div>`;
+  const pe = `<div class="ad-pe"><div class="lab" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Personal asignado</span><span style="text-transform:none;letter-spacing:0">${tdAsigBtn_(r, D.hid, 'ad-link')}</span></div><div class="ad-ppl">${tdIGPersH_(r, D.hid).map(n => `<div class="ad-pp">${adAv_(n)}<span>${esc(n)}</span><em>${tdIGPersE_(r, D.hid).length ? 'Este alojamiento' : 'Todo el inventario'}</em></div>`).join('') || '<div class="ad-un">Sin asignar</div>'}</div></div>`;
   ASEO.pl.hijoUI = { key, fn: hu };
   dr.innerHTML = `<div class="ad-dh"><div class="r"><span class="code">${esc(a.corto ? String(a.corto).toUpperCase() : '—')}</span><span class="t">${esc(a.nombre || D.hid)}</span><button type="button" class="ad-exp" onclick="tdFull_()" title="${TAR_STATE.drFull ? 'Reducir la ventana' : 'Ampliar a pantalla completa'}">${TAR_STATE.drFull ? '→' : '←'}</button><button type="button" class="ad-close" onclick="tdCerrar_()">✕</button></div>
       <div class="ad-tt">📝 ${esc(r.Nombre || 'Inventario')}</div>
@@ -61352,7 +61371,7 @@ TAR_STATE.fx = TAR_STATE.fx || { tipo: '', clas: new Set(), sub: new Set(), prio
 const TAR_SIN = '(Sin clasificación)', TAR_SIN_PERS = '(Sin asignar)';
 function tarPasaFiltro_(r) {
   const fx = TAR_STATE.fx;
-  if (typeof clSoloEtiq_ === 'function' && !clSoloEtiq_(tarPersonalList_(r))) return false; // modo personal: solo lo asignado a la persona
+  if (typeof clSoloEtiq_ === 'function' && !clSoloEtiq_(tdIGPersT_(r))) return false; // modo personal: solo lo asignado a la persona
   if (TAR_STATE.sub === 'rec' ? !tarEsRec_(r) : !tdEsIG_(r)) return false; // subsección: 📝 Inventarios | 📌 Recordatorios
   if (TAR_STATE.q) { const pl = r.Plantilla && typeof ASEO !== 'undefined' && ASEO.pl.lista ? ASEO.pl.lista[r.Plantilla] : null;
     if (!ckBusca_(TAR_STATE.q, [r.Nombre, r.Clasificacion, r.Subclasificacion, r.Personal, r.Comentarios, r.Mensaje, r.Programacion_texto, pl && pl.titulo, tdEsIG_(r) ? tdIGAlojs_(r).map(ckAlojTxt_) : '', r.Prioridad, r.Tipo])) return false; }
@@ -61366,7 +61385,7 @@ function tarPasaFiltro_(r) {
     else if (!fx.clas.has(c)) return false;
   }
   if (fx.prio && (r.Prioridad || 'Medio') !== fx.prio) return false;
-  if (fx.pers.size) { const p = tarPersonalList_(r); if (!(p.length ? p.some(n => fx.pers.has(n)) : fx.pers.has(TAR_SIN_PERS))) return false; }
+  if (fx.pers.size) { const p = tdIGPersT_(r); if (!(p.length ? p.some(n => fx.pers.has(n)) : fx.pers.has(TAR_SIN_PERS))) return false; }
   return true;
 }
 function tarDelDiaF_(iso, soloLim) { return tarDelDia_(iso).filter(r => tarPasaFiltro_(r) && !(soloLim && tdEsIG_(r) && iso !== tdLimIG_(r, iso))); } // soloLim: semana/mes/resumen muestran la inspección general solo en su fecha límite
@@ -61400,7 +61419,7 @@ function tarFxOpts_(k) {
   }
   if (k === 'pers') {
     const set = new Set(); let sinAsig = false;
-    base.forEach(r => { const p = tarPersonalList_(r); if (!p.length) sinAsig = true; p.forEach(n => set.add(n)); });
+    base.forEach(r => { const p = tdIGPersT_(r); if (!p.length) sinAsig = true; p.forEach(n => set.add(n)); });
     conSel(set, [...fx.pers].filter(v => v !== TAR_SIN_PERS));
     const out = [...set].sort((a, b) => a.localeCompare(b, 'es')).map(v => ({ v, l: v }));
     if (sinAsig || fx.pers.has(TAR_SIN_PERS)) out.push({ v: TAR_SIN_PERS, l: TAR_SIN_PERS });
@@ -61980,7 +61999,7 @@ function tarPanelEls_() {
 function tarPanelSnapshot_(d) {
   return JSON.stringify({
     ti: d.Tipo || '', n: d.Nombre || '', c: d.Clasificacion || '', s: d.Subclasificacion || '', p: d.Prioridad || '',
-    na: d.Naturaleza || '', pr: d._prog, pe: (d._personal || []).slice().sort(), ig: d.Insp_general === 'Sí' ? [d.Plantilla || '', (d._alojs || []).slice().sort(), d.Limite_IG || '', d._asigModo || 'total', Object.entries(tarIGAsigLimpia_(d)).map(([h, a]) => h + ':' + a.slice().sort().join('|')).sort()] : '',
+    na: d.Naturaleza || '', pr: d._prog, pe: (d._personal || []).slice().sort(), ig: d.Insp_general === 'Sí' ? [d.Plantilla || '', (d._alojs || []).slice().sort(), d.Limite_IG || '', Object.entries(tarIGAsigLimpia_(d)).map(([h, a]) => h + ':' + a.slice().sort().join('|')).sort()] : '',
     w: d.WhatsApp || 'No', m: d.Mensaje || '', t: d.Template_ID || '', e: d.Estado || '', co: d.Comentarios || '', fl: d.Fecha_limite === 'Sí' ? 'Sí' : 'No',
   });
 }
@@ -61996,7 +62015,7 @@ window.tarOpenPanel = function (id, fecha, tipoNuevo) {
   d._prog = JSON.parse(JSON.stringify(row ? tarProg_(row) : tarEmptyProg_(d.Naturaleza)));
   if (!row && tipoNuevo === 'IG') { d.Limite_IG = tdFinMes_(tarIso_(tarToday_())); Object.assign(d._prog, { tipo: 'mensual', dias_mes: [31], inicio: d._prog.inicio || tarIso_(tarToday_()) }); } // fecha límite: por omisión el último día del mes
   d._alojs = tdEsIG_(d) ? (row ? tdIGAlojsT_(row) : []) : [];
-  d._asigIG = tdEsIG_(d) && row ? JSON.parse(JSON.stringify(tdIGAsig_(row))) : {}; d._asigModo = tdEsIG_(d) && row && tdIGEsp_(row) ? 'aloj' : 'total';
+  d._asigIG = tdEsIG_(d) && row ? JSON.parse(JSON.stringify(tdIGAsig_(row))) : {};
   if (tdEsIG_(d) && typeof ASEO !== 'undefined' && !ASEO.pl.cargado) plCargar_().then(() => { if (TAR_STATE.panel) tarPanelRender_(); });
   if (tdEsIG_(d) && typeof ALOJ_STATE !== 'undefined' && !ALOJ_STATE.loaded && typeof lgLoadAlojamientos === 'function') lgLoadAlojamientos().then(() => { if (TAR_STATE.panel) tarPanelRender_(); }).catch(() => {});
   d._personal = row ? tarPersonalList_(row) : [];
@@ -62137,7 +62156,7 @@ function tarPanelRender_() {
           <div style="font-size:11.5px;color:#64748b;margin-top:2px">${lvRec ? 'Activa el aviso de días de retraso: cada alojamiento debe levantarse dentro del periodo de la programación, contado desde su último inventario (o desde «Desde»).' : `La tarea debe quedar resuelta a más tardar en esa fecha${d.Naturaleza === 'Recurrente' ? ' (en cada fecha programada)' : ''}.`}</div></div>
         </div>
       `)}`}
-      ${tdEsIG_(d) ? tarIGAsigHtml_(d, nombres, personalHtml, lbl, field) : field(lbl(`Personal asignado${d._personal.length ? ` · ${d._personal.length}` : ''}`) + personalHtml)}
+      ${field(lbl(`${tdEsIG_(d) ? 'Asignación' : 'Personal asignado'}${d._personal.length ? ` · ${d._personal.length}` : ''}`) + (tdEsIG_(d) ? '<div style="font-size:11px;color:#94a3b8;margin-bottom:8px">Personal de todo el inventario. Para un alojamiento específico usa «＋ Asignar» en su card.</div>' : '') + personalHtml)}
       ${rec ? '' : `
       ${field(lbl('Vigencia de la tarea') + `<div style="display:flex;gap:6px;flex-wrap:wrap">${TAR_VIGENCIAS.map(e => tarPill_(d.Estado === e.k, e.k, `tarSetField('Estado','${e.k}')`, { fg: e.fg, bg: e.bg, bd: e.bd })).join('')}</div><div style="font-size:11px;color:#94a3b8;margin-top:5px">Pausada o Cancelada: deja de aparecer en fechas futuras. El estado de cada día se marca desde el calendario.</div>`)}
       ${field(lbl('Comentarios') + `<textarea rows="3" oninput="tarSetText('Comentarios',this.value)" style="${inp};resize:vertical">${esc(d.Comentarios || '')}</textarea>`)}`}
@@ -62146,27 +62165,7 @@ function tarPanelRender_() {
     <div id="tar-panel-footer" style="display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid #e8eaee;background:#fff">${tarPanelFooterHtml_(dirty)}</div>`;
 }
 // «＋ Inspección general»: campo «Plantilla» (plantillas de Inspección) y «Alojamiento(s)» (selección múltiple).
-// v2829 · Asignación del inventario: «Todo el inventario» (una o varias personas) o «Por alojamiento» (cada alojamiento —o edificio completo— a quien corresponda).
-window.tarIGModo_ = function (m) { const P = TAR_STATE.panel; if (!P) return; P.d._asigModo = m; tarPanelRender_(); };
-window.tarIGAsAb_ = function (k) { const P = TAR_STATE.panel; if (!P) return; P.asAb = P.asAb === k ? '' : k; tarPanelRender_(); };
-window.tarIGAsTog_ = function (el) { const P = TAR_STATE.panel; if (!P) return; const M = P.d._asigIG = P.d._asigIG || {}, n = el.dataset.n, H = String(el.dataset.h).split(','), on = H.every(h => (M[h] || []).includes(n)); // edificio: marca a todos; si ya estaban todos, lo quita
-  H.forEach(h => { const a = (M[h] || []).filter(x => x !== n); if (!on) a.push(n); if (a.length) M[h] = a; else delete M[h]; }); tarPanelRender_(); };
-function tarIGAsigHtml_(d, nombres, personalHtml, lbl, field) {
-  const esp = d._asigModo === 'aloj', M = d._asigIG || {}, P = TAR_STATE.panel || {}, sel = d._alojs || [];
-  const modo = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${tarPill_(!esp, 'Todo el inventario', "tarIGModo_('total')")}${tarPill_(esp, 'Por alojamiento', "tarIGModo_('aloj')")}</div>`;
-  if (!esp) return field(lbl(`Asignación${d._personal.length ? ` · ${d._personal.length}` : ''}`) + modo + '<div style="font-size:11px;color:#94a3b8;margin-bottom:8px">Las personas marcadas ven y levantan todos los alojamientos del inventario.</div>' + personalHtml);
-  const G = new Map(); sel.forEach(h => { const E = alojEdif_(h), k = E ? E.k : '~' + ckPropDe_(h, ''), t = E ? E.nom : ckPropDe_(h, ''); if (!G.has(k)) G.set(k, { k, t, L: [] }); G.get(k).L.push(h); });
-  const ord = k => { const i = ED_ORDEN.indexOf(k); return i < 0 ? 99 : i; }, cod = h => { const a = atAloj_(h); return a && a.corto ? String(a.corto).toUpperCase() : '—'; };
-  const TN = [...new Set(nombres.concat(Object.values(M).flat()))];
-  const gente = H => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;padding:6px 0 10px">${TN.map(n => { const on = H.every(h => (M[h] || []).includes(n)); return `<button type="button" data-n="${esc(n)}" data-h="${esc(H.join(','))}" onclick="tarIGAsTog_(this)" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:5px 4px;font-size:12px;font-weight:600;color:#0f172a;min-width:0">${tarCheck_(on)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</span></button>`; }).join('') || '<span style="font-size:12px;color:#94a3b8">⏳ Cargando personal…</span>'}</div>`;
-  const bt = (k, t) => `<button type="button" class="ig-as" onclick="tarIGAsAb_('${esc(k)}')" style="all:unset;cursor:pointer;flex:none;font-size:11.5px;font-weight:700;color:#4f46e5;padding:3px 4px">${P.asAb === k ? '▴ Listo' : t}</button>`;
-  const filas = [...G.values()].sort((a, b) => ord(a.k) - ord(b.k) || a.t.localeCompare(b.t, 'es')).map(g => { g.L.sort((a, b) => cod(a).localeCompare(cod(b), 'es', { numeric: true }));
-    return `<div style="display:flex;align-items:center;gap:8px;margin-top:10px;padding-bottom:4px;border-bottom:1px solid #e2e8f0"><b style="flex:1;font-size:12px;color:#0f172a">🏢 ${esc(g.t)} · ${g.L.length}</b>${bt('g:' + g.k, 'Asignar a todo el edificio')}</div>${P.asAb === 'g:' + g.k ? gente(g.L) : ''}
-      ${g.L.map(h => { const a = M[h] || []; return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #f1f5f9"><b style="flex:none;min-width:44px;font:700 11.5px ui-monospace,Menlo,monospace;color:#0f172a">${esc(cod(h))}</b><span style="flex:1;min-width:0;font-size:12px;font-weight:600;color:${a.length ? '#0f172a' : '#94a3b8'}">${esc(a.join(', ') || 'Sin asignar')}</span>${bt('h:' + h, a.length ? 'Cambiar' : '＋ Asignar')}</div>${P.asAb === 'h:' + h ? gente([h]) : ''}`; }).join('')}`; }).join('');
-  const falta = sel.filter(h => !(M[h] || []).length).length;
-  return field(lbl('Asignación') + modo + `<div style="font-size:11px;color:#94a3b8">Cada persona ve y levanta solo los alojamientos que le asignes.${sel.length ? ` <b style="color:${falta ? '#b45309' : '#15803d'}">${falta ? `${falta} de ${sel.length} sin asignar` : 'Todos asignados'}</b>` : ''}</div>` + (sel.length ? filas : '<div style="font-size:12px;color:#b45309;margin-top:8px">Primero elige los alojamientos.</div>'));
-}
-function tarIGAsigLimpia_(d) { const M = {}; if (d._asigModo === 'aloj') (d._alojs || []).map(String).forEach(h => { const a = (d._asigIG || {})[h] || []; if (a.length) M[h] = a; }); return M; } // solo alojamientos que siguen en el inventario
+function tarIGAsigLimpia_(d) { const M = {}; (d._alojs || []).map(String).forEach(h => { const a = (d._asigIG || {})[h] || []; if (a.length) M[h] = a; }); return M; } // solo alojamientos que siguen en el inventario
 function tarIGCampos_(d, lbl, inp, field) {
   const L = typeof ASEO !== 'undefined' && ASEO.pl.cargado ? Object.values(ASEO.pl.lista || {}).filter(p => p.depto === 'inspeccion' || p.id === d.Plantilla).sort((a, b) => String(a.titulo).localeCompare(String(b.titulo), 'es')) : null;
   const plSel = !L ? '<div style="font-size:12px;color:#94a3b8">⏳ Cargando plantillas…</div>'
@@ -62341,7 +62340,7 @@ window.tarSavePanel = async function () {
     Updated_at: new Date().toISOString(),
   };
   if (tdEsIG_(d)) Object.assign(payload, { Insp_general: 'Sí', Limite_IG: d.Fecha_limite === 'Sí' ? (d.Limite_IG || tdFinMes_(tarIso_(tarToday_()))) : '', Plantilla: d.Plantilla || '', Alojamientos: JSON.stringify((d._alojs || []).map(String)), Clasificacion: d.Clasificacion || 'Inspección' });
-  if (tdEsIG_(d)) { const M = tarIGAsigLimpia_(d); payload.Asig_IG = JSON.stringify(M); if (d._asigModo === 'aloj') payload.Personal = [...new Set(Object.values(M).flat())].join(', '); } // por alojamiento: Personal = todos los asignados
+  if (tdEsIG_(d)) { const M = tarIGAsigLimpia_(d); payload.Asig_IG = JSON.stringify(M); } // conserva lo asignado por alojamiento (solo de los que siguen en el inventario)
   if (d.Origen === 'Levantamiento') Object.assign(payload, { Origen: 'Levantamiento', LV_ID: d.LV_ID || '', LV_HouseId: d.LV_HouseId || '', LV_Item: d.LV_Item || '', LV_Key: d.LV_Key || '', LV_Campo: d.LV_Campo || '' });
   if (d.Proceso_ID) Object.assign(payload, { Origen: 'Proceso', Proceso_ID: d.Proceso_ID, Proceso_Codigo: d.Proceso_Codigo || '', Proceso_Nombre: d.Proceso_Nombre || '', Proceso_Version: "'" + String(d.Proceso_Version || '').replace(/^'/, '') });
   if (P.id) payload.ID = P.id;
