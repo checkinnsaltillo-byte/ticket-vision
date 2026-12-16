@@ -60757,6 +60757,13 @@ function tdCss_() {
   html body .ad-card.td-ig .pl-cb2 span{background:rgba(255,255,255,.3)}html body .ad-card.td-ig .pl-cb2 b{color:#fff}
   html body .ad-card.td-ig .td-igtg{color:#fff;border-top-color:rgba(255,255,255,.35)}html body .ad-card.td-ig .td-igtg:hover{background:rgba(255,255,255,.12)}
   html body .ad-card.td-ig .td-hfb .ad-qs button{background:rgba(255,255,255,.18);color:#fff}html body .ad-card.td-ig .td-hfb .ad-qs button.on{background:#fff;color:var(--ig3,#4c1d95)}
+  /* v2831: en la lista, solo el inventario seleccionado lleva el color intenso; los demás, un tono claro del mismo color */
+  html body .td-ig2-l .ad-card.td-ig:not(.sel),html body .td-ig2-l .ad-card.est-tint.td-ig[style]:not(.sel){background:color-mix(in srgb,var(--ig1,#6d28d9) 11%,#fff)!important;border-color:color-mix(in srgb,var(--ig1,#6d28d9) 28%,#fff)!important;color:#334155;box-shadow:none!important}
+  html body .td-ig2-l .ad-card.est-tint.td-ig[style]:not(.sel):hover{background:color-mix(in srgb,var(--ig1,#6d28d9) 20%,#fff)!important}
+  html body .td-ig2-l .ad-card.td-ig:not(.sel) .r1 .prop,html body .td-ig2-l .ad-card.td-ig:not(.sel) .r1 .code{color:var(--ig3,#4c1d95)}
+  html body .td-ig2-l .ad-card.td-ig:not(.sel) .r2,html body .td-ig2-l .ad-card.td-ig:not(.sel) .r2 span,html body .td-ig2-l .ad-card.td-ig:not(.sel) .r2 .td-fe,html body .td-ig2-l .ad-card.td-ig:not(.sel) .ad-gd,html body .td-ig2-l .ad-card.td-ig:not(.sel) .ad-un{color:#475569}
+  html body .td-ig2-l .ad-card.td-ig:not(.sel) .r2 .ax-cat .t{color:var(--cc)}html body .td-ig2-l .ad-card.td-ig:not(.sel) .ad-det{color:var(--ig3,#4c1d95);border-color:color-mix(in srgb,var(--ig1,#6d28d9) 35%,#fff);background:#fff}
+  html body .td-ig2-l .ad-card.td-ig:not(.sel) .r3{border-top-color:color-mix(in srgb,var(--ig1,#6d28d9) 22%,#fff)}html body .td-ig2-l .ad-card.td-ig:not(.sel) .pl-cb2 span{background:color-mix(in srgb,var(--ig1,#6d28d9) 18%,#fff)}html body .td-ig2-l .ad-card.td-ig:not(.sel) .pl-cb2 b{color:#475569}
   .ad-card .flag.amber{color:#92400e}.ad-card .flag.amber i{background:#f59e0b}.ad-card .flag.gray{color:#475569}.ad-card .flag.gray i{background:#94a3b8}
   `;
   document.head.appendChild(st);
