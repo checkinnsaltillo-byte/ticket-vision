@@ -57271,14 +57271,19 @@ async function _rtFileToBase64(file) {
 // Respeta la orientación de la foto. Si algo falla (formato no soportado) o no ahorra, se sube la original.
 // 2026-12-05: las fotos se procesan UNA A LA VEZ (cola). Antes, varias a la vez decodificaban cada foto completa del celular
 // (≈ 50 MB por foto de 12 MP) en paralelo y el navegador del teléfono se quedaba sin memoria (la página se cerraba o se trababa).
+// Ancho y alto de un JPEG leyendo solo su encabezado (sin abrir la foto).
+async function imgDim_(file) { try { if (!/jpe?g/i.test(file.type || '')) return null; const d = new DataView(await file.slice(0, 262144).arrayBuffer()); if (d.getUint16(0) !== 0xFFD8) return null; let p = 2;
+  while (p < d.byteLength - 9) { const m = d.getUint16(p); if (m >= 0xFFC0 && m <= 0xFFCF && ![0xFFC4, 0xFFC8, 0xFFCC].includes(m)) return { h: d.getUint16(p + 5), w: d.getUint16(p + 7) }; if ((m & 0xFF00) !== 0xFF00) return null; p += 2 + d.getUint16(p + 2); } } catch (_) {} return null; }
 let _imgLigQ = Promise.resolve();
 function imgLigera_(file, max = 1280, q = 0.6) { const run = () => _imgLigera1_(file, max, q), p = _imgLigQ.then(run, run); _imgLigQ = p.catch(() => {}); return p; }
 async function _imgLigera1_(file, max = 1280, q = 0.6) { // 2026-10-10: más ligeras (datos móviles); la calidad no es prioridad
   let tmpUrl = '', cv = null;
   try {
     if (!file || !/^image\//.test(file.type || '') || /gif|svg/i.test(file.type)) return file;
+    if (max >= 1000 && /^cam-/.test(file.name || '') && file.size < 600000) return file; // tomada con la cámara de la página: ya viene reducida
     let src, w, h;
-    try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); w = src.width; h = src.height; }
+    const dm = await imgDim_(file); // se decodifica ya reducida: la foto completa (≈ 50 MB en memoria) no llega a dibujarse
+    try { src = await createImageBitmap(file, dm && Math.min(dm.w, dm.h) > max ? { imageOrientation: 'from-image', resizeWidth: max, resizeQuality: 'medium' } : { imageOrientation: 'from-image' }); w = src.width; h = src.height; }
     catch (_) { tmpUrl = URL.createObjectURL(file); src = await new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = tmpUrl; }); w = src.naturalWidth; h = src.naturalHeight; }
     const k = Math.min(1, max / Math.max(w, h)), cw = Math.round(w * k), ch = Math.round(h * k);
     cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
@@ -61127,7 +61132,7 @@ window.tdAbrirHijo_ = function (pid, hid, per) { // per: llave de un periodo/cic
   TAR_STATE.dr = { id: pid, hijo: tdIGHijo_(r, hid), hid: String(hid), per: per || '' };
   const key = per ? tdIGKey_(r, hid, per, true) : tdIGKey_(r, hid, tdDia_());
   if (r.Plantilla && !(key in (ASEO.pl.resp || {}))) {
-    Promise.all([plCargar_(), fetch(`${BACKEND}/aseo/plantilla-resp?k=${encodeURIComponent(key)}`, { cache: 'no-store' }).then(x => x.json()).catch(() => null)]).then(([, j]) => {
+    Promise.all([plCargar_(), plRespLeer_(key)]).then(([, j]) => {
       ASEO.pl.resp[key] = (j && j.ok && j.resp && j.resp.resp) || {}; if (j && j.resp && j.resp.at) ASEO.pl.respAt = Object.assign(ASEO.pl.respAt || {}, { [key]: j.resp.at });
       if (TAR_STATE.dr && TAR_STATE.dr.hijo === tdIGHijo_(r, hid)) tdPintar_();
     });
@@ -61161,7 +61166,7 @@ function tdTablero_(O, dia) {
   }
   if (vista === 'tabla' && TAR_STATE.sub !== 'rec') { // Tabla de inventarios: «Por tipo» (agrupada por inventario) o «Por urgencia» (todos los campos con hallazgos, sin agrupar)
     const m = TAR_STATE.tbModo === 'urg' ? 'urg' : TAR_STATE.tbModo === 'reel' ? 'reel' : 'tipo';
-    const tog = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px"><div class="ad-seg" style="display:inline-flex">${[['tipo', '📝 Por tipo'], ['urg', '🚨 Por urgencia']].map(([k, t]) => `<button type="button" class="${m === k ? 'on' : ''}" onclick="TAR_STATE.tbModo='${k}';tdRender_()">${t}</button>`).join('')}</div><div class="ad-seg" style="display:inline-flex;margin:0 14px 0 8px"><button type="button" class="${m === 'reel' ? 'on' : ''}" onclick="TAR_STATE.tbModo='reel';tdRender_()">🎞️ Reel</button></div>${tdUfBarHtml_()}</div>`;
+    const tog = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px"><div class="ad-seg" style="display:inline-flex">${[['tipo', '📝 Por tipo'], ['urg', '🚨 Por prioridad']].map(([k, t]) => `<button type="button" class="${m === k ? 'on' : ''}" onclick="TAR_STATE.tbModo='${k}';tdRender_()">${t}</button>`).join('')}</div><div class="ad-seg" style="display:inline-flex;margin:0 14px 0 8px"><button type="button" class="${m === 'reel' ? 'on' : ''}" onclick="TAR_STATE.tbModo='reel';tdRender_()">🎞️ Reel</button></div>${tdUfBarHtml_()}</div>`;
     return tog + (m === 'reel' ? tdReel_(O) : m === 'urg' ? tdTablaUrg_(O, vac) : tdTablaLv_(O, vac)); }
   if (vista === 'tabla') {
     const cl = [...new Set(O.map(x => x.r.Clasificacion || TAR_SIN))].sort((a, b) => a === TAR_SIN ? 1 : b === TAR_SIN ? -1 : a.localeCompare(b, 'es'));
@@ -71773,7 +71778,7 @@ window.atForm_ = function (id, hid, dia) {
 };
 function atFormPintar_() {
   atGalCss_();
-  const F = ASEO._tf, dr = atShell_();
+  const F = ASEO._tf, dr = atShell_(), LV = !!F.lv && !F.id; // LV: se crea desde la tabla de Inventarios (ventana simplificada)
   const alojs = atAlojs_().slice().sort((a, b) => String(a.corto || a.nombre).localeCompare(String(b.corto || b.nombre), 'es', { numeric: true }));
   const horas = ['']; for (let m = 6 * 60; m <= 23 * 60 + 30; m += 30) horas.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
   const sw = (on, fn) => `<span class="ad-sw ${on ? '' : 'off'}" onclick="${fn}"></span>`;
@@ -71787,30 +71792,28 @@ function atFormPintar_() {
       <select class="at-in" onchange="ASEO._tf.hid=this.value;ASEO._tf.reserva='';atFormPintar_()"><option value="">Selecciona un alojamiento</option>${alojs.map(x => `<option value="${pcEsc(x.houseId)}" ${x.houseId === String(F.hid) ? 'selected' : ''}>${pcEsc((x.corto ? x.corto.toUpperCase() + ' · ' : '') + x.nombre)}</option>`).join('')}</select>
       <div class="at-sec"><span>☑ Detalles de la tarea</span></div>
       ${prio4Sel_(prio4Key_(F.prioridad), 'atFormPrio_')}
-      <label class="at-l">📋 Plantilla</label>
-      ${plSelTarea_()}
+      ${LV ? '' : `<label class="at-l">📋 Plantilla</label>${plSelTarea_()}`}
       <label class="at-l">Título de la tarea <i>*</i></label>
       <input class="at-in" placeholder="Introduce un título" value="${pcEsc(F.titulo)}" oninput="ASEO._tf.titulo=this.value">
       <textarea class="at-in" rows="4" placeholder="Añade una descripción…" oninput="ASEO._tf.desc=this.value">${pcEsc(F.desc)}</textarea>
-      <div class="at-sec"><span>📅 Programar</span>${!F.repite && ['correctivo', 'checkout'].includes(F.srv) ? '' : `<label class="at-tg">Recurrente ${sw(!!F.repite, "atRecTog_()")}</label>`}</div>
-      ${F.repite ? atRecHtml_(F) : `<div class="at-row"><span class="at-k">Vence el</span>${F._sf ? '<span class="at-in" style="display:inline-flex;align-items:center;color:#64748b">Sin fecha (se asigna en la vista Semana)</span>' : `<input type="date" class="at-in" value="${pcEsc(F.fecha)}" ${atResRango_()} onchange="ASEO._tf.fecha=this.value;atFormPintar_()">`}
+      <div class="at-sec"><span>📅 Programar</span>${LV || !F.repite && ['correctivo', 'checkout'].includes(F.srv) ? '' : `<label class="at-tg">Recurrente ${sw(!!F.repite, "atRecTog_()")}</label>`}</div>
+      ${LV ? `<div class="at-row"><span class="at-k">Fecha</span><input type="date" class="at-in" value="${pcEsc(F.fecha)}" onchange="ASEO._tf.fecha=this.value;ASEO._tf._sf=!this.value;atFormPintar_()">${F.fecha ? `<select class="at-in" onchange="ASEO._tf.hora=this.value">${horas.map(h => `<option value="${h}" ${h === (F.hora || '') ? 'selected' : ''}>${h ? aseoHoraTxt_(h) : 'Sin hora'}</option>`).join('')}</select>` : ''}</div>` : F.repite ? atRecHtml_(F) : `<div class="at-row"><span class="at-k">Vence el</span>${F._sf ? '<span class="at-in" style="display:inline-flex;align-items:center;color:#64748b">Sin fecha (se asigna en la vista Semana)</span>' : `<input type="date" class="at-in" value="${pcEsc(F.fecha)}" ${atResRango_()} onchange="ASEO._tf.fecha=this.value;atFormPintar_()">`}
         <button type="button" class="ad-bt" style="flex:none" onclick="atSinFecha_()" title="${F._sf ? 'Elegir una fecha' : 'Dejar la tarea sin fecha para asignarla después'}">${F._sf ? '📅 Poner fecha' : '📥 Sin fecha'}</button>
         ${F._sf ? '' : `<select class="at-in" onchange="ASEO._tf.hora=this.value">${horas.map(h => `<option value="${h}" ${h === (F.hora || '') ? 'selected' : ''}>${h ? aseoHoraTxt_(h) : 'Sin hora'}</option>`).join('')}</select>`}</div>`}
       ${F.repite ? `<div class="at-row"><span class="at-k">Hora</span><select class="at-in" onchange="ASEO._tf.hora=this.value">${horas.map(h => `<option value="${h}" ${h === (F.hora || '') ? 'selected' : ''}>${h ? aseoHoraTxt_(h) : 'Sin hora'}</option>`).join('')}</select></div>
         <div class="at-hint">Nota: las personas asignadas lo estarán en todas las repeticiones.</div>` : ''}
       <div class="at-sec"><span>👤 Asignados</span><button type="button" class="ad-link" onclick="atAsignar_(this)">＋ Añadir asignado</button></div>
       <div class="at-chips" id="at-asig">${atAsigChips_()}</div>
-      <div class="at-sec"><span>📷 Fotos</span><label class="ad-link">＋ Agregar fotos<input type="file" accept="image/*" multiple hidden onchange="atSubir_(this)"></label></div>
-      <div class="at-gal" id="at-fotos">${atFotosHtml_()}</div>
-      <div class="at-sec"><span>🖼️ Fotos de referencia</span><label class="ad-link">＋ Agregar fotos de referencia<input type="file" accept="image/*" multiple hidden data-campo="refs" onchange="atSubir_(this)"></label></div>
-      <div class="at-gal" id="at-refs">${atFotosHtml_('refs')}</div>
+      ${((ev, re) => F.lv ? re + ev : ev + re)(`<div class="at-sec"><span>📷 ${F.lv ? 'Fotos de evidencia' : 'Fotos'}</span><label class="ad-link">＋ Agregar fotos<input type="file" accept="image/*" multiple hidden onchange="atSubir_(this)"></label></div>
+      <div class="at-gal" id="at-fotos">${atFotosHtml_()}</div>`, `<div class="at-sec"><span>🖼️ Fotos de referencia</span><label class="ad-link">＋ Agregar fotos de referencia<input type="file" accept="image/*" multiple hidden data-campo="refs" onchange="atSubir_(this)"></label></div>
+      <div class="at-gal" id="at-refs">${atFotosHtml_('refs')}</div>`)}
       <div class="at-sec"><span>📎 Otros archivos</span><label class="ad-link">＋ Añadir archivo adjunto<input type="file" multiple hidden onchange="atSubir_(this)"></label></div>
       <div class="ad-adjs" id="at-adjs">${atAdjsHtml_()}</div>
-      <div class="at-sec"><span>🏷️ Etiquetas de tareas</span></div>
+      ${LV ? '' : `<div class="at-sec"><span>🏷️ Etiquetas de tareas</span></div>
       <div class="at-chips">${(F.etiquetas || []).map((x, i) => `<span class="at-chip">#${pcEsc(x)}<b onclick="ASEO._tf.etiquetas.splice(${i},1);atFormPintar_()">✕</b></span>`).join('')}
         <input class="at-in at-tagin" placeholder="Añadir etiqueta y Enter" onkeydown="if(event.key==='Enter'){event.preventDefault();const v=this.value.trim();if(v&&!ASEO._tf.etiquetas.includes(v)){ASEO._tf.etiquetas.push(v);atFormPintar_();}}"></div>
       <div class="at-sec"><span>🛏️ Enlazado reservas</span></div>
-      ${atResSelect_()}
+      ${atResSelect_()}`}
     </div>
     <div class="ad-ft"><button type="button" class="ad-bt pri" id="at-ok" onclick="atGuardar_()">${F.id ? 'Guardar cambios' : 'Crear tarea'}</button><button type="button" class="ad-bt" onclick="${F.id ? `atAbrir_('${pcEsc(F.id)}','${F.fecha}')` : 'adCerrar_()'}">Cancelar</button></div>`;
 }
@@ -71854,7 +71857,8 @@ window.atFormSrv_ = function (v) { const F = ASEO._tf; F.srv = v; if (!F.plantil
 window.rtFormSrv_ = function (v) { ASEO._rf._srv = v; rtFormPintarA_(); };
 // Mantenimiento = reporte técnico: se cambia al formulario del reporte con los datos ya escritos.
 window.atFormDepto_ = function (v) {
-  if (v !== 'mantenimiento') { const F = ASEO._tf, p = F.plantilla && ASEO.pl && ASEO.pl.lista[F.plantilla]; if (p && p.depto !== v) F.plantilla = ''; F.depto = v; if (!F.plantilla && v === 'limpieza' && F.srv === 'checkout') F.plantilla = plDefId_(); atFormPintar_(); return; } // otra área: se quita la plantilla que no le corresponde
+  if (v !== 'mantenimiento' || ASEO._tf.lv) { // ligada a un inventario: sigue siendo tarea (no pasa a reporte técnico)
+    const F = ASEO._tf, p = F.plantilla && ASEO.pl && ASEO.pl.lista[F.plantilla]; if (p && p.depto !== v) F.plantilla = ''; F.depto = v; if (!F.plantilla && v === 'limpieza' && F.srv === 'checkout') F.plantilla = plDefId_(); atFormPintar_(); return; } // otra área: se quita la plantilla que no le corresponde
   const F = ASEO._tf;
   rtFormA_(null, { hid: F.hid, titulo: F.titulo, desc: F.desc, fecha: F.fecha, prioridad: F.prioridad, asignados: F.asignados, reserva: F.reserva, deTarea: F.id || '', srv: F.srv });
 };
@@ -73131,7 +73135,7 @@ function aseoPintarAsig_(id) {
 // vista, e inmediata al volver a la pestaña. La copia completa se recarga cada 5 min.
 // Con un selector de personal abierto se actualizan los datos pero no se re-pintan las cards.
 async function aseoTick_() {
-  if (document.visibilityState !== 'visible' || ASEO._busy) return;
+  if (document.visibilityState !== 'visible' || ASEO._busy || window._camOn) return;
   const movs = document.getElementById('pc-sec-movs');
   const verPanel = !!(movs && movs.offsetParent), verAseo = aseoVisible_();
   const mt = document.getElementById('module-tareas'), verTar = !!(mt && !mt.classList.contains('hidden'));
@@ -74594,7 +74598,7 @@ const PL_TIPOS = {
   sino: { t: 'Sí/No', ico: '❓', ph: 'Escribe una pregunta' },
   calif: { t: 'Calificación', ico: '⭐', ph: '¿Qué se debe calificar?' },
 };
-const PL_COND = [['malo', 'Malo', '#dc2626'], ['regular', 'Regular', '#f59e0b'], ['bueno', 'Bueno', '#16a34a']]; // escala de peor a mejor; «N/A» va aparte
+const PL_COND = [['critico', 'Crítico', '#dc2626'], ['malo', 'Malo', '#f97316'], ['regular', 'Regular', '#eab308'], ['bueno', 'Bueno', '#16a34a']]; // escala de peor a mejor; «N/A» va aparte
 ASEO.pl = ASEO.pl || { lista: {}, cargado: false, idx: {}, resp: {}, q: '' };
 const plUser_ = () => (typeof currentUser !== 'undefined' && currentUser) || '';
 const plId_ = p => (p || 'x') + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5);
@@ -76031,7 +76035,8 @@ const RB_CSS2 = `<style>#ad-drawer.rb-ancho{width:min(880px,100vw)!important;max
   .rb-q{all:unset;box-sizing:border-box;cursor:pointer;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1.5px solid #a5b4fc;color:#4f46e5;font-weight:800;font-size:15px;margin-left:auto;flex:none}.rb-q:hover{background:#eef2ff}</style><style>.np-tabs{display:inline-flex;gap:0;padding:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}.np-tabs button{all:unset;cursor:pointer;padding:8px 14px;border-radius:0;font-size:13px;font-weight:700;color:#475569;border-left:1px solid #e2e8f0}.np-tabs button:first-child{border-left:0}.np-tabs button:hover{background:#e2e8f0}.np-tabs button.on{background:#0f1729;color:#fff}.np-tabs.sm button{font-size:12.5px;padding:6px 12px}</style>`; // estilos de la propuesta (módulo y ventana lateral de Tareas)
 // ═══ v2825 · Inventarios › «🗓 Programación»: alojamientos con actividad del día → bitácora de hallazgos (urgencia Alta y Media) → PDF / WhatsApp ═══
 const IVP = { on: '', dest: new Set(), dd: false, busy: false, msg: '', msgC: '', tries: 0, fotos: [], B: null, fil: 'todas' };
-const IVP_FIL = [['todas', 'Alta y media'], ['alta', '🔴 Solo alta'], ['media', '🟠 Solo media']];
+const IVP_FIL = [['todas', 'Crítica, alta y media'], ['critica', '🔴 Solo crítica'], ['alta', '🟠 Solo alta'], ['media', '🟡 Solo media']];
+function ivpCnt_(o, sep, pre, ico) { return [['nC', 'critica'], ['nA', 'alta'], ['nM', 'media']].filter(q => o[q[0]]).map(q => `${ico ? TD_NIV[q[1]].e + ' ' : ''}${o[q[0]]} ${pre || ''}${TD_NIV[q[1]].t.toLowerCase()}`).join(sep || ', '); } // «2 crítica, 3 alta, 1 media»
 window.ivpFil_ = function (k) { IVP.fil = k; rbDrPintar_(); };
 function ivpQuien_() { return (typeof SYS_USER !== 'undefined' && SYS_USER && (SYS_USER.Nombre || SYS_USER.nombre)) || (typeof currentUser !== 'undefined' && currentUser) || ''; }
 // Enlace directo al levantamiento de un alojamiento (lo abre el sistema al entrar: ver el lector de «?lv=» más abajo).
@@ -76057,13 +76062,13 @@ function ivpDatos_(dia) {
   const D = tdUrgDatos_(O); if (!D) return null;
   const tareaDe = x => Object.values(ASEO.tareas || {}).find(t => t && t.lv && t.lv.key === x.key && t.lv.item === x.it.id);
   const G = new Map();
-  (TAR_STATE._ufTodos || []).forEach(x => { const h = H.get(String(x.hid)); if (!h || x.res || !(x.niv.k === 'alta' || x.niv.k === 'media') || (IVP.fil !== 'todas' && x.niv.k !== IVP.fil)) return;
+  (TAR_STATE._ufTodos || []).forEach(x => { const h = H.get(String(x.hid)); if (!h || x.res || x.niv.k === 'baja' || (IVP.fil !== 'todas' && x.niv.k !== IVP.fil)) return;
     if (!G.has(h.hid)) G.set(h.hid, { h, a: (typeof atAloj_ === 'function' ? atAloj_(h.hid) : null) || {}, items: [] }); G.get(h.hid).items.push(Object.assign({}, x, { T: tareaDe(x) })); });
   const grupos = [...G.values()];
-  grupos.forEach(g => { g.items.sort((a, b) => b.niv.r - a.niv.r || (b.crit - a.crit) || b.u.n - a.u.n); g.nA = g.items.filter(x => x.niv.k === 'alta').length; g.nM = g.items.length - g.nA; });
-  grupos.sort((a, b) => (b.nA > 0) - (a.nA > 0) || b.nA - a.nA || b.nM - a.nM || String(a.h.cod).localeCompare(String(b.h.cod), 'es', { numeric: true })); // los alojamientos con urgencia alta primero
-  const n = grupos.reduce((s, g) => s + g.items.length, 0), nA = grupos.reduce((s, g) => s + g.nA, 0);
-  return { dia, grupos, n, nA, nM: n - nA, nSel: H.size, fil: IVP.fil, cargando: D.faltan.length > 0 };
+  grupos.forEach(g => { g.items.sort((a, b) => b.niv.r - a.niv.r || (b.crit - a.crit) || b.u.n - a.u.n); g.nC = g.items.filter(x => x.niv.k === 'critica').length; g.nA = g.items.filter(x => x.niv.k === 'alta').length; g.nM = g.items.length - g.nC - g.nA; });
+  grupos.sort((a, b) => b.nC - a.nC || b.nA - a.nA || b.nM - a.nM || String(a.h.cod).localeCompare(String(b.h.cod), 'es', { numeric: true })); // los alojamientos con urgencia alta primero
+  const n = grupos.reduce((s, g) => s + g.items.length, 0), nA = grupos.reduce((s, g) => s + g.nA, 0), nC = grupos.reduce((s, g) => s + g.nC, 0);
+  return { dia, grupos, n, nC, nA, nM: n - nA - nC, nSel: H.size, fil: IVP.fil, cargando: D.faltan.length > 0 };
 }
 function ivpFotosDe_(x) { return ((x.rr || {}).fotos || []).filter(f => !f.subiendo); }
 function ivpTareaTxt_(T) { return T ? `Sí · ${T.titulo || 'tarea creada'}${(T.asignados || []).length ? ' · ' + T.asignados.map(n => aseoNombreCorto_(n)).join(', ') : ' · sin asignar'}` : 'No'; }
@@ -76085,7 +76090,7 @@ function ivpBitHtml_(dia) {
     return `<div id="ivp-bit"><div class="rbtd-load"><i></i><i></i><i></i> Cargando los inventarios…</div></div>`; }
   IVP.tries = 0; IVP.B = B; IVP.fotos = [];
   const tit = `<div class="ivp-t">📋 Bitácora de tareas de mantenimiento · ${pcEsc(aseoDiaTxt_(dia))}</div><div class="ivp-fl"><small>Mostrar:</small>${IVP_FIL.map(f => `<button type="button" class="${IVP.fil === f[0] ? 'on' : ''}" onclick="ivpFil_('${f[0]}')">${f[1]}</button>`).join('')}</div>`;
-  if (!B.n) return `<div id="ivp-bit">${tit}<div class="rb-s">Los ${B.nSel} alojamientos marcados no tienen campos de inventario ${IVP.fil === 'todas' ? 'con urgencia alta o media' : 'de urgencia ' + IVP.fil} sin resolver.</div></div>`;
+  if (!B.n) return `<div id="ivp-bit">${tit}<div class="rb-s">Los ${B.nSel} alojamientos marcados no tienen campos de inventario ${IVP.fil === 'todas' ? 'con prioridad crítica, alta o media' : 'de prioridad ' + TD_NIV[IVP.fil].t.toLowerCase()} sin resolver.</div></div>`;
   const tels = typeof arptTels_ === 'function' ? arptTels_() : [];
   const exp = `<div class="ivp-x"><button type="button" class="ad-bt" onclick="ivpDescargar_()">⬇ Descargar PDF</button>
     <span class="ivp-dd"><button type="button" class="ivp-ddb" onclick="ivpDd_()" title="Personal que recibirá la bitácora por WhatsApp">👥 <span id="ivp-ddl">${ivpDdLbl_()}</span> ▾</button>
@@ -76098,8 +76103,8 @@ function ivpBitHtml_(dia) {
         <div class="l2"><span>Respuesta: <b style="color:${x.u.c}">${pcEsc(x.u.t)}</b>${tdRespTxt_(x.it, x.rr) !== x.u.t ? ` (${pcEsc(tdRespTxt_(x.it, x.rr))})` : ''}</span><span>Sección: <b>${pcEsc(x.s.titulo || '—')}</b></span><span>Inventario: <b>${pcEsc(x.r.Nombre || x.p.titulo || '—')}</b></span><span>Levantado: <b>${pcEsc(ivpLevTxt_(x))}</b></span><span>Tarea generada: <b style="color:${x.T ? '#15803d' : '#b91c1c'}">${pcEsc(ivpTareaTxt_(x.T))}</b></span></div>
         ${String(x.rr.nota || '').trim() ? `<div class="l3">📝 ${pcEsc(String(x.rr.nota).trim())}</div>` : ''}
         ${F.length ? `<div class="fs">${F.map((f, j) => `<img loading="lazy" src="${pcEsc(f.loc || BACKEND + (f.turl || f.url))}" onclick="ivpFoto_(${fi},${j})" alt="Foto">`).join('')}</div>` : ''}</div>`; }).join('');
-    return `<div class="ivp-g"><div class="ivp-gh"><b class="cd">${pcEsc(String(g.h.cod || g.a.corto || '—').toUpperCase())}</b><span class="nm">${pcEsc(nom)}</span>${g.h.sale ? '<span class="mv s">↗ SALE</span>' : ''}${g.h.entra ? '<span class="mv e">↘ ENTRA</span>' : ''}${g.h.entra && g.h.sale ? '<span class="mv md">⚠ Entra huésped el mismo día</span>' : ''}<em>${g.nA ? `🔴 ${g.nA} alta` : ''}${g.nA && g.nM ? ' · ' : ''}${g.nM ? `🟠 ${g.nM} media` : ''}</em></div><div class="ivp-lk">${ivpLvs_(g).map(l => `<a href="${pcEsc(l.u)}" target="_blank" rel="noopener">🔗 Ver levantamiento · ${pcEsc(l.t)}</a>`).join('')}</div>${its}</div>`; }).join('');
-  return `<div id="ivp-bit">${tit}<div class="rb-s">${B.grupos.length} de ${B.nSel} alojamientos marcados tienen pendientes · ${B.n} campos (${B.nA} de urgencia alta, ${B.nM} media). Primero los alojamientos con urgencia alta; en cada visita se incluyen también los de urgencia media.</div>${exp}${grupos}</div>`;
+    return `<div class="ivp-g"><div class="ivp-gh"><b class="cd">${pcEsc(String(g.h.cod || g.a.corto || '—').toUpperCase())}</b><span class="nm">${pcEsc(nom)}</span>${g.h.sale ? '<span class="mv s">↗ SALE</span>' : ''}${g.h.entra ? '<span class="mv e">↘ ENTRA</span>' : ''}${g.h.entra && g.h.sale ? '<span class="mv md">⚠ Entra huésped el mismo día</span>' : ''}<em>${ivpCnt_(g, ' · ', '', 1)}</em></div><div class="ivp-lk">${ivpLvs_(g).map(l => `<a href="${pcEsc(l.u)}" target="_blank" rel="noopener">🔗 Ver levantamiento · ${pcEsc(l.t)}</a>`).join('')}</div>${its}</div>`; }).join('');
+  return `<div id="ivp-bit">${tit}<div class="rb-s">${B.grupos.length} de ${B.nSel} alojamientos marcados tienen pendientes · ${B.n} campos (prioridad: ${ivpCnt_(B)}). Primero los alojamientos con más pendientes de prioridad crítica.</div>${exp}${grupos}</div>`;
 }
 function ivpPintar_(dr) {
   const dia = RB.pdia || aseoHoyIso_(), top = dr.querySelector('.ad-db') ? dr.querySelector('.ad-db').scrollTop : 0, nS = ivpHids_(dia).size;
@@ -76116,7 +76121,7 @@ function ivpPintar_(dr) {
       <div class="rb-fija">${rbDiaCtlHtml_()}</div>
       <div class="rb-h">Alojamientos con actividad · ${pcEsc(aseoDiaTxt_(dia))}</div>
       ${rbTDiaHtml_(true)}
-      <div style="margin:12px 0 4px"><button type="button" class="ad-bt pri" style="width:100%;justify-content:center;text-align:center;box-sizing:border-box;background:#16a34a;border-color:#16a34a" title="Arma la bitácora del día con los pendientes de inventario (urgencia alta y media) de los alojamientos marcados" onclick="ivpProgramar_()">📋 Programar tareas${nS ? ` (${nS} alojamiento${nS === 1 ? '' : 's'})` : ''}</button></div>
+      <div style="margin:12px 0 4px"><button type="button" class="ad-bt pri" style="width:100%;justify-content:center;text-align:center;box-sizing:border-box;background:#16a34a;border-color:#16a34a" title="Arma la bitácora del día con los pendientes de inventario (prioridad crítica, alta y media) de los alojamientos marcados" onclick="ivpProgramar_()">📋 Programar tareas${nS ? ` (${nS} alojamiento${nS === 1 ? '' : 's'})` : ''}</button></div>
       ${ivpBitHtml_(dia)}
     </div>`;
   const b = dr.querySelector('.ad-db'); if (b) b.scrollTop = top;
@@ -76151,8 +76156,8 @@ async function ivpPdf_(B) {
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9.5); const pw = pdf.getTextWidth(diaTxt) + 24;
   pdf.setFillColor(255, 255, 255); pdf.roundedRect(W - M - pw, 31, pw, 24, 7, 7, 'F'); txt(diaTxt, W - M - pw / 2, 46.5, { s: 9.5, b: 1, c: [17, 17, 17], a: 'center' });
   y = 104;
-  txt(`${B.grupos.length} alojamientos · ${B.n} campos por atender · ${B.nA} de urgencia alta · ${B.nM} de urgencia media`, M, y, { s: 9, b: 1, c: [51, 65, 85] }); y += 12;
-  txt(B.fil === 'alta' ? 'Filtro: solo urgencia alta.' : B.fil === 'media' ? 'Filtro: solo urgencia media.' : 'Ordenada de mayor a menor urgencia. En cada visita se incluyen también los pendientes de urgencia media del mismo alojamiento.', M, y, { s: 8, c: [100, 116, 139] }); y += 18;
+  txt(`${B.grupos.length} alojamientos · ${B.n} campos por atender · prioridad: ${ivpCnt_(B)}`, M, y, { s: 9, b: 1, c: [51, 65, 85] }); y += 12;
+  txt(B.fil !== 'todas' ? `Filtro: solo prioridad ${TD_NIV[B.fil].t.toLowerCase()}.` : 'Ordenada de mayor a menor prioridad. En cada visita se incluyen todos los pendientes del mismo alojamiento.', M, y, { s: 8, c: [100, 116, 139] }); y += 18;
   // Índice con enlaces a la página de cada alojamiento (se dibuja al final, cuando ya se sabe en qué página quedó cada uno).
   // v2827: índice por propiedad; en cada una primero los que solo «Sale», luego «Sale y Entra» (después solo «Entra»), con sus cuadros.
   const IC = 2, IW = CW / IC, yIdx = y + 6, pagDe = [], ordMv = g => g.h.sale && !g.h.entra ? 0 : g.h.sale && g.h.entra ? 1 : g.h.entra ? 2 : 3;
@@ -76169,7 +76174,7 @@ async function ivpPdf_(B) {
     txt(`${cod}${cod && nom ? '  ·  ' : ''}${nom}`, M + 8, y + 13.5, { s: 10.5, b: 1, c: [255, 255, 255] });
     { let xr = M + CW - 4; if (g.h.entra && g.h.sale) xr = caja(xr, y + 3, 'ENTRA HUÉSPED EL MISMO DÍA', [254, 240, 138], [113, 63, 18]); if (g.h.entra) xr = caja(xr, y + 3, 'ENTRA', [22, 163, 74], [255, 255, 255], 'e'); if (g.h.sale) xr = caja(xr, y + 3, 'SALE', [220, 38, 38], [255, 255, 255], 's'); }
     y += 31;
-    txt([g.nA ? `${g.nA} de urgencia alta` : '', g.nM ? `${g.nM} de urgencia media` : ''].filter(Boolean).join('  ·  '), M + CW, y, { s: 8.5, b: 1, c: [51, 65, 85], a: 'right' });
+    txt('Prioridad: ' + ivpCnt_(g, '  ·  '), M + CW, y, { s: 8.5, b: 1, c: [51, 65, 85], a: 'right' });
     ivpLvs_(g).forEach(l => { const t = lim('Ver levantamiento: ' + l.t); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(8.5); pdf.setTextColor(67, 56, 202); pdf.textWithLink(t, M, y, { url: l.u }); pdf.setDrawColor(67, 56, 202); pdf.setLineWidth(.5); pdf.line(M, y + 1.5, M + pdf.getTextWidth(t), y + 1.5); y += 12; });
     y += 6;
     g.items.forEach(x => {
@@ -76196,7 +76201,7 @@ async function ivpPdf_(B) {
   pdf.setPage(1);
   const mini = (x, yy, t, bg) => { pdf.setFont('helvetica', 'bold'); pdf.setFontSize(6.5); const w = pdf.getTextWidth(t) + 8; pdf.setFillColor(bg[0], bg[1], bg[2]); pdf.roundedRect(x, yy - 7.5, w, 10, 2, 2, 'F'); txt(t, x + 4, yy, { s: 6.5, b: 1, c: [255, 255, 255] }); return x + w + 3; };
   let yI = yIdx; IP.forEach(o => { yI += 11; txt(lim(o.p), M, yI, { s: 8.5, b: 1, c: [15, 23, 42] }); yI += 4;
-    o.L.forEach((e, k) => { const g = e.g, x = M + (k % IC) * IW, yy = yI + (Math.floor(k / IC) + 1) * 13 - 3, t = lim(`${String(g.h.cod || g.a.corto || '').toUpperCase() || 'Alojamiento'} (${[g.nA ? g.nA + ' alta' : '', g.nM ? g.nM + ' media' : ''].filter(Boolean).join(', ')}) · pág. ${pagDe[e.i]}`);
+    o.L.forEach((e, k) => { const g = e.g, x = M + (k % IC) * IW, yy = yI + (Math.floor(k / IC) + 1) * 13 - 3, t = lim(`${String(g.h.cod || g.a.corto || '').toUpperCase() || 'Alojamiento'} (${ivpCnt_(g)}) · pág. ${pagDe[e.i]}`);
       pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5); pdf.setTextColor(67, 56, 202); pdf.textWithLink(t, x, yy, { pageNumber: pagDe[e.i] });
       pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5); let cx = x + pdf.getTextWidth(t) + 6; if (g.h.sale) cx = mini(cx, yy, 'SALE', [220, 38, 38]); if (g.h.entra) mini(cx, yy, 'ENTRA', [22, 163, 74]); });
     yI += Math.ceil(o.L.length / IC) * 13 + 4; });
@@ -76216,7 +76221,7 @@ window.ivpEnviar_ = async function () {
   IVP.busy = true; ivpMsg_('Generando y enviando…');
   try {
     const { pdf, nombre } = await ivpPdf_(B), b64 = pdf.output('datauristring').split(',').pop();
-    const texto = `Bitácora de tareas de mantenimiento\n${aseoDiaTxt_(B.dia)}\n${B.grupos.length} alojamientos · ${B.n} campos por atender (${B.nA} de urgencia alta, ${B.nM} media)`;
+    const texto = `Bitácora de tareas de mantenimiento\n${aseoDiaTxt_(B.dia)}\n${B.grupos.length} alojamientos · ${B.n} campos por atender (prioridad: ${ivpCnt_(B)})`;
     const r = await fetch(`${BACKEND}/rh/reporte/enviar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tels, archivo: nombre, pdf: b64, texto, usuario: (typeof SYS_USER !== 'undefined' && SYS_USER && (SYS_USER.Nombre || SYS_USER.nombre)) || '' }) });
     const j = await r.json(); if (!j.ok) throw new Error(j.error || 'error');
     const ok = (j.envios || []).filter(x => x.ok), mal = (j.envios || []).filter(x => !x.ok), sinV = ok.filter(x => !x.ventana);
@@ -76603,7 +76608,7 @@ window.plEdQuitarSec_ = function (si) { const s = ASEO.pl.ed.secciones[si]; if (
 window.plEdMover_ = function (si, ii, d) { const L = ASEO.pl.ed.secciones[si].items, j = ii + d; if (j < 0 || j >= L.length) return; [L[ii], L[j]] = [L[j], L[ii]]; plEdPintar_(); };
 window.plEdMoverSec_ = function (si, d) { const L = ASEO.pl.ed.secciones, j = si + d; if (j < 0 || j >= L.length) return; [L[si], L[j]] = [L[j], L[si]]; plEdPintar_(); };
 // Foto ligera (1024 px) + miniatura (~6 KB, 200 px): las listas muestran la miniatura y la foto completa solo se baja al abrirla.
-async function plSubirFoto_(f0, onMin) {
+async function plSubirFoto_(f0, onMin, ya) { // ya = la foto ya viene reducida
   const sube = async (f, nombre) => {
     if (f.size > 15 * 1024 * 1024) throw new Error(`«${f.name}» pesa más de 15 MB`);
     const data = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(f); });
@@ -76611,8 +76616,8 @@ async function plSubirFoto_(f0, onMin) {
     if (!r.ok) throw new Error(r.error || 'Error');
     return r.adjunto;
   };
-  const f = await imgLigera_(f0, 1024, 0.55), t = await imgLigera_(f, 200, 0.5); // la miniatura sale de la foto ya reducida (no se vuelve a abrir la original)
-  if (onMin && t !== f0) { try { onMin(URL.createObjectURL(t)); } catch (_) {} } // vista previa = miniatura de ~6 KB, nunca la foto original
+  const f = ya ? f0 : await imgLigera_(f0, 1024, 0.55), t = await imgLigera_(f, 200, 0.5); // la miniatura sale de la foto ya reducida (no se vuelve a abrir la original)
+  if (onMin && (ya || t !== f0)) { try { onMin(URL.createObjectURL(t)); } catch (_) {} } // vista previa = miniatura de ~6 KB, nunca la foto original
   const a = await sube(f), m = await sube(t, 'min-' + (t.name || 'foto.jpg')).catch(() => null);
   return { k: a.k, url: a.url, nombre: a.nombre, ...(m ? { tk: m.k, turl: m.url } : {}) };
 }
@@ -76704,7 +76709,7 @@ function plBox_(pid, key, ctx) {
     const CR = ASEO.pl._cr = ASEO.pl._cr || {};
     if (!CR[key]) {
       CR[key] = 1;
-      Promise.all([plCargar_(), fetch(`${BACKEND}/aseo/plantilla-resp?k=${encodeURIComponent(key)}`, { cache: 'no-store' }).then(r => r.json()).catch(() => null)]).then(([, j]) => {
+      Promise.all([plCargar_(), plRespLeer_(key)]).then(([, j]) => {
         ASEO.pl.resp[key] = (j && j.ok && j.resp && j.resp.resp) || {}; if (j && j.resp && j.resp.at) ASEO.pl.respAt = Object.assign(ASEO.pl.respAt || {}, { [key]: j.resp.at });
         delete CR[key]; if (ASEO._dr && !ASEO._dr.form && document.getElementById('ad-drawer')) adPintar_();
       });
@@ -76744,8 +76749,8 @@ function plFillItem_(it, r, s) {
   const PEN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
   const iconos = `<span class="plf-ico"><label class="plf-ic cam ${req ? (falta ? 'req' : 'ok') : 'opt'}" title="${req ? 'Foto obligatoria' : 'Foto opcional'}">${CAM}${fotos.length ? `<i>${fotos.length}</i>` : ''}<input type="file" accept="image/*" multiple hidden onclick="ASEO.pl._pick=Date.now()" onchange="plFotoSubir_(this,'${id}')"></label><span class="plf-ic pen ${r.nota ? 'has' : ''}" title="${r.nota ? 'Editar o quitar la nota' : 'Agregar una nota'}" onclick="plNotaTg_('${id}')">${PEN}</span></span>`;
   const fotosHtml = fotos.length ? `<div class="plf-fotos">${fotos.map((f, i) => f.subiendo && !f.loc ? '<span class="sub"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="background:#e2e8f0"><i>⏳</i></span>' : `<span class="${f.subiendo ? 'sub' : ''}"><img src="${f.loc || BACKEND + ((TAR_STATE.drFull && innerWidth > 1000 && f.url) || f.turl || f.url)}" alt="" loading="lazy" decoding="async" onclick="plFotoVer_('${id}',${i})">${f.subiendo ? '<i>⏳</i>' : `<b onclick="plQuitarFoto_('${id}',${i})">✕</b>`}</span>`).join('')}</div>` : '';
-  const notaAb = !!(ASEO.pl.notaAb || {})[it.id] || !!String(r.nota || '').trim() || (it.tipo === 'condicion' && (r.v === 'regular' || r.v === 'malo'));
-  const notaHtml = notaAb ? `<textarea class="pl-in plf-nota" rows="2" placeholder="${it.tipo === 'condicion' && (r.v === 'regular' || r.v === 'malo') ? '¿Qué se encontró?' : 'Nota (texto libre)'}" oninput="plNota_('${id}',this.value)">${pcEsc(r.nota || '')}</textarea>` : '';
+  const notaAb = !!(ASEO.pl.notaAb || {})[it.id] || !!String(r.nota || '').trim() || (it.tipo === 'condicion' && ['critico', 'malo', 'regular'].includes(r.v));
+  const notaHtml = notaAb ? `<textarea class="pl-in plf-nota" rows="2" placeholder="${it.tipo === 'condicion' && ['critico', 'malo', 'regular'].includes(r.v) ? '¿Qué se encontró?' : 'Nota (texto libre)'}" oninput="plNota_('${id}',this.value)">${pcEsc(r.nota || '')}</textarea>` : '';
   let ctl = '';
   if (it.tipo === 'condicion') ctl = `<div class="plf-esc"><div class="bar ${r.v && r.v !== 'na' ? 'sel' : ''}">${PL_COND.map(([k, t, c]) => `<button type="button" class="${r.v === k ? 'on' : ''}" style="--c:${c}" onclick="plSet_('${id}','${k}')">${t}</button>`).join('')}</div><button type="button" class="na ${r.v === 'na' ? 'on' : ''}" title="No aplica" onclick="plSet_('${id}','na')">N/A</button></div>`;
   else if (it.tipo === 'lista') ctl = (it.sub || []).length ? `<div style="display:grid;gap:6px">${it.sub.map((x, i) => { const on = !!(r.v && r.v[i]); return `<span class="pl-ck ${on ? 'on' : ''}" onclick="plSub_('${id}',${i})"><span class="ck">${on ? '✓' : ''}</span>${pcEsc(x)}</span>`; }).join('')}</div>` : `<span class="pl-ck ${r.v === true ? 'on' : ''}" onclick="plSet_('${id}',${r.v === true ? 'null' : 'true'})"><span class="ck">${r.v === true ? '✓' : ''}</span>Hecho / revisado</span>`;
@@ -76785,19 +76790,20 @@ function plGuardarLuego_(key0, pid0) {
   (ASEO.pl.pend = ASEO.pl.pend || {})[key] = 1; // con cambios por guardar: la actualización automática no los pisa
   const A = plAvance_(P, ASEO.pl.resp[key]); ASEO.pl.idx[key] = { p: A.p, h: A.h, t: A.t, pl: pid, at: (ASEO.pl.idx[key] || {}).at };
   const st = document.getElementById('plf-st'); if (st) st.textContent = '✎ Cambios sin guardar…';
-  clearTimeout(ASEO.pl._gt);
-  ASEO.pl._gt = setTimeout(async () => {
-    ASEO.pl._guardando = key; const s2 = document.getElementById('plf-st'); if (s2) s2.textContent = '⏳ Guardando…';
+  const GT = ASEO.pl._gts = ASEO.pl._gts || {}; clearTimeout(GT[key]); // un temporizador por formulario: guardar uno no cancela el guardado de otro
+  GT[key] = setTimeout(async () => {
+    const fq0 = ((ASEO.pl._fq || {})[key] || []).splice(0); ASEO.pl._guardando = key; const s2 = document.getElementById('plf-st'); if (s2) s2.textContent = '⏳ Guardando…';
     try {
       const r = await fetch(`${BACKEND}/aseo/plantilla-resp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: key, plantilla: pid, resp: plRespLimpia_(ASEO.pl.resp[key]), avance: plAvance_(ASEO.pl.lista[pid], ASEO.pl.resp[key]), user: plUser_(), hid: plHidDe_(key) }) }).then(r => r.json());
       if (!r.ok) throw new Error(r.error || 'Error');
+      fq0.forEach(fqDel_); // ya están en el servidor: se sueltan las copias del teléfono
       (ASEO.pl.respAt = ASEO.pl.respAt || {})[key] = r.at; if (ASEO.pl.idx[key]) ASEO.pl.idx[key].at = r.at;
       plAutoTerminado_(key, plAvance_(ASEO.pl.lista[pid], ASEO.pl.resp[key]).p);
       if (!(ASEO.pl.resp[key] && Object.values(ASEO.pl.resp[key]).some(x => (x.fotos || []).some(f => f.subiendo)))) delete ASEO.pl.pend[key];
       const s3 = document.getElementById('plf-st'); if (s3) s3.textContent = `Guardado ${new Date(r.at).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}`;
       if (typeof aseoRenderSide_ === 'function' && aseoVisible_()) aseoRenderSide_(); // barra de avance en la card
       if (/^TI:/.test(key) && typeof tdIGPlantillaHecha_ === 'function') tdIGPlantillaHecha_(key, plAvance_(ASEO.pl.lista[pid], ASEO.pl.resp[key]).p); // sub-card de inspección general
-    } catch (e) { const s3 = document.getElementById('plf-st'); if (s3) s3.textContent = '⚠️ No se pudo guardar: ' + (e.message || e); }
+    } catch (e) { if (fq0.length) ((ASEO.pl._fq = ASEO.pl._fq || {})[key] = ASEO.pl._fq[key] || []).push(...fq0); const s3 = document.getElementById('plf-st'); if (s3) s3.textContent = '⚠️ No se pudo guardar, se reintenta: ' + (e.message || e); setTimeout(() => { if ((ASEO.pl.pend || {})[key]) plGuardarLuego_(key, pid); }, 8000); }
     ASEO.pl._guardando = null;
   }, 900);
 }
@@ -76868,15 +76874,63 @@ window.plFotoSubir_ = async function (inp, id) {
   (ASEO.pl.pend = ASEO.pl.pend || {})[key] = 1;
   const nuevas = files.map(() => ({ subiendo: true }));
   r.fotos = (r.fotos || []).concat(nuevas); plItemRepinta_(id, key); // aparece al instante en SU campo; sube en segundo plano
+  camCtx_(1);
   for (let i = 0; i < files.length; i++) { // una por una: varias fotos del celular abiertas a la vez agotan la memoria
-    const x = nuevas[i];
-    try { Object.assign(x, await plSubirFoto_(files[i], u => { x.loc = u; plItemRepinta_(id, key); })); delete x.subiendo; }
-    catch (e) { r.fotos = (r.fotos || []).filter(y => y !== x); alert('No se pudo subir una foto: ' + (e.message || e)); }
+    const x = nuevas[i]; let qid = null;
+    try {
+      const f = await imgLigera_(files[i], 1024, 0.55); files[i] = null;
+      qid = await fqPut_({ key, pid, item: id, f }); // copia en el teléfono hasta que quede guardada en el servidor
+      Object.assign(x, await fqSube_(f, u => { x.loc = u; plItemRepinta_(id, key); })); delete x.subiendo;
+      if (qid) ((ASEO.pl._fq = ASEO.pl._fq || {})[key] = ASEO.pl._fq[key] || []).push(qid);
+    } catch (e) {
+      r.fotos = (r.fotos || []).filter(y => y !== x);
+      if (qid) { FQ.act.delete(qid); bkToast_('📶 Sin señal: la foto quedó guardada en este teléfono y se subirá sola'); } else alert('No se pudo subir una foto: ' + (e.message || e));
+    }
     if (x.loc && !x.subiendo && (x.turl || x.url)) { const u = x.loc; delete x.loc; setTimeout(() => { try { URL.revokeObjectURL(u); } catch (_) {} }, 4000); } // ya está en el servidor: se suelta la copia local
     plItemRepinta_(id, key);
+    plGuardarLuego_(key, pid); // se guarda foto por foto
   }
-  plGuardarLuego_(key, pid);
+  camCtx_(0);
 };
+// ═══ v2834 · Fotos a prueba de cierres: cada foto se guarda en el teléfono (IndexedDB) hasta que el servidor confirma que quedó en el formulario ═══
+const FQ = { act: new Set(), run: false, t: 0 };
+function fqDb_() { return FQ.db = FQ.db || new Promise((ok, ko) => { const q = indexedDB.open('ci-fotos', 1); q.onupgradeneeded = () => q.result.createObjectStore('q', { keyPath: 'id' }); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); }).catch(e => { FQ.db = null; throw e; }); }
+async function fqTx_(modo, fn) { const db = await fqDb_(); return new Promise((ok, ko) => { const tx = db.transaction('q', modo), r = fn(tx.objectStore('q')); tx.oncomplete = () => ok(r && r.result); tx.onerror = tx.onabort = () => ko(tx.error); }); }
+async function fqPut_(o) { try { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); FQ.act.add(id); await fqTx_('readwrite', st => st.put(Object.assign({ id, at: Date.now() }, o))); return id; } catch (_) { return null; } }
+function fqDel_(id) { FQ.act.delete(id); return fqTx_('readwrite', st => st.delete(id)).catch(() => {}); }
+async function fqSube_(f, onMin) { for (let i = 0; ; i++) { try { return await plSubirFoto_(f, i ? null : onMin, true); } catch (e) { if (i >= 2) throw e; await new Promise(r => setTimeout(r, 2000 * (i + 1))); } } }
+// Fotos que no alcanzaron a subir (la página se cerró o no había señal): se suben y se agregan a su campo.
+async function fqRetomar_() {
+  if (FQ.run || navigator.onLine === false || window._camOn) return; FQ.run = true; let n = 0;
+  try {
+    const L = ((await fqTx_('readonly', st => st.getAll())) || []).filter(o => !FQ.act.has(o.id)); if (!L.length) return;
+    await plCargar_();
+    for (const o of L) {
+      if (Date.now() - o.at > 14 * 864e5 || !ASEO.pl.lista[o.pid]) { if (Date.now() - o.at > 14 * 864e5) await fqDel_(o.id); continue; }
+      FQ.act.add(o.id);
+      try {
+        if (!(o.key in ASEO.pl.resp)) { const j = await plRespLeer_(o.key, 2); if (!(o.key in ASEO.pl.resp)) { ASEO.pl.resp[o.key] = (j.resp && j.resp.resp) || {}; if (j.resp && j.resp.at) (ASEO.pl.respAt = ASEO.pl.respAt || {})[o.key] = j.resp.at; } }
+        (ASEO.pl.pend = ASEO.pl.pend || {})[o.key] = 1;
+        const a = await fqSube_(o.f), R = ASEO.pl.resp[o.key], r = R[o.item] = R[o.item] || {}; r.fotos = (r.fotos || []).concat(a);
+        ((ASEO.pl._fq = ASEO.pl._fq || {})[o.key] = ASEO.pl._fq[o.key] || []).push(o.id);
+        plItemRepinta_(o.item, o.key); plGuardarLuego_(o.key, o.pid); n++;
+      } catch (_) { FQ.act.delete(o.id); if (ASEO.pl.pend) delete ASEO.pl.pend[o.key]; break; }
+    }
+    if (n) bkToast_(`📷 ${n === 1 ? 'Se recuperó 1 foto pendiente' : 'Se recuperaron ' + n + ' fotos pendientes'}`);
+  } catch (_) {} finally { FQ.run = false; }
+}
+window.addEventListener('online', () => setTimeout(fqRetomar_, 2000)); setTimeout(fqRetomar_, 12000); setInterval(() => { if (document.visibilityState === 'visible') fqRetomar_(); }, 60000);
+// Respuestas de una plantilla: se insiste hasta leerlas. Una falla de red NO se toma como «formulario vacío» (se perderían las respuestas al guardar).
+async function plRespLeer_(key, max) { for (let i = 0; ; i++) { try { const j = await fetch(`${BACKEND}/aseo/plantilla-resp?k=${encodeURIComponent(key)}`, { cache: 'no-store' }).then(r => r.json()); if (j && j.ok) return j; throw new Error((j && j.error) || 'Error'); } catch (e) { if (i + 1 >= (max || 40)) throw e; await new Promise(r => setTimeout(r, Math.min(8000, 1500 * (i + 1)))); } } }
+// Dónde estaba la persona al tomar la foto: si el teléfono cierra la página, al volver se abre la misma ventana.
+function camCtx_(on) { try { if (!on) return localStorage.removeItem('cam-ctx'); const D = ASEO._dr && !ASEO._dr.form ? ASEO._dr : null, T = typeof TAR_STATE !== 'undefined' && TAR_STATE.dr; if (!document.getElementById('ad-drawer') || !(D || T)) return;
+  localStorage.setItem('cam-ctx', JSON.stringify({ t: Date.now(), h: location.hash, u: (typeof currentUser !== 'undefined' && currentUser) || '', d: D ? { k: D.k, tarea: D.tarea, rt: D.rt, dia: D.dia } : null, r: !D && T ? { id: T.id, hid: T.hid, per: T.per } : null })); } catch (_) {} }
+(function () { let c = null; try { c = JSON.parse(localStorage.getItem('cam-ctx') || 'null'); localStorage.removeItem('cam-ctx'); } catch (_) {} if (!c || Date.now() - c.t > 20 * 60000) return;
+  let n = 0; const t = setInterval(() => { if (++n > 90 || location.hash !== c.h || document.getElementById('ad-drawer')) return clearInterval(t);
+    try { if (c.u && (typeof currentUser === 'undefined' || currentUser !== c.u)) return;
+      if (c.r) { if (!TAR_STATE.list.length || !ASEO.pl.cargado || !document.querySelector('#module-tareas .ad-card')) return; clearInterval(t); c.r.hid ? tdAbrirHijo_(c.r.id, c.r.hid, c.r.per) : tdAbrir_(c.r.id); }
+      else if (c.d) { if (!ASEO.live || !document.querySelector('#aseo-side .ad-card')) return; clearInterval(t); const D = c.d; D.tarea ? atAbrir_(D.tarea, D.dia) : D.rt ? rtAbrirA_(D.rt, D.dia) : adAbrir_(D.k, D.dia); } else return clearInterval(t);
+      bkToast_('↩ Regresaste a donde estabas'); } catch (_) {} }, 1000); })();
 // Avance de plantillas que llega con cada actualización automática (/aseo/live): repinta los % y, si la ventana
 // abierta muestra una plantilla que cambió en otro dispositivo (y aquí no hay cambios pendientes), trae sus respuestas.
 function plSyncIdx_(srv) {
@@ -78508,39 +78562,91 @@ window._botcTranscribir_ = async function (i) {
       ${t ? `<div style="display:flex;gap:6px;margin-top:10px"><button type="button" onclick="navigator.clipboard.writeText(${JSON.stringify(t).replace(/"/g, '&quot;')}).then(()=>bkToast_('✓ Copiado'))" style="all:unset;cursor:pointer;padding:7px 12px;border-radius:10px;background:#f3f4f6;font-weight:700;font-size:12px">📋 Copiar</button></div>` : ''}`); }
   catch (e) { _botcResultBox_(`<div style="color:#b91c1c">No se pudo transcribir: ${_botcEsc(e.message || e)}</div>`); }
 };
-// ═══ Cámara directa en celulares (2026-10-19): en pantallas táctiles todo campo de foto abre la cámara (Android lo exige con
-// el atributo capture; iPhone ya la ofrecía). Se aplica a los inputs existentes y a los que se pinten después. ═══
-(function () {
-  try { if (!window.matchMedia || !matchMedia('(pointer:coarse)').matches) return; } catch (_) { return; }
-  const fix = root => { try { (root.querySelectorAll ? root.querySelectorAll('input[type="file"][accept*="image"]:not([capture])') : []).forEach(i => i.setAttribute('capture', 'environment')); } catch (_) {} };
-  fix(document);
-  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.matches && n.matches('input[type="file"]')) fix(n.parentNode || document); else fix(n); })))
-    .observe(document.documentElement, { childList: true, subtree: true });
-})();
+// ═══ v2834 · Cámara DENTRO de la página (celulares). Antes se abría la app de cámara del teléfono: mientras estaba al frente, Android cerraba
+// el navegador para liberar memoria y al volver la página se recargaba. Aquí la foto se toma sin salir de la página y ya reducida (≈ 0.2 MB).
+// Aplica a todos los campos de foto del sistema: se intercepta el clic y, al terminar, el campo recibe sus archivos como siempre. ═══
+const CAM = { inp: null, st: null, files: [] };
+document.addEventListener('click', e => {
+  const i = e.target; if (!i || !i.matches || !i.matches('input[type="file"][accept*="image"]') || /pdf/i.test(i.accept || '')) return;
+  if (i._camNat) { i._camNat = 0; return; }
+  let tactil = !!window._camForzar; try { tactil = tactil || matchMedia('(pointer:coarse)').matches; } catch (_) {}
+  if (!tactil) return; e.preventDefault(); camAbrir_(i);
+}, true);
+function camAbrir_(inp) {
+  camCerrar_(true); CAM.inp = inp; CAM.files = []; window._camOn = 1; camCtx_(1);
+  if (!document.getElementById('cam-css')) { const s = document.createElement('style'); s.id = 'cam-css'; s.textContent = `#cam{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;touch-action:manipulation}#cam .v{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}#cam video{width:100%;height:100%;object-fit:contain}#cam.fl video{opacity:.15}
+    #cam .t{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 12px 0;z-index:2}#cam button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent}#cam .t button{width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.5);font-size:18px;line-height:44px}#cam .t button.on{background:#facc15;color:#000}
+    #cam .m{position:absolute;left:24px;right:24px;text-align:center;font-size:14.5px;line-height:1.5;z-index:1}#cam .m button{display:block;margin:12px auto 0;padding:12px 20px;border-radius:12px;background:#fff;color:#0f172a;font-weight:700;max-width:280px}#cam .s{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;min-height:0}#cam .s span{position:relative;flex:none}#cam .s img{width:54px;height:54px;object-fit:cover;border-radius:8px;display:block}#cam .s b{position:absolute;top:-5px;right:-5px;width:22px;height:22px;border-radius:50%;background:#dc2626;font-size:12px;line-height:22px;text-align:center}
+    #cam .b{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:12px 16px max(18px,env(safe-area-inset-bottom))}#cam .b .d{width:72px;height:72px;border-radius:50%;background:#fff;border:5px solid #000;box-shadow:0 0 0 4px #fff}#cam .b .d:active{background:#cbd5e1}#cam .b .d[disabled]{opacity:.3}#cam .b .g{justify-self:start;padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.16);font-size:14px;font-weight:700}#cam .b .l{justify-self:end;padding:11px 16px;border-radius:12px;background:#16a34a;font-size:14px;font-weight:800}`; document.head.appendChild(s); }
+  const d = document.createElement('div'); d.id = 'cam';
+  d.innerHTML = '<div class="v"><div class="t"><button type="button" onclick="camCerrar_()" aria-label="Cerrar">✕</button><button type="button" id="cam-luz" style="display:none" onclick="camLuz_()" aria-label="Luz">⚡</button></div><video id="cam-v" playsinline muted autoplay></video><div class="m" id="cam-m">Abriendo la cámara…</div></div><div class="s" id="cam-s"></div><div class="b"><button type="button" class="g" onclick="camNativa_(0)">🖼 Galería</button><button type="button" class="d" id="cam-d" disabled onclick="camTomar_()" aria-label="Tomar foto"></button><button type="button" class="l" id="cam-l" style="display:none" onclick="camListo_()">Listo</button></div>';
+  document.body.appendChild(d);
+  try { history.pushState({ cam: 1 }, ''); CAM.hist = true; } catch (_) { CAM.hist = false; } // «Atrás» del teléfono cierra la cámara, no la página
+  camIniciar_();
+}
+async function camIniciar_() {
+  const m = document.getElementById('cam-m'), v = document.getElementById('cam-v'); if (!v) return;
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('sin cámara');
+    const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1600 }, height: { ideal: 1200 } } });
+    if (!document.body.contains(v)) { st.getTracks().forEach(t => t.stop()); return; } // se cerró mientras pedía permiso
+    camSoltar_(); CAM.st = st; v.srcObject = st; await v.play().catch(() => {}); m.style.display = 'none'; document.getElementById('cam-d').disabled = false;
+    const c = st.getVideoTracks()[0], cap = c && c.getCapabilities ? c.getCapabilities() : {}; document.getElementById('cam-luz').style.display = cap.torch ? '' : 'none';
+  } catch (e) {
+    if (!document.body.contains(m)) return; const neg = e && /NotAllowed|Security/.test(e.name || '');
+    m.style.display = ''; m.innerHTML = `${neg ? 'El navegador no tiene permiso para usar la cámara. Actívalo en los permisos del sitio (candado junto a la dirección) y vuelve a intentar.' : 'No se pudo abrir la cámara aquí.'}<button type="button" onclick="camIniciar_()">↻ Reintentar</button><button type="button" onclick="camNativa_(1)">📷 Usar la cámara del teléfono</button>`;
+  }
+}
+function camSoltar_() { if (CAM.st) { CAM.st.getTracks().forEach(t => t.stop()); CAM.st = null; } const v = document.getElementById('cam-v'); if (v) v.srcObject = null; }
+window.camLuz_ = function () { const c = CAM.st && CAM.st.getVideoTracks()[0], b = document.getElementById('cam-luz'); if (!c) return; const on = !b.classList.contains('on'); c.applyConstraints({ advanced: [{ torch: on }] }).then(() => b.classList.toggle('on', on)).catch(() => {}); };
+window.camTomar_ = async function () {
+  const v = document.getElementById('cam-v'), b = document.getElementById('cam-d'), W = v.videoWidth, H = v.videoHeight; if (!W || b.disabled) return; b.disabled = true;
+  const box = document.getElementById('cam'); box.classList.add('fl'); setTimeout(() => box.classList.remove('fl'), 120);
+  const k = Math.min(1, 1280 / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  const bl = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.7)), q = 96 / Math.max(c.width, c.height), t = document.createElement('canvas'); t.width = Math.round(c.width * q); t.height = Math.round(c.height * q); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); const mini = t.toDataURL('image/jpeg', 0.6);
+  c.width = c.height = t.width = t.height = 0; if (!CAM.inp) return; b.disabled = false; if (!bl) return;
+  CAM.files.push({ f: new File([bl], `cam-${Date.now()}.jpg`, { type: 'image/jpeg' }), mini });
+  if (!CAM.inp.multiple) return camListo_(); camTira_();
+};
+function camTira_() { const s = document.getElementById('cam-s'), l = document.getElementById('cam-l'), n = CAM.files.length; if (!s) return; s.innerHTML = CAM.files.map((x, i) => `<span><img src="${x.mini}" alt=""><b onclick="camQuitar_(${i})">✕</b></span>`).join(''); s.scrollLeft = 1e6; l.style.display = n ? '' : 'none'; l.textContent = `Listo (${n})`; }
+window.camQuitar_ = function (i) { CAM.files.splice(i, 1); camTira_(); };
+window.camListo_ = function () {
+  const inp = CAM.inp, F = CAM.files.map(x => x.f); camCerrar_(true); if (!inp || !F.length) return;
+  const dt = new DataTransfer(); F.forEach(f => dt.items.add(f)); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
+};
+window.camCerrar_ = function (ok) {
+  if (!document.getElementById('cam')) return; if (ok !== true && CAM.files.length && !confirm(`¿Salir sin usar ${CAM.files.length === 1 ? 'la foto tomada' : 'las ' + CAM.files.length + ' fotos tomadas'}?`)) return;
+  camSoltar_(); document.getElementById('cam').remove(); CAM.inp = null; CAM.files = []; window._camOn = 0; camCtx_(0); if (CAM.hist) { CAM.hist = false; history.back(); }
+};
+// Galería, o la cámara del teléfono si la de la página no está disponible.
+window.camNativa_ = function (cam) { const inp = CAM.inp; if (!inp) return; if (CAM.files.length) camListo_(); else camCerrar_(true); camCtx_(1); if (cam) inp.setAttribute('capture', 'environment'); else inp.removeAttribute('capture'); inp._camNat = document.contains(inp) ? 1 : 0; inp.click(); };
+window.addEventListener('popstate', () => { if (document.getElementById('cam') && CAM.hist) { CAM.hist = false; if (CAM.files.length) camListo_(); else camCerrar_(true); } });
+document.addEventListener('visibilitychange', () => { if (!document.getElementById('cam')) return; if (document.visibilityState === 'hidden') camSoltar_(); else if (!CAM.st) camIniciar_(); });
 
-// ═══ Inventarios › Tabla › «Por urgencia»: cada campo con hallazgo de todos los alojamientos, sin agrupar (los más graves arriba) ═══
-// Urgencia de una respuesta: Malo > No > calificación baja > Regular / fuera de rango > solo con nota.
+// ═══ Inventarios › Tabla › «Por prioridad»: cada campo con hallazgo de todos los alojamientos, sin agrupar (los más graves arriba) ═══
+// Prioridad de una respuesta: Malo > No > calificación baja > Regular / fuera de rango > solo con nota.
 function tdUrgDe_(it, rr) {
   const nota = String((rr || {}).nota || '').trim();
-  if (it.tipo === 'condicion') { if (rr.v === 'malo') return { n: 4, t: 'Malo', c: '#dc2626' }; if (rr.v === 'regular') return { n: 2, t: 'Regular', c: '#f59e0b' }; }
+  if (it.tipo === 'condicion') { if (rr.v === 'critico') return { n: 5, t: 'Crítico', c: '#dc2626' }; if (rr.v === 'malo') return { n: 4, t: 'Malo', c: '#f97316' }; if (rr.v === 'regular') return { n: 2, t: 'Regular', c: '#ca8a04' }; }
   else if (it.tipo === 'sino') { if (rr.v === 'no') return { n: 3, t: 'No', c: '#dc2626' }; }
   else if (it.tipo === 'calif') { const E = Number(it.escala) || 5, v = Number(rr.v); if (v > 0 && v / E <= 0.4) return { n: 3, t: `${v} de ${E}`, c: '#f59e0b' }; }
   else if (it.tipo === 'contar') { const v = rr.v === '' || rr.v == null ? null : Number(rr.v); if (v != null && ((it.min != null && v < it.min) || (it.max != null && v > it.max))) return { n: 2, t: `${v} (${it.min != null ? 'mín. ' + it.min : ''}${it.min != null && it.max != null ? ' · ' : ''}${it.max != null ? 'máx. ' + it.max : ''})`, c: '#f59e0b' }; }
   if (nota) return { n: 1, t: 'Con nota', c: '#6366f1' };
   return null;
 }
-// v2135: Urgencia = Relevancia (Crítico/Normal, de la plantilla) × gravedad de la respuesta (Grave: Malo/No · Media: Regular, calificación
-// baja, fuera de rango · Leve: solo nota). Crítico: Grave→Alta, Media→Media, Leve→Baja. Normal: Grave→Media, Media→Baja, Leve→Seguimiento.
-const TD_NIV = { alta: { r: 4, t: 'Alta', c: '#dc2626', e: '🔴' }, media: { r: 3, t: 'Media', c: '#f97316', e: '🟠' }, baja: { r: 2, t: 'Baja', c: '#eab308', e: '🟡' }, seg: { r: 1, t: 'Seguimiento', c: '#94a3b8', e: '⚪' } };
-function tdNivelDe_(crit, u) { const g = u.n >= 3 ? 'grave' : u.n === 2 ? 'media' : 'leve'; const k = crit ? { grave: 'alta', media: 'media', leve: 'baja' }[g] : { grave: 'media', media: 'baja', leve: 'seg' }[g]; return Object.assign({ k }, TD_NIV[k]); }
+// v2834: PRIORIDAD de un hallazgo, con los mismos 4 niveles y colores que las tareas (PRIO4). Campo de relevancia Crítica (plantilla) → Crítica siempre.
+// Los demás, según la respuesta: Crítico → Crítica · Malo / No / calificación baja → Alta · Regular / fuera de rango → Media · solo nota → Baja.
+const TD_NIV = { critica: { r: 4, t: 'Crítica', c: '#dc2626', e: '🔴' }, alta: { r: 3, t: 'Alta', c: '#f97316', e: '🟠' }, media: { r: 2, t: 'Media', c: '#eab308', e: '🟡' }, baja: { r: 1, t: 'Baja', c: '#3b82f6', e: '🔵' } };
+const TD_NIVS = ['critica', 'alta', 'media', 'baja'];
+function tdNivelDe_(crit, u) { const k = crit || u.n >= 5 ? 'critica' : u.n >= 3 ? 'alta' : u.n === 2 ? 'media' : 'baja'; return Object.assign({ k }, TD_NIV[k]); }
 function tdSemCss_() { if (document.getElementById('td-sem-css')) return; const st = document.createElement('style'); st.id = 'td-sem-css'; st.textContent = `.tb-sem.ed{cursor:pointer;padding:3px 6px;margin:-3px -6px;border-radius:8px;border:1px dashed transparent}.tb-sem.ed:hover{background:#f1f5f9;border-color:#cbd5e1}.tb-sem em{font-style:normal;font-size:11px;margin-left:3px;color:#6366f1}
   .td-um{position:fixed;z-index:30000;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 14px 40px rgba(15,23,42,.28);padding:6px;min-width:230px;font-family:Inter,system-ui,sans-serif}.td-um h6{margin:4px 8px 6px;font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em}
   .td-um button{all:unset;cursor:pointer;display:flex;align-items:center;gap:9px;width:calc(100% - 16px);padding:7px 8px;border-radius:8px;font-size:13px;font-weight:700;color:#0f172a}.td-um button:hover{background:#f1f5f9}.td-um button i{width:12px;height:12px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.12)}.td-um button.on{background:#eef2ff}.td-um button .ck{margin-left:auto;color:#4338ca}.td-um hr{border:0;border-top:1px solid #e5e7eb;margin:4px 0}.td-um .au{font-weight:600;color:#475569}`; document.head.appendChild(st); }
-// Semáforo de urgencia. Con `i` (índice en TAR_STATE._urgItems) es editable: clic → menú para cambiarla a mano o volver a la automática.
-function tdSemHtml_(niv, i) { tdSemCss_(); const on = niv.k, ed = i != null; return `<span class="tb-sem ${ed ? 'ed' : ''}" ${ed ? `onclick="event.stopPropagation();tdUrgMenu_(this,${i})"` : ''} title="${ed ? 'Clic para cambiar la urgencia' : 'Urgencia ' + niv.t}${niv.manual ? ' · cambiada manualmente (automática: ' + niv.auto.t + ')' : ''}">${['alta', 'media', 'baja'].map(k => `<i class="${on === k ? 'on' : ''}" style="--c:${TD_NIV[k].c}"></i>`).join('')}<b style="color:${niv.c}">${niv.t}</b>${niv.manual ? '<em title="Cambiada manualmente">✎</em>' : ''}</span>`; }
+// Semáforo de prioridad. Con `i` (índice en TAR_STATE._urgItems) es editable: clic → menú para cambiarla a mano o volver a la automática.
+function tdSemHtml_(niv, i) { tdSemCss_(); const on = niv.k, ed = i != null; return `<span class="tb-sem ${ed ? 'ed' : ''}" ${ed ? `onclick="event.stopPropagation();tdUrgMenu_(this,${i})"` : ''} title="${ed ? 'Clic para cambiar la prioridad' : 'Prioridad ' + niv.t}${niv.manual ? ' · cambiada manualmente (automática: ' + niv.auto.t + ')' : ''}">${prio4Html_(on)}${niv.manual ? '<em title="Cambiada manualmente">✎</em>' : ''}</span>`; }
 window.tdUrgMenu_ = function (el, i) {
   const x = (TAR_STATE._urgItems || [])[i]; const old = document.getElementById('td-um'); if (old) old.remove(); if (!x) return; tdSemCss_(); const m = document.createElement('div'); m.id = 'td-um'; m.className = 'td-um';
-  m.innerHTML = `<h6>Urgencia de este campo</h6>${['alta', 'media', 'baja', 'seg'].map(k => `<button type="button" class="${x.niv.k === k ? 'on' : ''}" onclick="tdUrgSet_(${i},'${k}')"><i style="background:${TD_NIV[k].c}"></i>${TD_NIV[k].t}${x.niv.k === k ? '<span class="ck">✓</span>' : ''}</button>`).join('')}
+  m.innerHTML = `<h6>Prioridad de este campo</h6>${TD_NIVS.map(k => `<button type="button" class="${x.niv.k === k ? 'on' : ''}" onclick="tdUrgSet_(${i},'${k}')"><i style="background:${TD_NIV[k].c}"></i>${TD_NIV[k].t}${x.niv.k === k ? '<span class="ck">✓</span>' : ''}</button>`).join('')}
     ${x.niv.manual ? `<hr><button type="button" onclick="tdUrgSet_(${i},null)"><span class="au">↺ Volver a automática (${esc(x.auto.t)})</span></button>` : `<hr><div class="au" style="padding:4px 8px;font-size:11.5px">Automática: <b>${esc(x.auto.t)}</b> (relevancia × respuesta)</div>`}`;
   document.body.appendChild(m); const r = el.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px'; m.style.top = (r.bottom + m.offsetHeight + 12 > innerHeight ? Math.max(8, r.top - m.offsetHeight - 4) : r.bottom + 4) + 'px';
   setTimeout(() => { const cerrar = ev => { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('mousedown', cerrar, true); } }; document.addEventListener('mousedown', cerrar, true); }, 0);
@@ -78549,7 +78655,7 @@ window.tdUrgSet_ = async function (i, k) {
   const x = (TAR_STATE._urgItems || [])[i], m = document.getElementById('td-um'); if (m) m.remove(); if (!x) return; const llave = x.key + '|' + x.it.id, man = TAR_STATE._urgMan = TAR_STATE._urgMan || {}, prev = man[llave];
   if (k) man[llave] = { n: k, by: (typeof currentUser !== 'undefined' && currentUser) || '', at: new Date().toISOString() }; else delete man[llave]; tdRender_(); // se ve al instante
   try { const j = await fetch(`${BACKEND}/aseo/urgencia`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: x.key, item: x.it.id, nivel: k || '', user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json()); if (!j.ok) throw new Error(j.error || 'Error'); }
-  catch (e) { if (prev) man[llave] = prev; else delete man[llave]; tdRender_(); alert('No se pudo guardar la urgencia: ' + (e.message || e)); }
+  catch (e) { if (prev) man[llave] = prev; else delete man[llave]; tdRender_(); alert('No se pudo guardar la prioridad: ' + (e.message || e)); }
 };
 function tdRelChip_(crit) { return crit ? '<span class="pl-crit">🚨 Crítico</span>' : '<span class="tb-rel">No crítico</span>'; }
 function tdRespTxt_(it, rr) { const v = rr.v; if (it.tipo === 'condicion') return v === 'na' ? 'N/A' : (PL_COND.find(x => x[0] === v) || [])[1] || '—'; if (it.tipo === 'sino') return v === 'si' ? 'Sí' : v === 'no' ? 'No' : '—';
@@ -78577,10 +78683,10 @@ function tdUrgDatos_(O) {
         if (doc && doc.resp && Object.keys(doc.resp).length && (!mejor || String(doc.at || '') > String(mejor.at || ''))) { mejor = doc; mejorKey = key; } }
       if (!mejor) { hids[r.ID + '|' + hid] = null; return; } const key = mejorKey, resp = mejor.resp, per = (key.match(/:(\d{4}-\d{2}-\d{2}(?:-\d+)?)$/) || [])[1] || P;
       hids[r.ID + '|' + hid] = { key, per, at: mejor.at || '', n: Object.keys(resp).length };
-      plSecs_(p, resp).forEach(s => (s.items || []).forEach(it => { const rr = resp[it.id]; if (!rr) return; const u = tdUrgDe_(it, rr); if (it.caract) return; if (u) { const crit = plEsCrit_(s, it), auto = tdNivelDe_(crit, u), man = (TAR_STATE._urgMan || {})[key + '|' + it.id], niv = man && TD_NIV[man.n] ? Object.assign({ k: man.n }, TD_NIV[man.n], { manual: true, auto, by: man.by, at: man.at }) : auto; items.push({ r, hid, P, per, key, p, s, it, rr, u, crit, auto, niv, res: !!(man && man.n === 'res'), at: mejor.at || '' }); } })); }); });
+      plSecs_(p, resp).forEach(s => (s.items || []).forEach(it => { const rr = resp[it.id]; if (!rr) return; const u = tdUrgDe_(it, rr); if (it.caract) return; if (u) { const crit = plEsCrit_(s, it), auto = tdNivelDe_(crit, u), man = (TAR_STATE._urgMan || {})[key + '|' + it.id], mn = man && (man.n === 'seg' ? 'baja' : man.n), niv = man && TD_NIV[mn] ? Object.assign({ k: mn }, TD_NIV[mn], { manual: true, auto, by: man.by, at: man.at }) : auto; items.push({ r, hid, P, per, key, p, s, it, rr, u, crit, auto, niv, res: !!(man && man.n === 'res'), at: mejor.at || '' }); } })); }); });
   if (faltan.length && !U.pend) { U.pend = fetch(`${BACKEND}/aseo/plantilla-resp/lote`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ks: faltan }) }).then(r => r.json())
     .then(j => { (j.items || []).forEach(x => { U.docs[x.k] = x.doc || {}; }); faltan.forEach(k => { if (U.docs[k] === undefined) U.docs[k] = {}; }); U.pend = null; tdRender_(); }).catch(() => { U.pend = null; }); }
-  items.sort((a, b) => b.niv.r - a.niv.r || (b.crit - a.crit) || b.u.n - a.u.n || String(b.at).localeCompare(String(a.at))); // urgencia alta arriba; a igual nivel, críticos primero
+  items.sort((a, b) => b.niv.r - a.niv.r || (b.crit - a.crit) || b.u.n - a.u.n || String(b.at).localeCompare(String(a.at))); // prioridad alta arriba; a igual nivel, críticos primero
   TAR_STATE._ufTodos = items; const _F = tdUf_(); // v2739: todos los niveles; se muestran según los filtros (por omisión Alta y Media, sin resueltos)
   return { items: items.filter(x => tdUfPasa_(x, _F)), faltan, hids };
 }
@@ -78611,45 +78717,45 @@ function tdTablaUrg_(O, vac) {
     .ad-tbl .tb-lnk{color:#15803d;font-weight:700;font-size:12px;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}.ad-tbl .tb-lnk:hover{color:#166534}
     .ad-tbl .tb-foto{all:unset;position:relative;cursor:pointer;width:30px;height:30px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:#4f46e5}.ad-tbl .tb-foto:hover{background:#eef2ff}
     .ad-tbl .tb-foto i{position:absolute;top:-2px;right:-4px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:#4f46e5;color:#fff;font:700 9px/14px Inter,system-ui,sans-serif;font-style:normal;text-align:center}`; document.head.appendChild(st); }
-  return chip + ckTablaHtml_([['Alojamiento', 'minmax(180px,1.2fr)'], ['Levantado', '110px'], ['Urgencia', '150px'], ['Relevancia', 'minmax(220px,1.5fr)'], ['Respuesta', '130px'], ['Nota', 'minmax(160px,1fr)'], ['Fotos', '60px'], ['Inventario', '160px'], ['', '130px'], ['', '110px']], [{ t: '🚨 Campos que requieren atención', rows }], vacio);
+  return chip + ckTablaHtml_([['Alojamiento', 'minmax(180px,1.2fr)'], ['Levantado', '110px'], ['Prioridad', '150px'], ['Relevancia', 'minmax(220px,1.5fr)'], ['Respuesta', '130px'], ['Nota', 'minmax(160px,1fr)'], ['Fotos', '60px'], ['Inventario', '160px'], ['', '130px'], ['', '110px']], [{ t: '🚨 Campos que requieren atención', rows }], vacio);
 }
 // ═══ Dashboard de riesgos («Por tipo»): inventario › edificio › alojamiento con el conteo de alertas (no barras de avance) ═══
 function tdEdifDe_(hid) { const E = typeof alojEdif_ === 'function' ? alojEdif_(hid) : null; if (E) return { k: E.k, nom: E.nom }; const a = typeof atAloj_ === 'function' ? atAloj_(hid) : null, c = String((a && a.corto) || '').toUpperCase(), m = c.match(/^([A-Z]+)\d/); return m ? { k: m[1], nom: m[1] } : { k: 'OTROS', nom: 'Otros' }; }
-function tdRiesgoDe_(c) { return c.crit ? ['Alto', '#dc2626', '#fee2e2'] : c.warn ? ['Medio', '#ea580c', '#ffedd5'] : c.info ? ['Bajo', '#2563eb', '#dbeafe'] : c.doc ? ['Sin alertas', '#15803d', '#dcfce7'] : ['Sin levantar', '#6b7280', '#f3f4f6']; }
-function tdBarra_(c, h) { const t = c.crit + c.warn + c.info; if (!t) return `<span class="rk-bar"><i style="width:100%;background:${c.doc ? '#bbf7d0' : '#e5e7eb'}"></i></span>`;
-  return `<span class="rk-bar">${c.crit ? `<i style="width:${100 * c.crit / t}%;background:#dc2626" title="${c.crit} urgencia alta"></i>` : ''}${c.warn ? `<i style="width:${100 * c.warn / t}%;background:#f97316" title="${c.warn} urgencia media"></i>` : ''}${c.info ? `<i style="width:${100 * c.info / t}%;background:#eab308" title="${c.info} urgencia baja / seguimiento"></i>` : ''}</span>`; }
-function tdCnt_(c, hid) { const b = (n, cls, t) => `<button type="button" class="rk-n ${cls} ${n ? '' : 'z'}" title="${t}" onclick="event.stopPropagation();tdUrgIr_('${esc(hid || '')}')">${n}</button>`;
-  return `<span class="rk-cnts">${b(c.crit, 'c', '🔴 Urgencia alta')}${b(c.warn, 'w', '🟠 Urgencia media')}${b(c.info, 'i', '🟡 Urgencia baja / seguimiento')}</span>`; }
-window.tdUrgIr_ = function (hid) { const F = tdUf_(); F.aloj = new Set(hid ? [String(hid)] : []); F.niv = new Set(['alta', 'media', 'baja', 'seg']); TAR_STATE.urgHid = ''; TAR_STATE.tbModo = 'urg'; tdRender_(); };
+function tdRiesgoDe_(c) { return c.crit ? ['Crítico', '#dc2626', '#fee2e2'] : c.alta ? ['Alto', '#ea580c', '#ffedd5'] : c.warn ? ['Medio', '#a16207', '#fef9c3'] : c.info ? ['Bajo', '#2563eb', '#dbeafe'] : c.doc ? ['Sin alertas', '#15803d', '#dcfce7'] : ['Sin levantar', '#6b7280', '#f3f4f6']; }
+const TD_CNT = [['crit', 'c', 'critica'], ['alta', 'w', 'alta'], ['warn', 'i', 'media'], ['info', 'b', 'baja']];
+function tdRkBarra_(c) { const t = c.crit + c.alta + c.warn + c.info; if (!t) return `<span class="rk-bar"><i style="width:100%;background:${c.doc ? '#bbf7d0' : '#e5e7eb'}"></i></span>`;
+  return `<span class="rk-bar">${TD_CNT.map(([k, , n]) => c[k] ? `<i style="width:${100 * c[k] / t}%;background:${TD_NIV[n].c}" title="${c[k]} de prioridad ${TD_NIV[n].t.toLowerCase()}"></i>` : '').join('')}</span>`; }
+function tdCnt_(c, hid) { return `<span class="rk-cnts">${TD_CNT.map(([k, cls, n]) => `<button type="button" class="rk-n ${cls} ${c[k] ? '' : 'z'}" title="${TD_NIV[n].e} Prioridad ${TD_NIV[n].t.toLowerCase()}" onclick="event.stopPropagation();tdUrgIr_('${esc(hid || '')}')">${c[k]}</button>`).join('')}</span>`; }
+window.tdUrgIr_ = function (hid) { const F = tdUf_(); F.aloj = new Set(hid ? [String(hid)] : []); F.niv = new Set(TD_NIVS); TAR_STATE.urgHid = ''; TAR_STATE.tbModo = 'urg'; tdRender_(); };
 function tdTablaLv_(O, vac) {
   const D = tdUrgDatos_(O); if (!D) return '<div class="pc-mv-empty">⏳ Cargando plantillas…</div>';
   const Cab = TAR_STATE.tbAb = TAR_STATE.tbAb || new Set(), Eab = TAR_STATE.tbEd = TAR_STATE.tbEd || new Set();
-  const nuevo = () => ({ crit: 0, warn: 0, info: 0, doc: 0, alojs: 0, conAl: 0 });
-  const suma = (a, b) => { a.crit += b.crit; a.warn += b.warn; a.info += b.info; a.doc += b.doc; a.alojs += b.alojs; a.conAl += b.conAl; };
-  const porHid = {}; D.items.forEach(x => { const k = x.r.ID + '|' + x.hid, c = porHid[k] = porHid[k] || nuevo(); if (x.niv.k === 'alta') c.crit++; else if (x.niv.k === 'media') c.warn++; else c.info++; }); // crit = urgencia Alta · warn = Media · info = Baja/Seguimiento
+  const nuevo = () => ({ crit: 0, alta: 0, warn: 0, info: 0, doc: 0, alojs: 0, conAl: 0 });
+  const suma = (a, b) => { a.crit += b.crit; a.alta += b.alta; a.warn += b.warn; a.info += b.info; a.doc += b.doc; a.alojs += b.alojs; a.conAl += b.conAl; };
+  const porHid = {}; D.items.forEach(x => { const k = x.r.ID + '|' + x.hid, c = porHid[k] = porHid[k] || nuevo(); c[TD_CNT.find(q => q[2] === x.niv.k)[0]]++; }); // crit = Crítica · alta = Alta · warn = Media · info = Baja
   TAR_STATE._urgItems = D.items; const Aab = TAR_STATE.tbAl = TAR_STATE.tbAl || new Set();
   const _F = tdUf_(), TOT = nuevo(), grupos = O.filter(x => tdEsIG_(x.r) && (!_F.lev.size || _F.lev.has(String(x.r.ID)))).map(x => {
     const r = x.r, P = tdFinMes_(x.iso), kG = r.ID + '|' + P, G = nuevo(), eds = {};
     tdIGAlojs_(r).forEach(hid => { const a = typeof atAloj_ === 'function' ? atAloj_(hid) : { corto: '', nombre: hid }, e = tdEdifDe_(hid), info = D.hids[r.ID + '|' + hid];
       if (a && a.corto && !/\d/.test(String(a.corto)) && /^ED\.?\s/i.test(String(a.nombre || ''))) return; // el registro del edificio mismo no es un alojamiento
       if ((_F.aloj.size && !_F.aloj.has(String(hid))) || (_F.campo.size && !porHid[r.ID + '|' + hid])) return; // v2739: filtros
-      const c = Object.assign(nuevo(), porHid[r.ID + '|' + hid] || {}); c.doc = info ? 1 : 0; c.alojs = 1; c.conAl = c.crit || c.warn ? 1 : 0;
+      const c = Object.assign(nuevo(), porHid[r.ID + '|' + hid] || {}); c.doc = info ? 1 : 0; c.alojs = 1; c.conAl = c.crit || c.alta || c.warn ? 1 : 0;
       const est = info && info.per && info.per !== tdIGPerDe_(r, hid, P) ? tdIGEstH_(r, hid, info.per, true) : tdIGEstH_(r, hid, P); // estado del ciclo al que pertenecen las respuestas
       (eds[e.k] = eds[e.k] || { k: e.k, nom: e.nom, c: nuevo(), rows: [] }).rows.push({ hid, a, c, est, info }); suma(eds[e.k].c, c); });
     Object.values(eds).forEach(ed => suma(G, ed.c)); suma(TOT, G);
-    const ord = (A, B) => B.c.crit - A.c.crit || B.c.warn - A.c.warn || B.c.info - A.c.info;
+    const ord = (A, B) => B.c.crit - A.c.crit || B.c.alta - A.c.alta || B.c.warn - A.c.warn || B.c.info - A.c.info;
     const edsL = Object.values(eds).sort((A, B) => ord(A, B) || A.nom.localeCompare(B.nom, 'es'));
     const [rt, rc, rb] = tdRiesgoDe_(G), ab = Cab.has(kG);
     const edHtml = ed => { const kE = kG + '|' + ed.k, eab = Eab.has(kE) || (ed.c.crit > 0 && !TAR_STATE.tbEdTocado), [et, ec, eb] = tdRiesgoDe_(ed.c);
-      return `<div class="rk-ed"><div class="rk-edh" onclick="tdTbEdTg_('${esc(kE)}')"><i class="tb-car">${eab ? '▾' : '▸'}</i><b>🏢 ${esc(ed.nom)}</b><span class="rk-mu">${ed.c.alojs} aloj. · ${ed.c.conAl} con alertas${ed.c.alojs - ed.c.doc ? ` · ${ed.c.alojs - ed.c.doc} sin levantar` : ''}</span>${tdBarra_(ed.c)}${tdCnt_(ed.c, '')}<span class="rk-chip" style="color:${ec};background:${eb}">${et}</span></div>
+      return `<div class="rk-ed"><div class="rk-edh" onclick="tdTbEdTg_('${esc(kE)}')"><i class="tb-car">${eab ? '▾' : '▸'}</i><b>🏢 ${esc(ed.nom)}</b><span class="rk-mu">${ed.c.alojs} aloj. · ${ed.c.conAl} con alertas${ed.c.alojs - ed.c.doc ? ` · ${ed.c.alojs - ed.c.doc} sin levantar` : ''}</span>${tdRkBarra_(ed.c)}${tdCnt_(ed.c, '')}<span class="rk-chip" style="color:${ec};background:${eb}">${et}</span></div>
         ${eab ? `<div class="rk-rows">${ed.rows.sort((A, B) => ord(A, B) || String(A.a.corto || A.a.nombre).localeCompare(String(B.a.corto || B.a.nombre), 'es', { numeric: true })).map(w => { const [t, c, b] = tdRiesgoDe_(w.c), per = w.info ? w.info.per : '';
           const kA = r.ID + '|' + w.hid, abA = Aab.has(kA), abrir = per && per !== tdIGPerDe_(r, w.hid, P) ? `tdAbrirHijo_('${esc(r.ID)}','${esc(w.hid)}','${esc(per)}')` : `tdAbrirHijoEn_('${esc(r.ID)}','${esc(w.hid)}','${P}')`;
           return `<div class="rk-row ${abA ? 'ab' : ''}" onclick="tdTbAlTg_('${esc(kA)}')">
             <span class="rk-al"><b>${esc(w.a.corto ? String(w.a.corto).toUpperCase() : '—')}</b><small>${esc(String(w.a.nombre || w.hid).replace(/^Calle\s+/i, ''))}</small></span>
-            <span class="rk-chip" style="color:${c};background:${b}">${t}</span>${tdBarra_(w.c)}${tdCnt_(w.c, w.hid)}
+            <span class="rk-chip" style="color:${c};background:${b}">${t}</span>${tdRkBarra_(w.c)}${tdCnt_(w.c, w.hid)}
             <span class="rk-mu">${w.info ? `${esc(aseoDiaTxt_(String(w.info.at).slice(0, 10)))} · ${esc(w.est === 'Resuelto' ? 'Terminado' : w.est)}` : 'Sin levantar'}</span><i class="tb-car">${abA ? '▾' : '▸'}</i></div>${abA ? tdAlDetalle_(r, w, D.items.filter(x => x.r.ID === r.ID && String(x.hid) === String(w.hid)), abrir) : ''}`; }).join('')}</div>` : ''}</div>`; };
-    return { kG, G, html: `<div class="rk-card"><div class="rk-h" onclick="tdTbTg_('${esc(kG)}')"><i class="tb-car">${ab ? '▾' : '▸'}</i><b>📝 ${esc(r.Nombre || 'Inventario')}</b><span class="rk-mu">${G.alojs} alojamientos · ${G.conAl} con alertas${G.alojs - G.doc ? ` · ${G.alojs - G.doc} sin levantar` : ''}</span>${tdBarra_(G)}${tdCnt_(G, '')}<span class="rk-chip" style="color:${rc};background:${rb}">${rt}</span>${tdGes_() ? `<button type="button" class="tb-ed" onclick="event.stopPropagation();tarOpenPanel('${esc(r.ID)}')">✎ Editar</button>` : ''}</div>${ab ? edsL.map(edHtml).join('') : ''}</div>` };
-  }).sort((A, B) => B.G.crit - A.G.crit || B.G.warn - A.G.warn);
+    return { kG, G, html: `<div class="rk-card"><div class="rk-h" onclick="tdTbTg_('${esc(kG)}')"><i class="tb-car">${ab ? '▾' : '▸'}</i><b>📝 ${esc(r.Nombre || 'Inventario')}</b><span class="rk-mu">${G.alojs} alojamientos · ${G.conAl} con alertas${G.alojs - G.doc ? ` · ${G.alojs - G.doc} sin levantar` : ''}</span>${tdRkBarra_(G)}${tdCnt_(G, '')}<span class="rk-chip" style="color:${rc};background:${rb}">${rt}</span>${tdGes_() ? `<button type="button" class="tb-ed" onclick="event.stopPropagation();tarOpenPanel('${esc(r.ID)}')">✎ Editar</button>` : ''}</div>${ab ? edsL.map(edHtml).join('') : ''}</div>` };
+  }).sort((A, B) => B.G.crit - A.G.crit || B.G.alta - A.G.alta || B.G.warn - A.G.warn);
   if (!grupos.length) return `<div class="pc-mv-empty">${vac || 'Sin inventarios en el periodo'}</div>`;
   if (!document.getElementById('tdrk-css')) { const st = document.createElement('style'); st.id = 'tdrk-css'; st.textContent = `
     .rk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}.rk-kpi{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;position:relative;overflow:hidden}
@@ -78660,7 +78766,7 @@ function tdTablaLv_(O, vac) {
     .rk-mu{font-size:11.5px;color:#6b7280;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk-al{display:flex;flex-direction:column;min-width:170px}.rk-al b{font-size:12px}.rk-al small{color:#334155;font-weight:600;font-size:11px}
     .rk-bar{display:inline-flex;width:120px;height:8px;border-radius:999px;background:#f1f5f9;overflow:hidden;flex-shrink:0}.rk-bar i{display:block;height:100%}
     .rk-cnts{display:inline-flex;gap:4px;flex-shrink:0}.rk-n{all:unset;cursor:pointer;min-width:26px;height:24px;padding:0 7px;border-radius:8px;font-size:12px;font-weight:800;text-align:center;line-height:24px;box-sizing:border-box}
-    .rk-n.c{background:#fee2e2;color:#b91c1c}.rk-n.w{background:#ffedd5;color:#c2410c}.rk-n.i{background:#fef9c3;color:#a16207}.rk-n.z{background:#f3f4f6;color:#9ca3af;font-weight:600}.rk-n:hover{filter:brightness(.95)}
+    .rk-n.b{background:#dbeafe;color:#1d4ed8}.rk-n.c{background:#fee2e2;color:#b91c1c}.rk-n.w{background:#ffedd5;color:#c2410c}.rk-n.i{background:#fef9c3;color:#a16207}.rk-n.z{background:#f3f4f6;color:#9ca3af;font-weight:600}.rk-n:hover{filter:brightness(.95)}
     .rk-chip{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0;min-width:74px;text-align:center}
     .rk-row.ab{background:#eef2ff}.rk-det{padding:10px 16px 14px 52px;background:#fafbff;border-top:1px solid #e0e7ff;border-bottom:1px solid #e0e7ff;cursor:default}
     .rk-dh{display:flex;align-items:center;gap:10px;margin-bottom:8px}.rk-tw{background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:auto}
@@ -78670,11 +78776,11 @@ function tdTablaLv_(O, vac) {
     @media (max-width:760px){.rk-bar,.rk-mu{display:none}.rk-row{padding-left:24px}.rk-edh{padding-left:18px}.rk-al{min-width:0;flex:1}.rk-det{padding:10px}
       .rk-h,.rk-edh{gap:8px;padding:10px}.rk-h b,.rk-edh b{flex:1;min-width:0;font-size:13px}.rk-h .tb-ed{font-size:0;padding:4px 8px}.rk-h .tb-ed:before{content:"✎";font-size:13px}.rk-chip{min-width:0;padding:3px 7px;font-size:10.5px}.rk-n{min-width:22px;padding:0 5px}}`; document.head.appendChild(st); }
   const kp = (n, t, c) => `<div class="rk-kpi" style="--c:${c}"><b>${n}</b><span>${t}</span></div>`;
-  const kpis = `<div class="rk-kpis">${kp(TOT.crit, '🔴 Urgencia alta', '#dc2626')}${kp(TOT.warn, '🟠 Urgencia media', '#f97316')}${kp(TOT.info, '🟡 Urgencia baja / seguimiento', '#eab308')}${kp(`${TOT.conAl}<small style="font-size:13px;color:#94a3b8"> / ${TOT.alojs}</small>`, 'Alojamientos con alertas', '#0f172a')}${kp(TOT.alojs - TOT.doc, 'Sin levantar', '#9ca3af')}</div>`;
+  const kpis = `<div class="rk-kpis">${TD_CNT.map(([k, , n]) => kp(TOT[k], `${TD_NIV[n].e} Prioridad ${TD_NIV[n].t.toLowerCase()}`, TD_NIV[n].c)).join('')}${kp(`${TOT.conAl}<small style="font-size:13px;color:#94a3b8"> / ${TOT.alojs}</small>`, 'Alojamientos con alertas', '#0f172a')}${kp(TOT.alojs - TOT.doc, 'Sin levantar', '#9ca3af')}</div>`;
   return kpis + (D.faltan.length ? '<div class="pc-mv-empty" style="margin-bottom:10px">⏳ Cargando las respuestas de los inventarios…</div>' : '') + grupos.map(g => g.html).join('');
 }
 window.tdTbAlTg_ = function (k) { const C = TAR_STATE.tbAl = TAR_STATE.tbAl || new Set(); if (C.has(k)) C.delete(k); else C.add(k); tdRender_(); };
-// Detalle ejecutivo de un alojamiento dentro del dashboard: resumen por sección + hallazgos (mismos criterios que «Por urgencia»).
+// Detalle ejecutivo de un alojamiento dentro del dashboard: resumen por sección + hallazgos (mismos criterios que «Por prioridad»).
 function tdAlDetalle_(r, w, L, abrir) {
   const tareaDe = x => Object.values(ASEO.tareas || {}).find(t => t && t.lv && t.lv.key === x.key && t.lv.item === x.it.id);
   const head = `<div class="rk-dh"><span class="rk-mu" style="flex:0 0 auto">${L.length} hallazgo${L.length === 1 ? '' : 's'}</span>${tdCnt_(w.c, w.hid)}<span style="flex:1"></span><button type="button" class="tb-ed" onclick="event.stopPropagation();${abrir}">📋 Abrir inventario</button></div>`;
@@ -78684,29 +78790,29 @@ function tdAlDetalle_(r, w, L, abrir) {
       <td><b style="color:${x.u.c}">${esc(x.u.t)}</b><small>${esc(tdRespTxt_(x.it, x.rr))}</small></td><td class="nt">${esc(String(x.rr.nota || '').slice(0, 160))}</td><td style="white-space:nowrap">${x.at ? esc(aseoDiaTxt_(String(x.at).slice(0, 10))) : '<span class="rk-mu">—</span>'}</td>
       <td>${fotos.length ? `<button type="button" class="tb-foto" onclick="event.stopPropagation();tdUrgFotos_(${i})" title="${fotos.length} foto${fotos.length === 1 ? '' : 's'}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>${fotos.length > 1 ? `<i>${fotos.length}</i>` : ''}</button>` : '<span class="rk-mu">—</span>'}</td>
       <td class="ac">${T ? `<a href="#" class="tb-lnk" onclick="event.preventDefault();event.stopPropagation();atAbrir_('${esc(T.id)}','${esc(T.fecha || '')}')">🔗 Ver tarea</a>` : `<button type="button" class="tb-ed" onclick="event.stopPropagation();tdCrearTareaLv_(${i})">＋ Crear tarea</button>`} ${tdResBtn_(x, i)}</td></tr>`; }).join('');
-  return `<div class="rk-det" onclick="event.stopPropagation()">${head}${L.length ? `<div class="rk-tw"><table class="rk-tb"><thead><tr><th>Urgencia</th><th>Relevancia</th><th>Respuesta</th><th>Nota</th><th>Levantamiento</th><th>Fotos</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>` : '<div class="rk-mu" style="padding:6px 0">Sin hallazgos en este alojamiento.</div>'}</div>`;
+  return `<div class="rk-det" onclick="event.stopPropagation()">${head}${L.length ? `<div class="rk-tw"><table class="rk-tb"><thead><tr><th>Prioridad</th><th>Relevancia</th><th>Respuesta</th><th>Nota</th><th>Levantamiento</th><th>Fotos</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>` : '<div class="rk-mu" style="padding:6px 0">Sin hallazgos en este alojamiento.</div>'}</div>`;
 }
 window.tdTbEdTg_ = function (k) { const C = TAR_STATE.tbEd = TAR_STATE.tbEd || new Set(); TAR_STATE.tbEdTocado = true; if (C.has(k)) C.delete(k); else C.add(k); tdRender_(); };
 // Fotos de un hallazgo en el visor (con flechas si hay varias), sin abrir la sub-card.
-// ═══ v2739 · Inventarios › Tabla: filtros (Levantamiento, Urgencia, Alojamiento, Campo) y hallazgos «Resueltos» ═══
-function tdUf_() { return TAR_STATE.uf = TAR_STATE.uf || { lev: new Set(), niv: new Set(['alta', 'media']), aloj: new Set(), campo: new Set(), res: new Set(['no']) }; }
-const TD_UF = [['lev', 'Levantamiento'], ['niv', 'Urgencia'], ['aloj', 'Alojamiento'], ['campo', 'Campo'], ['res', 'Resuelto']];
+// ═══ v2739 · Inventarios › Tabla: filtros (Levantamiento, Prioridad, Alojamiento, Campo) y hallazgos «Resueltos» ═══
+function tdUf_() { return TAR_STATE.uf = TAR_STATE.uf || { lev: new Set(), niv: new Set(['critica', 'alta', 'media']), aloj: new Set(), campo: new Set(), res: new Set(['no']) }; }
+const TD_UF = [['lev', 'Levantamiento'], ['niv', 'Prioridad'], ['aloj', 'Alojamiento'], ['campo', 'Campo'], ['res', 'Resuelto']];
 function tdUfCampo_(x) { return String(x.it.texto || x.s.titulo || PL_TIPOS[x.it.tipo].t || '').trim(); }
 function tdUfPasa_(x, F) { return (!F.res.size || F.res.has(x.res ? 'si' : 'no')) && (!F.niv.size || F.niv.has(x.niv.k)) && (!F.lev.size || F.lev.has(String(x.r.ID))) && (!F.aloj.size || F.aloj.has(String(x.hid))) && (!F.campo.size || F.campo.has(tdUfCampo_(x))); }
 function tdUfOps_(k) {
-  if (k === 'niv') return ['alta', 'media', 'baja', 'seg'].map(n => [n, `${TD_NIV[n].e} ${TD_NIV[n].t}`]);
+  if (k === 'niv') return TD_NIVS.map(n => [n, `${TD_NIV[n].e} ${TD_NIV[n].t}`]);
   if (k === 'res') return [['no', 'No resueltos'], ['si', 'Resueltos']];
   const M = new Map(); (TAR_STATE._ufTodos || []).forEach(x => { if (k === 'lev') M.set(String(x.r.ID), String(x.r.Nombre || x.p.titulo || 'Inventario')); else if (k === 'campo') { const c = tdUfCampo_(x); if (c) M.set(c, c); } else { const a = typeof atAloj_ === 'function' ? atAloj_(x.hid) : null; M.set(String(x.hid), a && a.corto ? `${String(a.corto).toUpperCase()} · ${String(a.nombre || '').replace(/^Calle\s+/i, '')}` : String((a && a.nombre) || x.hid)); } });
   return [...M.entries()].sort((a, b) => a[1].localeCompare(b[1], 'es', { numeric: true }));
 }
-function tdUfLbl_(k) { const S = tdUf_()[k]; if (!S.size) return 'Todos'; const O = tdUfOps_(k), L = [...S].map(v => (O.find(o => o[0] === v) || [])[1] || v).map(t => k === 'aloj' ? String(t).split(' · ')[0] : String(t).replace(/^\S+\s(?=[A-ZÁÉÍÓÚ])/, m => k === 'niv' ? '' : m)); return L.length <= 2 ? L.join(', ') : `${L.length} seleccionados`; }
+function tdUfLbl_(k) { const S = tdUf_()[k]; if (!S.size) return 'Todos'; const O = tdUfOps_(k), L = [...S].map(v => (O.find(o => o[0] === v) || [])[1] || v).map(t => k === 'aloj' ? String(t).split(' · ')[0] : String(t).replace(/^\S+\s(?=[A-ZÁÉÍÓÚ])/, m => k === 'niv' ? '' : m)); return L.length <= (k === 'niv' ? 3 : 2) ? L.join(', ') : `${L.length} seleccionados`; }
 function tdUfBarHtml_() {
   if (!document.getElementById('td-uf-css')) { const st = document.createElement('style'); st.id = 'td-uf-css'; st.textContent = `.td-uf{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;font:500 12.5px Inter,system-ui,sans-serif;color:#64748b;max-width:260px;white-space:nowrap}.td-uf b{color:#0f172a;font-weight:700;overflow:hidden;text-overflow:ellipsis}.td-uf.on{border-color:#a5b4fc;background:#eef2ff}.td-uf.on b{color:#3730a3}.td-uf:hover{border-color:#a5b4fc}
     #td-ufm{position:fixed;z-index:30000;width:290px;max-height:380px;display:flex;flex-direction:column;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 14px 40px rgba(15,23,42,.24);padding:8px;font-family:Inter,system-ui,sans-serif}#td-ufm input{all:unset;box-sizing:border-box;width:100%;height:32px;padding:0 10px;margin-bottom:6px;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;color:#0f172a}
     #td-ufm .ls{overflow:auto;flex:1}#td-ufm .r{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:600;color:#0f172a;user-select:none}#td-ufm .r:hover{background:#f1f5f9}#td-ufm .r i{flex:none;width:18px;height:18px;box-sizing:border-box;border:1.5px solid #94a3b8;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:900;color:#fff}#td-ufm .r.on i{background:#4f46e5;border-color:#4f46e5}
     #td-ufm .pie{display:flex;justify-content:space-between;padding:6px 4px 0;margin-top:6px;border-top:1px solid #f1f5f9}#td-ufm .pie button{all:unset;cursor:pointer;font-size:12px;font-weight:700;color:#4338ca;padding:4px 6px}`; document.head.appendChild(st); }
-  const F = tdUf_(), def = !F.lev.size && !F.aloj.size && !F.campo.size && F.niv.size === 2 && F.niv.has('alta') && F.niv.has('media') && F.res.size === 1 && F.res.has('no');
-  return TD_UF.map(([k, t]) => `<button type="button" class="td-uf ${F[k].size ? 'on' : ''}" id="td-uf-${k}" onclick="tdUfMenu_(this,'${k}')">${t}: <b>${esc(tdUfLbl_(k))}</b><span style="font-size:10px">▾</span></button>`).join('') + (def ? '' : `<button type="button" class="td-uf" style="border-style:dashed" onclick="tdUfReset_()" title="Volver a Urgencia Alta y Media, No resueltos, sin más filtros">↺ Restablecer</button>`);
+  const F = tdUf_(), def = !F.lev.size && !F.aloj.size && !F.campo.size && F.niv.size === 3 && !F.niv.has('baja') && F.res.size === 1 && F.res.has('no');
+  return TD_UF.map(([k, t]) => `<button type="button" class="td-uf ${F[k].size ? 'on' : ''}" id="td-uf-${k}" onclick="tdUfMenu_(this,'${k}')">${t}: <b>${esc(tdUfLbl_(k))}</b><span style="font-size:10px">▾</span></button>`).join('') + (def ? '' : `<button type="button" class="td-uf" style="border-style:dashed" onclick="tdUfReset_()" title="Volver a prioridad Crítica, Alta y Media, No resueltos, sin más filtros">↺ Restablecer</button>`);
 }
 window.tdUfReset_ = function () { TAR_STATE.uf = null; TAR_STATE.reelI = 0; document.getElementById('td-ufm')?.remove(); tdRender_(); };
 window.tdUfMenu_ = function (el, k) {
@@ -78719,11 +78825,48 @@ window.tdUfMenu_ = function (el, k) {
 window.tdUfBuscar_ = function (q) { const n = ckNorm_(q).trim(); document.querySelectorAll('#td-ufm .r').forEach(r => { r.style.display = !n || (r.dataset.t || '').includes(n) ? '' : 'none'; }); };
 function tdUfAplica_(k) { TAR_STATE.reelI = 0; const b = document.querySelector(`#td-uf-${k} b`); if (b) b.textContent = tdUfLbl_(k); clearTimeout(TAR_STATE._ufT); TAR_STATE._ufT = setTimeout(() => tdRender_(), 120); } // el menú no se vuelve a dibujar: solo etiqueta + resultados
 window.tdUfTg_ = function (k, i) { const o = (TAR_STATE._ufOps || [])[i]; if (!o) return; const S = tdUf_()[k]; if (S.has(o[0])) S.delete(o[0]); else S.add(o[0]); const r = document.querySelector(`#td-ufm .r[data-i="${i}"]`); if (r) { r.classList.toggle('on', S.has(o[0])); r.querySelector('i').textContent = S.has(o[0]) ? '✓' : ''; } tdUfAplica_(k); };
-window.tdUfTodos_ = function (k) { const S = tdUf_()[k]; S.clear(); if (k === 'niv') ['alta', 'media', 'baja', 'seg'].forEach(n => S.add(n)); document.querySelectorAll('#td-ufm .r').forEach(r => { const o = (TAR_STATE._ufOps || [])[Number(r.dataset.i)], on = !!o && S.has(o[0]); r.classList.toggle('on', on); r.querySelector('i').textContent = on ? '✓' : ''; }); tdUfAplica_(k); };
-// Marcar un hallazgo como Resuelto (sale de la lista; se ve y se reabre con el filtro Urgencia › Resueltos)
+window.tdUfTodos_ = function (k) { const S = tdUf_()[k]; S.clear(); if (k === 'niv') TD_NIVS.forEach(n => S.add(n)); document.querySelectorAll('#td-ufm .r').forEach(r => { const o = (TAR_STATE._ufOps || [])[Number(r.dataset.i)], on = !!o && S.has(o[0]); r.classList.toggle('on', on); r.querySelector('i').textContent = on ? '✓' : ''; }); tdUfAplica_(k); };
+// Marcar un hallazgo como Resuelto (sale de la lista; se ve y se reabre con el filtro Prioridad › Resueltos)
 function tdResBtn_(x, i) { const st = 'all:unset;cursor:pointer;box-sizing:border-box;padding:3px 10px;border-radius:7px;font-size:11.5px;font-weight:700;white-space:nowrap;'; return x.res ? `<button type="button" style="${st}border:1.5px solid #15803d;color:#fff;background:#16a34a" onclick="event.stopPropagation();tdResolver_(${i},false)" title="Resuelto · clic para regresarlo a No resuelto">✓ Resuelto</button>` : `<button type="button" style="${st}border:1.5px dashed #86efac;color:#15803d;background:#f0fdf4" onclick="event.stopPropagation();tdResolver_(${i},true)" title="Marcar como resuelto">¿Resuelto?</button>`; }
-window.tdResolver_ = async function (i, on) {
-  const x = (TAR_STATE._urgItems || [])[i]; if (!x) return; const llave = x.key + '|' + x.it.id, man = TAR_STATE._urgMan = TAR_STATE._urgMan || {}, prev = man[llave], user = (typeof currentUser !== 'undefined' && currentUser) || '';
+// v2834: «Resuelto» siempre pide confirmación; al aceptar genera la tarea ya Terminada en «Tareas» (subsección según el tipo elegido).
+window.tdResolver_ = function (i, on) {
+  const x = (TAR_STATE._urgItems || [])[i]; if (!x) return;
+  if (!on) { if (confirm('¿Regresar este campo a «No resuelto»?\n\nLa tarea generada no se borra.')) tdResGuarda_(x, false); return; }
+  TAR_STATE.res = { x, fecha: '', asig: [], depto: 'mantenimiento', srv: 'correctivo', T: Object.values(ASEO.tareas || {}).find(t => t && t.lv && t.lv.key === x.key && t.lv.item === x.it.id) || null }; tdResPinta_();
+};
+function tdResPinta_() {
+  const R = TAR_STATE.res; if (!R) return; aseoEnsureCss_(); const x = R.x, a = atAloj_(x.hid), b = tdLvTarea_(x); let d = document.getElementById('td-res');
+  if (!d) { d = document.createElement('div'); d.id = 'td-res'; d.style.cssText = 'position:fixed;inset:0;z-index:100002;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,sans-serif'; document.body.appendChild(d); }
+  const seg = (L, cur, k, n) => `<div class="ad-steps" style="grid-template-columns:repeat(${n},1fr)">${L.map(([v, t, c]) => `<button type="button" class="${cur === v ? 'on' : ''}" style="--c:${c}" onclick="TAR_STATE.res.${k}='${v}';tdResPinta_()">${t}</button>`).join('')}</div>`;
+  d.innerHTML = `<div class="at-f" style="background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)">
+    <div style="font-size:16px;font-weight:800;color:#0f172a">¿Marcar como resuelto?</div>
+    <div style="font-size:13px;color:#334155;margin-top:4px"><b>${esc(a.corto ? String(a.corto).toUpperCase() : a.nombre || '')}</b> · ${esc(b.lv.campo)} · ${esc(x.u.t)}</div>
+    ${R.T ? `<div class="at-hint" style="margin-top:10px">Este campo ya tiene la tarea «${esc(R.T.titulo || '')}»; no se genera otra.</div>` : `<div class="at-hint" style="margin-top:6px">Se genera la tarea ya terminada en «Tareas». Ningún dato es obligatorio.</div>
+    <label class="at-l">Fecha</label><input type="date" class="at-in" value="${esc(R.fecha)}" onchange="TAR_STATE.res.fecha=this.value"><div class="at-hint">Si la dejas vacía se usa la fecha de hoy.</div>
+    <label class="at-l" style="display:flex;justify-content:space-between;align-items:center"><span>Asignación</span><button type="button" class="ad-link" onclick="tdResAsig_(this)">＋ Asignar</button></label><div id="td-res-as" style="font-size:12.5px;font-weight:600;color:#0f172a">${tdResAsigTxt_()}</div>
+    <label class="at-l">Tipo de tarea</label>${seg(Object.entries(AT_DEPTO).map(([k, D]) => [k, D.ico + ' ' + D.t, D.c]), R.depto, 'depto', 3)}
+    <label class="at-l">Tipo de servicio</label>${seg(AX_SRV, R.srv, 'srv', 4)}`}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button type="button" class="ad-bt" onclick="tdResCerrar_()">Cancelar</button><button type="button" class="ad-bt pri" id="td-res-ok" style="background:#16a34a;border-color:#16a34a" onclick="tdResOk_()">✓ Aceptar</button></div></div>`;
+}
+function tdResAsigTxt_() { const L = TAR_STATE.res.asig; return L.length ? esc(L.join(', ')) : '<span style="color:#94a3b8;font-weight:500">Sin asignar</span>'; }
+window.tdResCerrar_ = function () { document.getElementById('td-res')?.remove(); TAR_STATE.res = null; };
+window.tdResAsig_ = function (el) { const R = TAR_STATE.res; aseoAsignar_('__tarea', el, 'inspeccion'); const p = document.querySelector('.pz-pop'); if (p) { p.style.zIndex = 100010; p.firstElementChild.textContent = '👤 Asignación'; }
+  ASEO._pop = { id: '__tarea', rol: 'inspeccion', sel: new Set(R.asig), orig: R.asig.join('|'), tid: '', save: arr => { R.asig = arr; const c = document.getElementById('td-res-as'); if (c) c.innerHTML = tdResAsigTxt_(); } }; aseoPopFill_(); };
+window.tdResOk_ = async function () {
+  const R = TAR_STATE.res, b = document.getElementById('td-res-ok'); if (!R || b.disabled) return; b.disabled = true; b.textContent = '⏳ Guardando…';
+  const user = (typeof currentUser !== 'undefined' && currentUser) || '', post = async (u, body) => { const j = await fetch(BACKEND + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()); if (!j.ok) throw new Error(j.error || 'Error'); return j; };
+  try {
+    if (!R.T) {
+      const base = Object.assign(tdLvTarea_(R.x), { hid: String(R.x.hid), depto: R.depto, fecha: R.fecha || aseoHoyIso_(), hora: '', asignados: R.asig, etiquetas: [], adjuntos: [], reserva: '', repite: null });
+      const t = (await post('/aseo/tarea', { tarea: base, user })).tarea; (ASEO.tareas = ASEO.tareas || {})[t.id] = Object.assign(t, { adjuntos: [], refs: base.refs }); R.T = t; // si algo falla después, al reintentar no se duplica
+      if (R.srv !== axSrv_('T' + t.id, false)) axSet_('T' + t.id, axSrvPatch_(R.srv), t.hid);
+      const id = `T${t.id}-${t.fecha}`, e = await post('/aseo/estado', { id, hid: t.hid, estado: 'terminado', validar: true, user }); if (e.estado) (ASEO.estados = ASEO.estados || {})[id] = e.estado;
+    }
+    await tdResGuarda_(R.x, true); tdResCerrar_(); ASEO.calSig = '';
+  } catch (e) { alert('No se pudo guardar: ' + (e.message || e)); if (b.isConnected) { b.disabled = false; b.textContent = '✓ Aceptar'; } }
+};
+async function tdResGuarda_(x, on) {
+  const llave = x.key + '|' + x.it.id, man = TAR_STATE._urgMan = TAR_STATE._urgMan || {}, prev = man[llave], user = (typeof currentUser !== 'undefined' && currentUser) || '';
   if (on) man[llave] = { n: 'res', by: user, at: new Date().toISOString() }; else delete man[llave]; tdRender_();
   try { const j = await fetch(`${BACKEND}/aseo/urgencia`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: x.key, item: x.it.id, nivel: on ? 'res' : '', user }) }).then(r => r.json()); if (!j.ok || (on && j.nivel !== 'res')) throw new Error(j.error || 'No se guardó'); }
   catch (e) { if (prev) man[llave] = prev; else delete man[llave]; tdRender_(); alert('No se pudo guardar: ' + (e.message || e)); }
@@ -78760,7 +78903,7 @@ function tdReelCuerpo_() {
       <span class="pg"><i style="width:${100 * (j + 1) / n}%"></i></span></div>
     <div class="inf">
       <div><div class="cod">${esc(a.corto ? String(a.corto).toUpperCase() : '—')}</div><div class="nom">${esc(String(a.nombre || x.hid).replace(/^Calle\s+/i, ''))}</div></div>
-      <div class="urg"><i style="background:${x.niv.c}"></i><div><div class="lb">Urgencia</div><b style="color:${x.niv.c}">${esc(x.niv.t)}</b>${x.niv.manual ? ' <span style="font-size:11px;color:#6366f1;font-weight:700">✎ cambiada a mano</span>' : ''}</div></div>
+      <div class="urg"><i style="background:${x.niv.c}"></i><div><div class="lb">Prioridad</div><b style="color:${x.niv.c}">${esc(x.niv.t)}</b>${x.niv.manual ? ' <span style="font-size:11px;color:#6366f1;font-weight:700">✎ cambiada a mano</span>' : ''}</div></div>
       ${d('Campo', esc(campo), x.s.titulo && x.it.texto ? 'Sección: ' + esc(x.s.titulo) : '')}
       <div class="g2">${d('Calificación', `<span style="color:${x.u.c}">${esc(x.u.t)}</span>`, tdRespTxt_(x.it, x.rr) !== x.u.t ? esc(tdRespTxt_(x.it, x.rr)) : '')}${d('Relevancia', x.crit ? '<span style="color:#dc2626">🚨 Crítico</span>' : 'No crítico')}
         ${d('Tipo de levantamiento', esc(x.r.Nombre || x.p.titulo || '—'))}${d('Fecha de levantamiento', esc(x.at ? aseoDiaTxt_(String(x.at).slice(0, 10)) : '—'))}</div>
@@ -78778,17 +78921,23 @@ function tdReel_(O) {
 window.tdReelIr_ = function (d) { const n = (TAR_STATE._reelS || []).length, j = (Number(TAR_STATE.reelI) || 0) + d; if (j < 0 || j >= n) return; TAR_STATE.reelI = j; const el = document.getElementById('td-reel'); if (el) el.innerHTML = tdReelCuerpo_(); const nx = TAR_STATE._reelS[j + d]; if (nx) { const im = new Image(); im.src = nx.src; } };
 window.tdUrgFotos_ = function (i) { const x = (TAR_STATE._urgItems || [])[i]; if (!x) return; fotoVer_(((x.rr || {}).fotos || []).filter(f => !f.subiendo).map(f => f.loc || BACKEND + (f.url || f.turl)), 0); };
 // «＋ Crear tarea» desde un hallazgo: abre «Nueva tarea» ya llenada y ligada al registro del inventario (Origen/LV_*).
-window.tdCrearTareaLv_ = function (i) {
-  const x = (TAR_STATE._urgItems || [])[i]; if (!x) return;
-  // Abre el formulario de Operaciones › Tareas (tarea manual por alojamiento) ya llenado y ligado al hallazgo (tarea.lv).
+const TD_LV_ASIG = ['Adán', 'Francisco']; // responsables sugeridos al crear la tarea de un hallazgo (se pueden cambiar en la ventana)
+function tdLvTarea_(x) {
   const a = typeof atAloj_ === 'function' ? atAloj_(x.hid) : { corto: '', nombre: x.hid };
   const campo = x.it.texto || x.s.titulo || PL_TIPOS[x.it.tipo].t, cod = a.corto ? String(a.corto).toUpperCase() : String(a.nombre || x.hid), campoFull = `${x.s.titulo && x.it.texto ? x.s.titulo + ' › ' : ''}${campo}`;
-  atForm_(null, String(x.hid), typeof aseoDiaNuevo_ === 'function' ? aseoDiaNuevo_() : tarIso_(tarToday_()));
-  Object.assign(ASEO._tf, { depto: 'mantenimiento', srv: 'general', prioridad: x.niv.k === 'alta' ? 'critica' : x.niv.k === 'media' ? 'alta' : 'media', titulo: `${campo} · ${cod}`,
+  return { prioridad: x.niv.k, titulo: `${campo} · ${cod}`,
     desc: `Detectado en el inventario «${x.r.Nombre || x.p.titulo}» · ${cod} ${String(a.nombre || '').replace(/^Calle\s+/i, '')}\n${campoFull}: ${tdRespTxt_(x.it, x.rr)}${x.rr.nota ? `\nNota: ${x.rr.nota}` : ''}`,
     lv: { id: x.r.ID, hid: String(x.hid), item: x.it.id, key: x.key, campo: campoFull },
     // v2140: las fotos del hallazgo pasan a «Fotos de referencia» de la tarea (mismos archivos, sin duplicar)
-    refs: (x.rr.fotos || []).filter(f => f && f.k && !f.subiendo).map(f => ({ k: f.k, nombre: f.nombre || 'foto', tipo: 'image/jpeg', url: f.url, ...(f.tk ? { tk: f.tk, turl: f.turl } : {}) })) });
+    refs: (x.rr.fotos || []).filter(f => f && f.k && !f.subiendo).map(f => ({ k: f.k, nombre: f.nombre || 'foto', tipo: 'image/jpeg', url: f.url, ...(f.tk ? { tk: f.tk, turl: f.turl } : {}) })) };
+}
+window.tdCrearTareaLv_ = function (i) {
+  const x = (TAR_STATE._urgItems || [])[i]; if (!x) return;
+  // Abre el formulario de Operaciones › Tareas (tarea manual por alojamiento) ya llenado y ligado al hallazgo (tarea.lv).
+  atForm_(null, String(x.hid), '');
+  Object.assign(ASEO._tf, tdLvTarea_(x), { depto: 'mantenimiento', srv: 'correctivo', fecha: '', _sf: true });
+  const F = ASEO._tf, asig = () => { const N = pzNombres_(); F.asignados = TD_LV_ASIG.map(p => N.find(n => ckNorm_(n).split(/\s+/)[0] === ckNorm_(p))).filter(Boolean); };
+  asig(); if (!F.asignados.length && typeof incLoadPersonal === 'function') incLoadPersonal().then(() => { if (ASEO._tf === F && !F.asignados.length) { asig(); const c = document.getElementById('at-asig'); if (c) c.innerHTML = atAsigChips_(); } }).catch(() => {});
   atFormPintar_();
 };
 
