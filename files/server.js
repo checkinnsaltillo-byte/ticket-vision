@@ -5798,6 +5798,84 @@ app.post("/rh/reporte/enviar", async (req, res) => {
     res.json({ ok: true, url, envios });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
+// ── 📲 Envío automático de la «Programación de inventarios» (v2851) ──
+// gs://…/checklist/ivp-auto.json → { inv: {on, prog, hora, tels}, mant: {…}, log: { inv: {dia, estado, por, at, intentos}, mant: {…} } }
+// El PDF lo arma una sesión de administración abierta (misma lógica que el envío manual): pide turno en /ivp/auto/tomar,
+// lo manda por /rh/reporte/enviar y avisa en /ivp/auto/listo. Si 45 min después de la hora nadie lo mandó, el servidor
+// envía un mensaje de texto con la liga a la ventana (revisión cada minuto, junto con /bot/control/tick).
+const _IVPA_OBJ = "checklist/ivp-auto.json", _IVPA_TABS = ["inv", "mant"];
+const _ivpaIso = s => (/^\d{4}-\d{2}-\d{2}$/.test(String(s || "")) ? String(s) : "");
+function _ivpaNorm(c) {
+  c = c && typeof c === "object" ? c : {}; const p = c.prog && typeof c.prog === "object" ? c.prog : {};
+  const ints = (L, a, b) => [...new Set((Array.isArray(L) ? L : []).map(Number).filter(n => Number.isInteger(n) && n >= a && n <= b))].sort((x, y) => x - y);
+  return { on: !!c.on, hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(c.hora || "")) ? String(c.hora) : "08:00",
+    prog: { tipo: ["semanal", "mensual", "bimestral"].includes(p.tipo) ? p.tipo : "semanal", dias_semana: ints(p.dias_semana, 0, 6), dias_mes: ints(p.dias_mes, 1, 31), inicio: _ivpaIso(p.inicio), fin: _ivpaIso(p.fin) },
+    tels: [...new Set((Array.isArray(c.tels) ? c.tels : []).map(t => String(t || "").replace(/\D/g, "").slice(-10)).filter(t => t.length === 10))].slice(0, 15) };
+}
+function _ivpaToca(c, hoy) {
+  const p = (c || {}).prog || {}; if (!c || !c.on) return false;
+  if (p.inicio && hoy < p.inicio) return false; if (p.fin && hoy > p.fin) return false;
+  const [y, m, d] = hoy.split("-").map(Number), dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  if (p.tipo === "semanal") return (p.dias_semana || []).includes(dow);
+  const ult = new Date(Date.UTC(y, m, 0)).getUTCDate(), dm = p.dias_mes || [];
+  if (!(dm.includes(d) || (d === ult && dm.some(n => n > ult)))) return false;
+  if (p.tipo === "bimestral" && p.inicio) { const [y0, m0] = p.inicio.split("-").map(Number); if ((((y - y0) * 12 + (m - m0)) % 2 + 2) % 2) return false; }
+  return true;
+}
+const _ivpaAhora = () => new Date().toLocaleTimeString("en-GB", { timeZone: "America/Monterrey", hour: "2-digit", minute: "2-digit" });
+const _ivpaHoy = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Monterrey" });
+const _ivpaMin = h => { const [a, b] = String(h || "0:0").split(":").map(Number); return a * 60 + b; };
+async function _ivpaLeer() { const j = await _rhdGetJson(_IVPA_OBJ); const o = { log: (j && j.log) || {} }; _IVPA_TABS.forEach(k => { o[k] = _ivpaNorm(j && j[k]); }); return o; }
+let _ivpaCola = Promise.resolve();
+function _ivpaMutar(fn) { const p = _ivpaCola.then(async () => { const j = await _ivpaLeer(); const r = await fn(j); await _rhdPut(_IVPA_OBJ, JSON.stringify(j), "application/json"); return r; }); _ivpaCola = p.catch(() => {}); return p; }
+app.get("/ivp/auto", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try { res.set("Cache-Control", "no-store"); res.json({ ok: true, cfg: await _ivpaLeer(), hoy: _ivpaHoy(), ahora: _ivpaAhora() }); } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+app.post("/ivp/auto", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try { const b = req.body || {}, tab = String(b.tab || ""); if (!_IVPA_TABS.includes(tab)) return res.status(400).json({ ok: false, error: "Pestaña inválida" });
+    const c = _ivpaNorm(b.cfg); if (c.on && !c.tels.length) return res.status(400).json({ ok: false, error: "Elige al menos una persona" });
+    if (c.on && (c.prog.tipo === "semanal" ? !c.prog.dias_semana.length : !c.prog.dias_mes.length)) return res.status(400).json({ ok: false, error: "Elige al menos un día" });
+    const cfg = await _ivpaMutar(j => { j[tab] = c; return j; });
+    console.log(`[ivp-auto] ${tab} ${c.on ? "activado " + c.prog.tipo + " " + c.hora + " → " + c.tels.length + " tel" : "desactivado"} · por ${String(b.usuario || "").slice(0, 40)}`);
+    res.json({ ok: true, cfg });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+app.post("/ivp/auto/tomar", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try { const b = req.body || {}, tab = String(b.tab || ""); if (!_IVPA_TABS.includes(tab)) return res.status(400).json({ ok: false, error: "Pestaña inválida" });
+    const hoy = _ivpaHoy(), r = await _ivpaMutar(j => { const c = j[tab], L = j.log[tab] || {};
+      if (!_ivpaToca(c, hoy) || _ivpaMin(_ivpaAhora()) < _ivpaMin(c.hora)) return { tomar: false, motivo: "no toca" };
+      if (L.dia === hoy && (["enviado", "aviso", "vacio"].includes(L.estado) || (L.estado === "tomado" && Date.now() - (L.at || 0) < 10 * 60e3) || (L.estado === "fallo" && (L.intentos || 0) >= 3))) return { tomar: false, motivo: L.estado };
+      j.log[tab] = { dia: hoy, estado: "tomado", por: String(b.usuario || "").slice(0, 40), at: Date.now(), intentos: (L.dia === hoy ? L.intentos || 0 : 0) + 1 };
+      return { tomar: true, tels: c.tels, dia: hoy }; });
+    res.json(Object.assign({ ok: true }, r));
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+app.post("/ivp/auto/listo", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try { const b = req.body || {}, tab = String(b.tab || ""); if (!_IVPA_TABS.includes(tab)) return res.status(400).json({ ok: false, error: "Pestaña inválida" });
+    const hoy = _ivpaHoy(), est = ["enviado", "vacio", "fallo"].includes(b.estado) ? b.estado : "fallo";
+    await _ivpaMutar(j => { const L = j.log[tab] || {}; if (L.dia !== hoy || L.estado !== "tomado") return; j.log[tab] = Object.assign({}, L, { estado: est, at: Date.now(), detalle: String(b.detalle || "").slice(0, 300) }); });
+    console.log(`[ivp-auto] ${tab} ${est} · ${String(b.detalle || "").slice(0, 160)}`);
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+let _ivpaRevAt = 0;
+async function _ivpaRespaldo() {
+  if (Date.now() - _ivpaRevAt < 5 * 60e3) return; _ivpaRevAt = Date.now();
+  const j = await _ivpaLeer(), hoy = _ivpaHoy(), ahora = _ivpaMin(_ivpaAhora());
+  for (const tab of _IVPA_TABS) { const c = j[tab], L = j.log[tab] || {};
+    if (!_ivpaToca(c, hoy) || !c.tels.length || ahora < _ivpaMin(c.hora) + 45) continue;
+    if (L.dia === hoy && (["enviado", "aviso", "vacio"].includes(L.estado) || (L.estado === "tomado" && Date.now() - (L.at || 0) < 10 * 60e3))) continue;
+    const tomo = await _ivpaMutar(x => { const l = x.log[tab] || {}; if (l.dia === hoy && ["enviado", "aviso", "vacio"].includes(l.estado)) return false; x.log[tab] = { dia: hoy, estado: "aviso", por: "servidor", at: Date.now() }; return true; });
+    if (!tomo) continue;
+    const texto = `${tab === "mant" ? "Bitácora de tareas de mantenimiento" : "Inventarios por levantar"} de hoy\nNo se pudo adjuntar el PDF automático porque ninguna sesión de administración tenía el sistema abierto. Ábrela aquí:\nhttps://www.check-inn.mx/admin/?ivp=${tab}#tareas`;
+    for (const tel of c.tels) await _twilioSendMessage({ to: "whatsapp:+52" + tel, body: texto, skipMirror: false }).catch(e => console.warn("[ivp-auto] respaldo", tel.slice(-4), e.message));
+    console.log(`[ivp-auto] ${tab} aviso de respaldo → ${c.tels.length} tel`);
+  }
+}
 app.get("/rh/reporte/f/:clave/:nombre", async (req, res) => {
   try {
     const clave = String(req.params.clave || "");
@@ -19652,6 +19730,7 @@ app.post("/bot/control/preview-perfil", async (req, res) => {
 // Cloud Scheduler cada minuto (RF-42, RNF-07): avanza cadenas de escalamiento aunque el huésped no vuelva a escribir.
 app.all("/bot/control/tick", async (req, res) => {
   if (!process.env.SYNC_SECRET || req.get("X-Sync-Secret") !== process.env.SYNC_SECRET) return res.status(401).json({ ok: false });
+  _ivpaRespaldo().catch(e => console.warn("[ivp-auto] respaldo", e.message));
   try { res.json(await _bcTick()); } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 

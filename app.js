@@ -70856,9 +70856,10 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   ASEO._kpiL = {};
   const kItem = I => {
     const aloj = String(I.aloj || '').replace(/^Calle\s+/i, ''), code = I.corto || aloj || '—', pers = [...new Set([...(I.pA || []), ...(I.pI || [])])].map(n => aseoNombreCorto_(String(n).replace(/\s*\(WhatsApp\)\s*$/, ''))).join(', ');
-    if (!I.tarea) return { dk: I.k, code, aloj, pers, entra: !!(I.g && I.g.ent && I.g.ent.length), est: adEstObj_(I.selE).t, open: `adAbrir_('${String(I.k).replace(/'/g, '')}')` };
+    const cat = (() => { try { return bwCatPlain_(axCatHtml_(I.depto, I.asigId, !!(I.g && I.g.sal && I.g.sal.length))); } catch (_) { return ''; } })();
+    if (!I.tarea) return { dk: I.k, code, aloj, pers, cat, entra: !!(I.g && I.g.ent && I.g.ent.length), est: adEstObj_(I.selE).t, open: `adAbrir_('${String(I.k).replace(/'/g, '')}')` };
     const t = I.t, dia = I.dia || hoy;
-    return { dk: t.rt ? 'R' + t.rtId : 'T' + t.id, code, pers, aloj: (t.titulo || aloj), est: t.rt ? 'Mantenimiento' : adEstObj_(I.selE).t, open: t.rt ? `rtAbrirA_('${t.rtId}','${dia}')` : `atAbrir_('${t.id}','${dia}')` };
+    return { dk: t.rt ? 'R' + t.rtId : 'T' + t.id, code, pers, cat, aloj: (t.titulo || aloj), est: t.rt ? 'Mantenimiento' : adEstObj_(I.selE).t, open: t.rt ? `rtAbrirA_('${t.rtId}','${dia}')` : `atAbrir_('${t.id}','${dia}')` };
   };
   const kl = (key, L) => {
     ASEO._kpiL[key] = L.map(I => { const x = kItem(I); if (key === 'alert' && ASEO._kpiWhy) x.why = ASEO._kpiWhy(I); return x; });
@@ -71210,7 +71211,7 @@ window.adKpiMas_ = function (btn, key) {
   document.querySelectorAll('.pz-pop').forEach(p => p.remove());
   const L = (ASEO._kpiL || {})[key] || []; if (!L.length) return;
   const pop = document.createElement('div'); pop.className = 'pz-pop ad-kpop';
-  pop.innerHTML = L.map((x, i) => `<button type="button" class="ad-kli" onclick="adKpiIr_('${key}',${i})"><b style="color:#4338ca;text-decoration:underline;text-underline-offset:2px">${pcEsc(x.code)}</b><span>${pcEsc(x.aloj)}<small style="display:block;margin-top:1px;font-size:11.5px;font-weight:600;color:${x.pers ? '#0f172a' : '#94a3b8'};white-space:normal">👤 ${pcEsc(x.pers || 'Sin asignar')}</small>${x.entra ? `<small style="display:inline-block;margin-top:3px;padding:1px 7px;border-radius:6px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-weight:800;font-size:11px">⚠ Entra ${ASEO.dia && ASEO.dia !== aseoHoyIso_() ? 'ese día' : 'hoy'}</small>` : ''}${x.why ? `<small style="display:block;margin-top:2px;color:#b91c1c;font-weight:700;font-size:11.5px;white-space:normal">${pcEsc(x.why)}</small>` : ''}</span><em>${pcEsc(x.est)}</em></button>`).join('');
+  pop.innerHTML = L.map((x, i) => `<button type="button" class="ad-kli" onclick="adKpiIr_('${key}',${i})"><b style="color:#4338ca;text-decoration:underline;text-underline-offset:2px">${pcEsc(x.code)}</b><span>${pcEsc(x.aloj)}${x.cat ? `<small style="display:block;margin-top:1px;font-size:11.5px;font-weight:700;color:#475569;white-space:normal">${pcEsc(x.cat)}</small>` : ''}<small style="display:block;margin-top:1px;font-size:11.5px;font-weight:600;color:${x.pers ? '#0f172a' : '#94a3b8'};white-space:normal">👤 ${pcEsc(x.pers || 'Sin asignar')}</small>${x.entra ? `<small style="display:inline-block;margin-top:3px;padding:1px 7px;border-radius:6px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-weight:800;font-size:11px">⚠ Entra ${ASEO.dia && ASEO.dia !== aseoHoyIso_() ? 'ese día' : 'hoy'}</small>` : ''}${x.why ? `<small style="display:block;margin-top:2px;color:#b91c1c;font-weight:700;font-size:11.5px;white-space:normal">${pcEsc(x.why)}</small>` : ''}</span><em>${pcEsc(x.est)}</em></button>`).join('');
   document.body.appendChild(pop);
   const rc = btn.getBoundingClientRect(), w = key === 'alert' ? 340 : 300;
   pop.style.position = 'absolute'; pop.style.width = w + 'px'; pop.style.left = (window.scrollX + Math.max(8, Math.min(window.innerWidth - w - 8, rc.left))) + 'px'; pop.style.top = (window.scrollY + rc.bottom + 6) + 'px';
@@ -73020,6 +73021,7 @@ function bwCatDual_(cat) { const c = String(cat || ''); if (!c) return ''; // v2
   const ico = (c.match(/<span class="t">(\S+)/) || [])[1] || '', tipo = ((c.match(/<span class="t">\S+\s([^<]*)/) || [])[1] || '').trim(), srv = ((c.match(/<span class="s">([^<]*)/) || [])[1] || '').replace(/^[^A-Za-zÁÉÍÓÚáéíóú]+/, '').trim(), tt = (c.match(/title="([^"]*)"/) || [])[1] || '';
   if (!document.getElementById('bw-cx-css')) { const st = document.createElement('style'); st.id = 'bw-cx-css'; st.textContent = 'html body #module-aseo .ad-kpis .ad-krow.ad-krow{grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important}html body .ad-card .bw-h .bw-cf,html body .ad-card .bw-h .bw-cc,html body .ad-card.bw .bw-h.bw-h2 .bw-r>.bw-cf,html body .ad-card.bw .bw-h.bw-h2 .bw-r>.bw-cc{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;background:transparent!important;padding:0 2px!important;border-radius:0!important;box-shadow:none!important}html body .ad-card .bw-h .bw-cx.bw-cx.bw-cx,html body .ad-card.bw .bw-h.bw-h2 .bw-r .bw-cf .bw-cx.bw-cx.bw-cx,html body .ad-card.bw .bw-h.bw-h2 .bw-r .bw-cc .bw-cx.bw-cx.bw-cx{display:block!important;color:#fff!important;background:transparent!important;font-size:10px!important;font-weight:700!important}.bw-cx{font:700 11.5px/1.3 Inter,system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgba(0,0,0,.18)}.bw-cx i{font-style:normal;margin-right:3px}.bw-cx u{text-decoration:none;opacity:.75;margin:0 3px}'; document.head.appendChild(st); }
   return `<span class="bw-cf"><span class="bw-cx" title="${tt}"><i>${ico}</i>${tipo}<u>›</u>${srv}</span></span><span class="bw-cc"><span class="bw-cx" title="${tt}"><i>${ico}</i>${srv}</span></span>`; }
+function bwCatPlain_(cat) { const c = String(cat || ''); if (!c) return ''; const ico = (c.match(/<span class="t">(\S+)/) || [])[1] || '', tipo = ((c.match(/<span class="t">\S+\s([^<]*)/) || [])[1] || '').trim(), srv = ((c.match(/<span class="s">([^<]*)/) || [])[1] || '').replace(/^[^A-Za-zÁÉÍÓÚáéíóú]+/, '').trim(); return `${ico} ${[tipo, srv].filter(Boolean).join(' › ')}`.trim(); }
 function bwCatTxt_(cat) { const c = String(cat || ''); if (!c) return ''; // v2847: tipo de tarea › tipo de servicio, con la misma letra del nombre corto
   const ico = (c.match(/<span class="t">(\S+)/) || [])[1] || '', tipo = ((c.match(/<span class="t">\S+\s([^<]*)/) || [])[1] || '').trim(), srv = ((c.match(/<span class="s">([^<]*)/) || [])[1] || '').replace(/^[^A-Za-zÁÉÍÓÚáéíóú]+/, '').trim(), tt = (c.match(/title="([^"]*)"/) || [])[1] || '';
   return `<em class="bw-cd bw-ct" title="${tt}" style="flex:0 1 auto!important;min-width:0!important;font-weight:600!important;margin-left:7px">${ico} ${[tipo, srv].filter(Boolean).join(' › ')}</em>`; }
@@ -76076,25 +76078,25 @@ function ivpLvs_(g) { const m = new Map(); g.items.forEach(x => { const k = x.r.
 function ivpCargaLv_() { if (TAR_STATE.loaded || IVP._lvF || IVP._lv) return; IVP._lv = tarLoad_().catch(() => {}).then(() => { IVP._lv = null; if (!TAR_STATE.loaded) IVP._lvF = 1; if (RB.dr && RB.inv) rbDrPintar_(); }); } // v2850: abierta desde otra sección, la lista de inventarios aún no estaba cargada
 window.ivpAbrir_ = function () { IVP.on = ''; IVP.dd = false; IVP.msg = ''; IVP.tries = 0; IVP._lvF = 0; ivpCargaLv_(); return rbDrAbrir_(true); };
 // Alojamientos marcados en la tabla del día (hid → código, propiedad, entra/sale).
-function ivpHids_(dia) {
-  const X = (RB.excl || {})[dia] || new Set(), T = (RB.tdia && RB.tdia.dia === dia && RB.tdia.T) || [], m = new Map();
+function ivpHids_(dia, T0, X0) {
+  const X = X0 || (RB.excl || {})[dia] || new Set(), T = T0 || (RB.tdia && RB.tdia.dia === dia && RB.tdia.T) || [], m = new Map();
   T.forEach(t => { if (X.has(t.id) || !t.hid) return; const k = String(t.hid), o = m.get(k) || { hid: k, cod: t.cod || '', prop: t.prop || '', entra: false, sale: false }; if (t.entra) o.entra = true; if ((t.inf || {}).sale) o.sale = true; m.set(k, o); });
   return m;
 }
 // Hallazgos de inventarios (mismos datos que Inventarios › Tabla › Por urgencia) de los alojamientos marcados: solo urgencia Alta y Media, sin resueltos.
-function ivpDatos_(dia) {
-  const H = ivpHids_(dia), hoyLv = tarIso_(tarToday_());
+function ivpDatos_(dia, H0, fil0) {
+  const H = H0 || ivpHids_(dia), FIL = fil0 || IVP.fil, hoyLv = tarIso_(tarToday_());
   const O = ((typeof TAR_STATE !== 'undefined' && TAR_STATE.list) || []).filter(r => tdEsIG_(r) && tarVigencia_(r) !== 'Cancelada').map(r => ({ r, iso: hoyLv, todos: true }));
   const D = tdUrgDatos_(O); if (!D) return null;
   const tareaDe = x => Object.values(ASEO.tareas || {}).find(t => t && t.lv && t.lv.key === x.key && t.lv.item === x.it.id);
   const G = new Map();
-  (TAR_STATE._ufTodos || []).forEach(x => { const h = H.get(String(x.hid)); if (!h || x.res || x.niv.k === 'baja' || (IVP.fil !== 'todas' && x.niv.k !== IVP.fil)) return;
+  (TAR_STATE._ufTodos || []).forEach(x => { const h = H.get(String(x.hid)); if (!h || x.res || x.niv.k === 'baja' || (FIL !== 'todas' && x.niv.k !== FIL)) return;
     if (!G.has(h.hid)) G.set(h.hid, { h, a: (typeof atAloj_ === 'function' ? atAloj_(h.hid) : null) || {}, items: [] }); G.get(h.hid).items.push(Object.assign({}, x, { T: tareaDe(x) })); });
   const grupos = [...G.values()];
   grupos.forEach(g => { g.items.sort((a, b) => b.niv.r - a.niv.r || (b.crit - a.crit) || b.u.n - a.u.n); g.nC = g.items.filter(x => x.niv.k === 'critica').length; g.nA = g.items.filter(x => x.niv.k === 'alta').length; g.nM = g.items.length - g.nC - g.nA; });
   grupos.sort((a, b) => b.nC - a.nC || b.nA - a.nA || b.nM - a.nM || String(a.h.cod).localeCompare(String(b.h.cod), 'es', { numeric: true })); // los alojamientos con urgencia alta primero
   const n = grupos.reduce((s, g) => s + g.items.length, 0), nA = grupos.reduce((s, g) => s + g.nA, 0), nC = grupos.reduce((s, g) => s + g.nC, 0);
-  return { dia, grupos, n, nC, nA, nM: n - nA - nC, nSel: H.size, fil: IVP.fil, cargando: D.faltan.length > 0 };
+  return { dia, grupos, n, nC, nA, nM: n - nA - nC, nSel: H.size, fil: FIL, cargando: D.faltan.length > 0 };
 }
 function ivpFotosDe_(x) { return ((x.rr || {}).fotos || []).filter(f => !f.subiendo); }
 function ivpTareaTxt_(T) { return T ? `Sí · ${T.titulo || 'tarea creada'}${(T.asignados || []).length ? ' · ' + T.asignados.map(n => aseoNombreCorto_(n)).join(', ') : ' · sin asignar'}` : 'No'; }
@@ -76140,12 +76142,13 @@ function ivpDestSet_(tels) {
 }
 function ivpPieHtml_() {
   const tels = typeof arptTels_ === 'function' ? arptTels_() : []; ivpDestSet_(tels);
-  return `<div class="ivp-x ivp-pie"><button type="button" class="ad-bt" onclick="ivpDescargar_()">⬇ Descargar PDF</button>
+  const _au = ivpaHtml_(), _ab = IVP.wa || /ivpa-s/.test(_au);
+  return `<div class="ivp-x ivp-pie" style="${_ab ? 'position:static' : ''}"><button type="button" class="ad-bt" onclick="ivpDescargar_()">⬇ Descargar PDF</button>
     <button type="button" class="ad-bt pri" style="background:#16a34a;border-color:#16a34a" onclick="ivpWa_()">📲 Enviar por WhatsApp</button>
     ${IVP.wa ? `<div class="ivp-wa"><div class="ivp-wl">¿A quién se envía? · <span id="ivp-ddl">${ivpDdLbl_()}</span></div>
       <div class="ivp-wo">${tels.map(x => `<div class="ivp-o ${IVP.dest.has(x.t) ? 'on' : ''}" onclick="ivpDest_(this,'${x.t}')"><i>✓</i>${pcEsc(x.n)}</div>`).join('') || '<div class="rb-s" style="margin:6px 8px">Nadie del personal tiene celular capturado.</div>'}</div>
       <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="ad-bt pri" style="background:#16a34a;border-color:#16a34a" onclick="ivpEnviar_()">Enviar ahora</button><button type="button" class="ad-bt" onclick="ivpWa_()">Cancelar</button></div></div>` : ''}
-    <div id="ivp-msg" style="flex:1 1 100%;font-size:12px;font-weight:700;color:${IVP.msgC || '#475569'}">${pcEsc(IVP.msg || '')}</div></div>`;
+    <div id="ivp-msg" style="flex:1 1 100%;font-size:12px;font-weight:700;color:${IVP.msgC || '#475569'}">${pcEsc(IVP.msg || '')}</div>${_au}</div>`;
 }
 // Inventarios vencidos o que vencen en ≤ 3 días, en alojamientos sin reserva el día elegido.
 function ivpInvDatos_(dia) {
@@ -76185,12 +76188,90 @@ function ivpBitHtml_(dia) {
   if (!TAR_STATE.loaded && !IVP._lvF) { ivpCargaLv_(); return `<div id="ivp-bit">${tabs}<div class="rbtd-load" style="margin-top:12px"><i></i><i></i><i></i> Cargando los inventarios del sistema…</div></div>`; }
   return `<div id="ivp-bit">${tabs}${IVP.tab === 'mant' ? ivpMantHtml_(dia) : ivpInvHtml_(dia)}</div>`;
 }
+// ── v2851: envío automático por el bot (programación guardada en el servidor: /ivp/auto) ──
+const IVPA = { cfg: null, d: {}, at: 0, msg: {}, sucio: {}, hecho: {}, busy: false, err: false };
+function ivpaDef_() { return { on: false, hora: '08:00', prog: { tipo: 'semanal', dias_semana: [1, 2, 3, 4, 5, 6], dias_mes: [], inicio: aseoHoyIso_(), fin: '' }, tels: [] }; }
+function ivpaCargar_(f) { if (!f && IVPA.cfg && Date.now() - IVPA.at < 10 * 60e3) return Promise.resolve(IVPA.cfg); if (IVPA._p) return IVPA._p;
+  IVPA._p = fetch(`${BACKEND}/ivp/auto`, { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.ok) { IVPA.cfg = j.cfg; IVPA.at = Date.now(); IVPA.err = false; } else IVPA.err = true; return IVPA.cfg; }).catch(() => { IVPA.err = true; return IVPA.cfg; }).finally(() => { IVPA._p = null; }); return IVPA._p; }
+function ivpaK_() { return IVP.tab === 'mant' ? 'mant' : 'inv'; }
+function ivpaD_() { const k = ivpaK_(); if (!IVPA.d[k]) { const c = IVPA.cfg && IVPA.cfg[k], D = c ? JSON.parse(JSON.stringify(c)) : ivpaDef_(); if (!D.prog.inicio) D.prog.inicio = aseoHoyIso_(); if (!D.tels.length) D.tels = [...(IVP.dest || [])]; IVPA.d[k] = D; } return IVPA.d[k]; }
+function ivpaToca_(c, hoy) { const p = (c || {}).prog || {}; if (!c || !c.on) return false; if (p.inicio && hoy < p.inicio) return false; if (p.fin && hoy > p.fin) return false;
+  const [y, m, d] = hoy.split('-').map(Number), dow = new Date(y, m - 1, d).getDay(); if (p.tipo === 'semanal') return (p.dias_semana || []).includes(dow);
+  const ult = new Date(y, m, 0).getDate(), dm = p.dias_mes || []; if (!(dm.includes(d) || (d === ult && dm.some(n => n > ult)))) return false;
+  if (p.tipo === 'bimestral' && p.inicio) { const [y0, m0] = p.inicio.split('-').map(Number); if ((((y - y0) * 12 + (m - m0)) % 2 + 2) % 2) return false; } return true; }
+function ivpaCambio_() { const k = ivpaK_(); IVPA.sucio[k] = true; IVPA.msg[k] = ''; const m = document.getElementById('ivpa-msg'); if (m) { m.style.color = '#b45309'; m.textContent = 'Cambios sin guardar.'; } }
+window.ivpaTog_ = function () { const D = ivpaD_(); D.on = !D.on; ivpaCambio_(); rbDrPintar_(); };
+window.ivpaSet_ = function (c, v) { const D = ivpaD_(); if (c === 'hora') D.hora = v; else D.prog[c] = v; ivpaCambio_(); if (c === 'tipo') rbDrPintar_(); };
+window.ivpaDow_ = function (v) { const L = ivpaD_().prog.dias_semana, i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v); ivpaCambio_(); rbDrPintar_(); };
+window.ivpaDia_ = function (n) { const L = ivpaD_().prog.dias_mes, i = L.indexOf(n); if (i >= 0) L.splice(i, 1); else L.push(n); ivpaCambio_(); rbDrPintar_(); };
+window.ivpaTel_ = function (el, t) { const L = ivpaD_().tels, i = L.indexOf(t); if (i >= 0) L.splice(i, 1); else L.push(t); el.classList.toggle('on', L.includes(t)); ivpaCambio_(); }; // sin re-dibujar la lista
+window.ivpaGuardar_ = async function () { const k = ivpaK_(), D = ivpaD_(), m = (t, c) => { IVPA.msg[k] = t; IVPA.msgC = c; const e = document.getElementById('ivpa-msg'); if (e) { e.style.color = c; e.textContent = t; } };
+  if (D.on && !D.tels.length) return m('Marca al menos una persona en «Asignados».', '#b91c1c');
+  if (D.on && (D.prog.tipo === 'semanal' ? !D.prog.dias_semana.length : !D.prog.dias_mes.length)) return m('Elige al menos un día.', '#b91c1c');
+  if (IVPA.guardando) return; IVPA.guardando = true; m('Guardando…', '#475569');
+  try { const j = await fetch(`${BACKEND}/ivp/auto`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tab: k, cfg: D, usuario: ivpQuien_() }) }).then(r => r.json()); if (!j.ok) throw new Error(j.error || 'error');
+    IVPA.cfg = j.cfg; IVPA.at = Date.now(); IVPA.d[k] = null; IVPA.sucio[k] = false; IVPA.msg[k] = D.on ? `Guardado: envío automático activado a las ${D.hora}.` : 'Guardado: envío automático desactivado.'; IVPA.msgC = '#15803d'; rbDrPintar_();
+  } catch (e) { m('No se pudo guardar: ' + (e.message || e), '#b91c1c'); } finally { IVPA.guardando = false; } };
+function ivpaHtml_() {
+  const k = ivpaK_();
+  if (!IVPA.cfg) { if (IVPA.err) return `<div class="ivpa"><small style="color:#b91c1c;font-weight:700">No se pudo leer el envío automático. Cierra y abre la ventana para reintentar.</small></div>`; ivpaCargar_().then(() => { if (RB.dr && RB.inv) rbDrPintar_(); }); return `<div class="ivpa"><small>Cargando el envío automático…</small></div>`; }
+  const D = ivpaD_(), p = D.prog, tels = typeof arptTels_ === 'function' ? arptTels_() : [], L = ((IVPA.cfg.log || {})[k]) || {}, hoy = aseoHoyIso_();
+  const inp = 'box-sizing:border-box;padding:7px 10px;border:1px solid #e3e6eb;border-radius:8px;font-size:12.5px;color:#0f1729;background:#f8f9fb;font-family:inherit;outline:none;width:auto', lb = t => `<div style="font-size:11px;color:#64748b;font-weight:700;margin-bottom:3px">${t}</div>`;
+  const cab = `<div class="ivpa-h"><button type="button" class="ivpa-tg ${D.on ? 'on' : ''}" role="switch" aria-checked="${D.on}" onclick="ivpaTog_()" title="${D.on ? 'Desactivar' : 'Activar'} el envío automático"><i></i></button><b>Envío automático por el bot</b><small>${D.on ? 'Activado' : 'Desactivado'}</small></div>`;
+  const ult = L.dia === hoy ? ({ enviado: '✅ Hoy ya se envió', vacio: 'Hoy no hubo pendientes que enviar', aviso: '⚠ Hoy se envió solo el mensaje con la liga (sin PDF)', tomado: 'Enviándose…', fallo: '⚠ El envío de hoy falló' })[L.estado] || '' : '';
+  const pie = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px">${IVPA.sucio[k] || D.on ? `<button type="button" class="ad-bt pri" onclick="ivpaGuardar_()">💾 Guardar envío automático</button>` : ''}<span id="ivpa-msg" style="font-size:12px;font-weight:700;color:${IVPA.sucio[k] ? '#b45309' : IVPA.msgC || '#475569'}">${pcEsc(IVPA.sucio[k] ? 'Cambios sin guardar.' : IVPA.msg[k] || ult)}</span></div>`;
+  if (!D.on) return `<div class="ivpa">${cab}${pie}</div>`;
+  const tipos = [['semanal', 'Días de la semana'], ['mensual', 'Días del mes'], ['bimestral', 'Bimestral']].map(([t, l]) => tarPill_(p.tipo === t, l, `ivpaSet_('tipo','${t}')`)).join(' ');
+  const sel = p.tipo === 'semanal' ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${TAR_DOW.map(([v, l]) => tarPill_(p.dias_semana.includes(v), l, `ivpaDow_(${v})`)).join('')}</div>`
+    : `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:340px">${Array.from({ length: 31 }, (_, i) => i + 1).map(n => { const on = p.dias_mes.includes(n); return `<button type="button" onclick="ivpaDia_(${n})" style="all:unset;cursor:pointer;text-align:center;padding:7px 0;border-radius:7px;font-size:12px;font-weight:800;border:1.5px solid ${on ? '#7c3aed' : '#e2e8f0'};background:${on ? '#7c3aed' : '#fff'};color:${on ? '#fff' : '#334155'}">${n}</button>`; }).join('')}</div><div style="font-size:11px;color:#94a3b8;margin-top:6px">${p.tipo === 'bimestral' ? 'Se repite cada 2 meses a partir del mes de inicio. ' : ''}Si el mes no tiene el día 29–31, se usa su último día.</div>`;
+  return `<div class="ivpa">${cab}
+    <div class="ivpa-s">📅 Programar</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${tipos}</div>${sel}
+    <div class="ivpa-s">Vigencia y hora</div><div style="display:flex;gap:10px;flex-wrap:wrap">
+      <div>${lb('Desde' + (p.tipo === 'bimestral' ? ' (mes de inicio)' : ''))}<input type="date" value="${pcEsc(p.inicio || '')}" onchange="ivpaSet_('inicio',this.value)" style="${inp}"></div>
+      <div>${lb('Hasta (opcional)')}<input type="date" value="${pcEsc(p.fin || '')}" onchange="ivpaSet_('fin',this.value)" style="${inp}"></div>
+      <div>${lb('Hora')}<input type="time" value="${pcEsc(D.hora || '08:00')}" onchange="ivpaSet_('hora',this.value)" style="${inp}"></div></div>
+    <div class="ivpa-s">Asignados (reciben el mensaje)</div><div class="ivp-wo">${tels.map(x => `<div class="ivp-o ${D.tels.includes(x.t) ? 'on' : ''}" onclick="ivpaTel_(this,'${x.t}')"><i>✓</i>${pcEsc(x.n)}</div>`).join('') || '<div class="rb-s" style="margin:6px 8px">Nadie del personal tiene celular capturado.</div>'}</div>
+    <div class="rb-s" style="margin:8px 0 0">El PDF lo arma una sesión de administración que tenga el sistema abierto a esa hora. Si no hay ninguna, 45 minutos después el bot manda solo un mensaje con la liga.</div>${pie}</div>`;
+}
+// Ejecutor: una sesión de administración abierta arma el PDF cuando toca (el servidor reparte el turno para que salga una sola vez).
+async function ivpaEnviar_(k, hoy) {
+  const pj = (u, b) => fetch(BACKEND + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json());
+  const t = await pj('/ivp/auto/tomar', { tab: k, usuario: ivpQuien_() }); if (!t.ok || !t.tomar) return;
+  let est = 'fallo', det = '';
+  try {
+    if (!TAR_STATE.loaded) await tarLoad_();
+    let B = null;
+    if (k === 'inv') B = ivpInvDatos_(hoy);
+    else { const T = (await rbProgramar_(hoy, { headless: true, soloT: true })) || [], H = ivpHids_(hoy, T, new Set(T.filter(x => (x.inf || {}).ext).map(x => x.id)));
+      for (let i = 0; i < 40; i++) { B = ivpDatos_(hoy, H, 'todas'); if (B && !B.cargando) break; await new Promise(r => setTimeout(r, 1500)); }
+      if (!B || B.cargando) throw new Error('no terminaron de cargar los inventarios'); }
+    if (!B.n) { est = 'vacio'; det = 'sin pendientes'; }
+    else { const { pdf, nombre } = await (k === 'inv' ? ivpPdfInv_(B) : ivpPdf_(B)), b64 = pdf.output('datauristring').split(',').pop();
+      const texto = k === 'inv' ? `Inventarios por levantar\n${aseoDiaTxt_(B.dia)}\n${B.grupos.length} inventarios · ${B.n} alojamientos disponibles${B.nV ? ` · ${B.nV} vencidos` : ''}` : `Bitácora de tareas de mantenimiento\n${aseoDiaTxt_(B.dia)}\n${B.grupos.length} alojamientos · ${B.n} campos por atender (prioridad: ${ivpCnt_(B)})`;
+      const j = await pj('/rh/reporte/enviar', { tels: t.tels, archivo: nombre, pdf: b64, texto, usuario: 'Envío automático' }); if (!j.ok) throw new Error(j.error || 'error');
+      const ok = (j.envios || []).filter(x => x.ok).length; est = ok ? 'enviado' : 'fallo'; det = `${ok}/${(j.envios || []).length} enviados`; }
+  } catch (e) { det = String((e && e.message) || e).slice(0, 200); }
+  await pj('/ivp/auto/listo', { tab: k, estado: est, detalle: det }).catch(() => {});
+}
+async function ivpaTick_() {
+  try { if (IVPA.busy || typeof currentUser === 'undefined' || !currentUser || (typeof clModoPersonal_ === 'function' && clModoPersonal_())) return;
+    const cfg = await ivpaCargar_(); if (!cfg) return; const hoy = aseoHoyIso_(), d = new Date(), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    for (const k of ['mant', 'inv']) { const c = cfg[k], L = (cfg.log || {})[k] || {}; if (!c || !c.on || !ivpaToca_(c, hoy) || hm < c.hora) continue;
+      if (L.dia === hoy && ['enviado', 'aviso', 'vacio'].includes(L.estado)) continue; if ((IVPA.hecho[k] || 0) > Date.now()) continue;
+      IVPA.busy = true; IVPA.hecho[k] = Date.now() + 11 * 60e3;
+      try { await ivpaEnviar_(k, hoy); } catch (e) { console.warn('[ivp-auto]', e); } finally { IVPA.busy = false; IVPA.at = 0; } return; }
+  } catch (_) {}
+}
+setTimeout(ivpaTick_, 45e3); setInterval(ivpaTick_, 60e3);
+(function () { try { const q = new URLSearchParams(location.search).get('ivp'); if (q !== 'inv' && q !== 'mant') return; let n = 0;
+  const t = setInterval(() => { try { if (++n > 150) return clearInterval(t); if (typeof currentUser === 'undefined' || !currentUser) return; clearInterval(t); if (typeof tdGes_ === 'function' && !tdGes_()) return;
+    history.replaceState(null, '', location.pathname + '#tareas'); ivpAbrir_(); IVP.tab = q; setTimeout(() => ivpProgramar_(), 2500); } catch (_) {} }, 800); } catch (_) {} })();
 function ivpPintar_(dr) {
   const dia = RB.pdia || aseoHoyIso_(), top = dr.querySelector('.ad-db') ? dr.querySelector('.ad-db').scrollTop : 0, nS = ivpHids_(dia).size;
   dr.innerHTML = `<div class="ad-dh"><div class="r"><b class="ad-ftit">🗓 Programación de inventarios</b><button type="button" class="ad-close" onclick="rbDrCerrar_()">✕</button></div></div>
     <div class="ad-db" style="font-family:Inter,system-ui,sans-serif">${RB_CSS2}<style>.rb-h{font-size:15px;font-weight:800;color:#0f172a;margin:0 0 4px}.rb-s{font-size:12px;color:#64748b;margin:0 0 12px}.rb-tlbtn{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;font-size:13px;font-weight:700;color:#475569}
       #ad-drawer .rb-fija{position:sticky;top:0;z-index:40;background:#fff;padding:6px 0;margin:-6px 0 6px}#ad-drawer .rb-fija>div{margin-bottom:0!important}#ad-drawer .rb-fija .rb-fd{display:none}
-      .ivp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 2px}.ivp-tabs button{all:unset;cursor:pointer;box-sizing:border-box;text-align:center;padding:13px 10px;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;font-size:14.5px;font-weight:800;color:#475569}.ivp-tabs button:hover{background:#f8fafc}.ivp-tabs button.on{background:#0f172a;border-color:#0f172a;color:#fff}.ivp-pie{position:sticky;bottom:-16px;z-index:30;background:#fff;border-top:1px solid #e2e8f0;padding:10px 0 14px;margin:12px 0 0!important}.ivp-wa{flex:1 1 100%}.ivp-wl{font-size:12.5px;font-weight:800;color:#0f172a;margin:2px 0 4px}.ivp-wo{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));max-height:190px;overflow:auto}.ivp-ir{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:8px 0;border-bottom:1px solid #e2e8f0}.ivp-ir .cd{font:800 12px ui-monospace,Menlo,monospace;background:#0f172a;color:#fff;padding:2px 8px;border-radius:6px}.ivp-ir .nm{flex:1 1 150px;font-size:13px;font-weight:600;color:#0f172a}.ivp-ir small{font-size:12px;font-weight:600;color:#475569}.ivp-ir a{font-size:12px;font-weight:700;color:#4338ca;text-decoration:underline;text-underline-offset:2px}.ivp-t{font-size:15px;font-weight:800;color:#0f172a;margin:18px 0 4px;scroll-margin-top:70px}#ivp-bit{scroll-margin-top:70px}
+      .ivpa{flex:1 1 100%;border-top:1px dashed #cbd5e1;padding-top:10px}.ivpa-h{display:flex;align-items:center;gap:10px}.ivpa-h b{font-size:13px;color:#0f172a}.ivpa-h small{font-size:12px;font-weight:700;color:#64748b}.ivpa-tg{all:unset;cursor:pointer;box-sizing:border-box;width:40px;height:22px;border-radius:999px;background:#cbd5e1;position:relative;flex:none;transition:background .15s}.ivpa-tg i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.3);transition:left .15s}.ivpa-tg.on{background:#16a34a}.ivpa-tg.on i{left:20px}.ivpa-s{font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}.ivp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 2px}.ivp-tabs button{all:unset;cursor:pointer;box-sizing:border-box;text-align:center;padding:13px 10px;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;font-size:14.5px;font-weight:800;color:#475569}.ivp-tabs button:hover{background:#f8fafc}.ivp-tabs button.on{background:#0f172a;border-color:#0f172a;color:#fff}.ivp-pie{position:sticky;bottom:-16px;z-index:30;background:#fff;border-top:1px solid #e2e8f0;padding:10px 0 14px;margin:12px 0 0!important}.ivp-wa{flex:1 1 100%}.ivp-wl{font-size:12.5px;font-weight:800;color:#0f172a;margin:2px 0 4px}.ivp-wo{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));max-height:190px;overflow:auto}.ivp-ir{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:8px 0;border-bottom:1px solid #e2e8f0}.ivp-ir .cd{font:800 12px ui-monospace,Menlo,monospace;background:#0f172a;color:#fff;padding:2px 8px;border-radius:6px}.ivp-ir .nm{flex:1 1 150px;font-size:13px;font-weight:600;color:#0f172a}.ivp-ir small{font-size:12px;font-weight:600;color:#475569}.ivp-ir a{font-size:12px;font-weight:700;color:#4338ca;text-decoration:underline;text-underline-offset:2px}.ivp-t{font-size:15px;font-weight:800;color:#0f172a;margin:18px 0 4px;scroll-margin-top:70px}#ivp-bit{scroll-margin-top:70px}
       .ivp-x{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}.ivp-dd{position:relative;display:inline-block}.ivp-ddb{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:13px;font-weight:700;color:#0f172a}.ivp-ddb:hover{background:#f8fafc}
       .ivp-ddp{position:absolute;left:0;top:calc(100% + 4px);z-index:60;min-width:250px;max-height:280px;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 14px 40px rgba(15,23,42,.22);padding:6px}
       .ivp-o{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;font-size:13px;font-weight:600;color:#0f172a;cursor:pointer;user-select:none}.ivp-o:hover{background:#f1f5f9}.ivp-o i{width:18px;height:18px;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:800;color:transparent;flex:none}.ivp-o.on i{background:#4f46e5;border-color:#4f46e5;color:#fff}
