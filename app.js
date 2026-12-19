@@ -70632,6 +70632,7 @@ function axFila_(k, autoCO, hid, dia) { // renglón del botón de incidencia (el
 }
 function axDetalle_(k, autoCO, hid, dia) {
   const inc = !!axEx_(k).incidencia, sk = pcEsc(String(k)), sh = pcEsc(String(hid || ''));
+  { const ti = (ASEO.tareas || {})[String(k || '').replace(/^T/, '')]; if (ti && ti.depto === 'inventario') return `<div class="lab">Tipo de servicio</div><div class="ad-invsrv" style="font-size:13px;font-weight:700;color:#5b21b6;padding:2px 0 4px">📝 ${pcEsc(((ASEO.pl && ASEO.pl.lista && ASEO.pl.lista[ti.plantilla]) || {}).titulo || (ti.inv && ti.inv.nom) || 'Inventario')}</div>`; }
   return `<div class="lab">Tipo de servicio</div>${axSrvSeg_(axSrv_(k, autoCO), `axSetSrv_.bind(null,'${sk}','${sh}')`)}
     ${autoCO ? '<div class="ad-hint">Asignado automáticamente: la card se generó en la fecha de salida de la reserva.</div>' : ''}
     <div class="ad-tgl" style="margin-top:10px" onclick="${axIncClick_(k, inc, hid, dia)}"><div><b>${inc ? axIncTxt_(k) : 'Reportar incidencia'}</b><small>${inc ? 'Ver los detalles de la incidencia' : 'Abre el formulario de incidencia con este alojamiento y fecha'}</small></div><span class="ad-sw ${inc ? 'red' : 'off'}"></span></div>`;
