@@ -76073,7 +76073,8 @@ function ivpLvs_(g) { const m = new Map(); g.items.forEach(x => { const k = x.r.
     if (mod.classList.contains('hidden')) { if (n % 4 === 1) switchModule('tareas'); return; }
     if (!((TAR_STATE.list || []).some(x => x.ID === pid))) return;
     clearInterval(t); history.replaceState(null, '', location.pathname + '#tareas'); tdAbrirHijo_(pid, hid, per || ''); } catch (_) {} }, 800); } catch (_) {} })();
-window.ivpAbrir_ = function () { IVP.on = ''; IVP.dd = false; IVP.msg = ''; IVP.tries = 0; return rbDrAbrir_(true); };
+function ivpCargaLv_() { if (TAR_STATE.loaded || IVP._lvF || IVP._lv) return; IVP._lv = tarLoad_().catch(() => {}).then(() => { IVP._lv = null; if (!TAR_STATE.loaded) IVP._lvF = 1; if (RB.dr && RB.inv) rbDrPintar_(); }); } // v2850: abierta desde otra sección, la lista de inventarios aún no estaba cargada
+window.ivpAbrir_ = function () { IVP.on = ''; IVP.dd = false; IVP.msg = ''; IVP.tries = 0; IVP._lvF = 0; ivpCargaLv_(); return rbDrAbrir_(true); };
 // Alojamientos marcados en la tabla del día (hid → código, propiedad, entra/sale).
 function ivpHids_(dia) {
   const X = (RB.excl || {})[dia] || new Set(), T = (RB.tdia && RB.tdia.dia === dia && RB.tdia.T) || [], m = new Map();
@@ -76181,6 +76182,7 @@ async function ivpPdfInv_(A) {
 function ivpBitHtml_(dia) {
   if (IVP.on !== dia) return '';
   const tabs = `<div class="ivp-tabs">${[['inv', '📝 Inventarios'], ['mant', '🔧 Tareas de mantenimiento']].map(([k, t]) => `<button type="button" class="${(IVP.tab === 'mant' ? 'mant' : 'inv') === k ? 'on' : ''}" onclick="ivpTab_('${k}')">${t}</button>`).join('')}</div>`;
+  if (!TAR_STATE.loaded && !IVP._lvF) { ivpCargaLv_(); return `<div id="ivp-bit">${tabs}<div class="rbtd-load" style="margin-top:12px"><i></i><i></i><i></i> Cargando los inventarios del sistema…</div></div>`; }
   return `<div id="ivp-bit">${tabs}${IVP.tab === 'mant' ? ivpMantHtml_(dia) : ivpInvHtml_(dia)}</div>`;
 }
 function ivpPintar_(dr) {
