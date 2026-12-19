@@ -70670,7 +70670,7 @@ function adCard_(I) {
   const movS = ASEO.simple ? bwMov_(I, mov, info ? '' : nsChip) : '';
   if (ASEO.simple) // Vista «Simple»: nombre corto · Sale/Entra · tipo y servicio · no ha desalojado · ＋⚠ · prioridad · estados
     return `<div class="ad-card tipo est-tint ad-simp bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''} ${info ? 'ad-info' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" ${abre}>
-    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, bwCatDual_(catP), `<em class="bw-cd">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</em><i class="bw-pz">${prioH}</i>`)}
+    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '', `<em class="bw-cd">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</em>${bwCatTxt_(catP)}`, prioH || '')}
     <div class="bw-top"><div class="r1">${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${bwAvisoFlag_(I, true)}</div>
     ${topChH}
     ${axvChipRow_(I)}
@@ -70687,7 +70687,7 @@ function adCard_(I) {
     ${info ? '' : adEstRapido_(I.asigId, I.hid, I.selE, false, false) + plB}
   </div>`;
   return `<div class="ad-card tipo est-tint bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''} ${info ? 'ad-info' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" ${abre}>
-    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, bwCatDual_(catP), `<em class="bw-cd">${pcEsc(I.corto || '—')}</em><i class="bw-pz">${prioH}</i>`)}
+    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, '', `<em class="bw-cd">${pcEsc(I.corto || '—')}</em>${bwCatTxt_(catP)}`, prioH || '')}
     <div class="bw-top"><div class="r1">${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, false)}</div>
     ${topChH}
     ${axvChipRow_(I)}
@@ -73006,11 +73006,14 @@ function bwCatDual_(cat) { const c = String(cat || ''); if (!c) return ''; // v2
   const ico = (c.match(/<span class="t">(\S+)/) || [])[1] || '', tipo = ((c.match(/<span class="t">\S+\s([^<]*)/) || [])[1] || '').trim(), srv = ((c.match(/<span class="s">([^<]*)/) || [])[1] || '').replace(/^[^A-Za-zÁÉÍÓÚáéíóú]+/, '').trim(), tt = (c.match(/title="([^"]*)"/) || [])[1] || '';
   if (!document.getElementById('bw-cx-css')) { const st = document.createElement('style'); st.id = 'bw-cx-css'; st.textContent = 'html body #module-aseo .ad-kpis .ad-krow.ad-krow{grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important}html body .ad-card .bw-h .bw-cf,html body .ad-card .bw-h .bw-cc,html body .ad-card.bw .bw-h.bw-h2 .bw-r>.bw-cf,html body .ad-card.bw .bw-h.bw-h2 .bw-r>.bw-cc{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;background:transparent!important;padding:0 2px!important;border-radius:0!important;box-shadow:none!important}html body .ad-card .bw-h .bw-cx.bw-cx.bw-cx,html body .ad-card.bw .bw-h.bw-h2 .bw-r .bw-cf .bw-cx.bw-cx.bw-cx,html body .ad-card.bw .bw-h.bw-h2 .bw-r .bw-cc .bw-cx.bw-cx.bw-cx{display:block!important;color:#fff!important;background:transparent!important;font-size:10px!important;font-weight:700!important}.bw-cx{font:700 11.5px/1.3 Inter,system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgba(0,0,0,.18)}.bw-cx i{font-style:normal;margin-right:3px}.bw-cx u{text-decoration:none;opacity:.75;margin:0 3px}'; document.head.appendChild(st); }
   return `<span class="bw-cf"><span class="bw-cx" title="${tt}"><i>${ico}</i>${tipo}<u>›</u>${srv}</span></span><span class="bw-cc"><span class="bw-cx" title="${tt}"><i>${ico}</i>${srv}</span></span>`; }
-function bwBand_(iso, estTxt, chips, tit) { // v2782: con «tit» la banda muestra el nombre corto y la prioridad en lugar de la fecha (el selector de fecha queda fijo arriba)
+function bwCatTxt_(cat) { const c = String(cat || ''); if (!c) return ''; // v2847: tipo de tarea › tipo de servicio, con la misma letra del nombre corto
+  const ico = (c.match(/<span class="t">(\S+)/) || [])[1] || '', tipo = ((c.match(/<span class="t">\S+\s([^<]*)/) || [])[1] || '').trim(), srv = ((c.match(/<span class="s">([^<]*)/) || [])[1] || '').replace(/^[^A-Za-zÁÉÍÓÚáéíóú]+/, '').trim(), tt = (c.match(/title="([^"]*)"/) || [])[1] || '';
+  return `<em class="bw-cd bw-ct" title="${tt}" style="flex:0 1 auto!important;min-width:0!important;font-weight:600!important;margin-left:7px">${ico} ${[tipo, srv].filter(Boolean).join(' › ')}</em>`; }
+function bwBand_(iso, estTxt, chips, tit, prio) { // v2782: con «tit» la banda muestra el nombre corto y la prioridad en lugar de la fecha (el selector de fecha queda fijo arriba)
   bwEnsureCss_();
   const hoy = typeof aseoHoyIso_ === 'function' ? aseoHoyIso_() : '', d = iso ? tarParseIso_(iso) : null;
   const f = d ? ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()] + ' ' + d.getDate() + ' ' + TAR_MESES[d.getMonth()] : 'Sin fecha';
-  if (tit) { bwEnsureCss_(); const cortoE = ({ 'Pendiente': 'Pend.', 'En proceso': 'Proceso', 'Terminado': 'Term.', 'Inspeccionado': 'Insp.', 'Cancelado': 'Cancel.' })[estTxt] || estTxt || ''; return `<div class="bw-h bw-h2"><div class="bw-ti">${tit}</div><div class="bw-r">${chips || ''}<b title="${pcEsc(estTxt || '')}"><span class="bw-ef">${pcEsc(estTxt || '')}</span><span class="bw-ec">${pcEsc(cortoE)}</span></b></div></div>`; }
+  if (tit) { bwEnsureCss_(); const cortoE = ({ 'Pendiente': 'Pend.', 'En proceso': 'Proceso', 'Terminado': 'Term.', 'Inspeccionado': 'Insp.', 'Cancelado': 'Cancel.' })[estTxt] || estTxt || ''; return `<div class="bw-h bw-h2"><div class="bw-ti">${tit}</div><div class="bw-r">${chips || ''}${prio != null ? `<i class="bw-pz" style="font-style:normal">${prio}</i>` : `<b title="${pcEsc(estTxt || '')}"><span class="bw-ef">${pcEsc(estTxt || '')}</span><span class="bw-ec">${pcEsc(cortoE)}</span></b>`}</div></div>`; }
   return `<div class="bw-h"><span>📅 ${iso && iso === hoy ? 'Hoy · ' : ''}${f}</span><div class="bw-r">${chips || ''}<b>${pcEsc(estTxt || '')}</b></div></div>`;
 }
 function aseoDiaChip_(iso) { if (typeof ckMesCss_ === 'function') ckMesCss_(); const d = tarParseIso_(iso), h = iso === aseoHoyIso_(); return `<span class="ad-dia ${h ? 'hoy' : ''}" title="${aseoDiaTxt_(iso)}">${h ? 'Hoy' : ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()] + ' ' + d.getDate() + ' de ' + TAR_MESES[d.getMonth()]}</span>`; }
