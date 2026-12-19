@@ -9307,7 +9307,7 @@ function clNavHtml_(act) {
   const hay = k => { if (!MPn) return true; try { if (k === 'tareas') return !(window.ASEO && ASEO._nVer === 0); if (k === 'inc') return act === 'incidencias' || icTodas_().some(x => icPasa_(x)); if (k === 'obj') return act === 'objetos' || obTodos_().some(x => obPasa_(x)); } catch (_) {} return true; };
   const tabs = ((clPuede_('aseo') || clPuede_('breezeway')) && hay('tareas') ? (window.ASEO ? tabSub(enTareas) : tab('checkinn', 'tareas', 'Tareas', 'aseo', enTareas)) : '')
     + (clPuede_('incidencias') && hay('inc') ? tab('incidencias', 'inc', 'Incidencias', 'incidencias') : '') + (clPuede_('objetos') && !(MPn && typeof clEsSup_ === 'function' && window.ASEO && ASEO.autonotif && !clEsSup_()) ? tab('objetos', 'obj', 'Objetos olvidados', 'objetos') : '')
-    + (clPuede_('tareas') ? tab('tareas', 'inv', 'Inventarios', 'tareas') : ''); // v2127: en modo personal se respeta lo marcado en «Editar empleado»
+    + (clPuede_('tareas') ? (rec => { const t2 = (k, ic, l, o) => `<button type="button" role="tab" aria-selected="${o}" class="cl-tab ${o ? 'on' : ''}" onclick="tdSecIr_('${k}')">${IC[ic]}<span>${l}</span></button>`; return t2('ig', 'inv', 'Inventarios', act === 'tareas' && !rec) + t2('rec', 'prog', 'Recordatorios', act === 'tareas' && rec); })(typeof TAR_STATE !== 'undefined' && TAR_STATE.sub === 'rec') : ''); // v2127: en modo personal se respeta lo marcado en «Editar empleado»
   const chips = enTareas && window.ASEO ? `<div class="cl-chips" role="group" aria-label="Filtrar por tipo de tarea"><span class="cl-chips-l">Tipo</span>${CL_SUBS.map(([k, ico, t]) => { const D = AT_DEPTO[k] || {}; const on = ((ASEO.sub === 'inspeccion' ? 'limpieza' : ASEO.sub) || 'todos') === k; return `<button type="button" class="cl-chip ${on ? 'on' : ''}" aria-pressed="${on}" style="--c:${D.c || '#0f1729'}" onclick="clSub_('${k}')"><i></i>${t || D.t}</button>`; }).join('')}</div>` : '';
   return tabs.trim() ? `<div class="cl-nav2"><div class="cl-tabs" role="tablist" aria-label="Secciones de Operaciones">${tabs}</div></div>` : ''; // v2672: sin renglón de chips (van en el submenú de «Tareas»)
 }
@@ -60807,16 +60807,15 @@ function tdRender_() {
   const lbl = typeof aseoDiaLabel_ === 'function' ? aseoDiaLabel_(dia) : tarFmtFecha_(dia);
   const nFx = ckFxN_(TAR_STATE.fx, { tipo: '', prio: '' });
   const seg = `<div class="ad-seg"><button type="button" class="${sec === 'tablero' ? 'on' : ''}" onclick="tarSetSection('tablero')">Tablero</button><button type="button" class="${sec === 'registro' ? 'on' : ''}" onclick="tarSetSection('registro')">Registro</button></div>`;
+  const _calB = ckCalBtnHtml_(!!TAR_STATE.cal, 'tdToggleCal_()').replace(' ck-ib', ' ck-b').replace('>📅<', '>📅 Calendario<');
   const bar = `<div class="ck-bar">${ckHam_(TAR_STATE.filAb, nFx, 'TAR_STATE.filAb=!TAR_STATE.filAb;tdRender_()')}
       <input class="ck-q td-q" type="search" placeholder="🔎 Buscar alojamiento, plantilla, persona…" value="${esc(TAR_STATE.q || '')}" oninput="TAR_STATE.q=this.value;clearTimeout(TAR_STATE._qt);TAR_STATE._qt=setTimeout(()=>{tdRender_();const i=document.querySelector('#module-tareas .td-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)">
-      ${ckCalBtnHtml_(!!TAR_STATE.cal, 'tdToggleCal_()').replace(' ck-ib', ' ck-b').replace('>📅<', '>📅 Calendario<')}
       <span class="ck-sp"></span>__SEGV__
       ${tdGes_() ? '<button type="button" class="aseo-btn ck-ib" onclick="tarOpenClasifManager()" title="Clasificaciones">⚙️</button>' : ''}
-      ${TAR_STATE.sub === 'rec' ? `<button type="button" class="aseo-btn ck-pri" onclick="tarOpenPanel(null,'','Recordatorio')">＋ Recordatorio</button>`
-        : !tdGes_() ? '' : `<button type="button" class="aseo-btn ck-pri" onclick="tarOpenPanel(null,'','IG')" title="Inventario de varios alojamientos con una plantilla">＋ Inventario</button><button type="button" class="aseo-btn" onclick="ivpAbrir_()" title="Alojamientos con entrada o salida del día y bitácora de pendientes de inventario">🗓 Programación</button>`}</div>${TAR_STATE.cal ? `<div class="ck-bar" style="margin-top:-4px">${tarPerNavHtml_(ym)}${tarCalSegHtml_()}</div>` : ''}`; // mes con flechitas + Por día/semana/mes: solo con el botón Calendario activo
+      ${TAR_STATE.sub === 'rec' ? `${_calB}<button type="button" class="aseo-btn ck-pri" style="margin-left:auto" onclick="tarOpenPanel(null,'','Recordatorio')">＋ Recordatorio</button>`
+        : !tdGes_() ? _calB : `${_calB}<button type="button" class="aseo-btn" onclick="ivpAbrir_()" title="Alojamientos con entrada o salida del día y bitácora de pendientes de inventario">🗓 Programación</button><button type="button" class="aseo-btn ck-pri" style="margin-left:auto" onclick="tarOpenPanel(null,'','IG')" title="Inventario de varios alojamientos con una plantilla">＋ Inventario</button>`}</div>${TAR_STATE.cal ? `<div class="ck-bar" style="margin-top:-4px">${tarPerNavHtml_(ym)}${tarCalSegHtml_()}</div>` : ''}`; // mes con flechitas + Por día/semana/mes: solo con el botón Calendario activo
   const mio = r => typeof clSoloEtiq_ !== 'function' || clSoloEtiq_(tdIGPersT_(r)); const nRec = TAR_STATE.list.filter(r => tarEsRec_(r) && mio(r)).length, nIG = TAR_STATE.list.filter(r => tdEsIG_(r) && mio(r)).length;
-  const nav = `<div class="cl-nav-slot" data-act="tareas">${typeof clNavHtml_ === 'function' ? clNavHtml_('tareas') : ''}</div>
-    <div class="cl-sub">${[['ig', '📝 Inventarios', nIG, AT_DEPTO.inspeccion.c], ['rec', '📌 Recordatorios', nRec, '#d97706']].map(([k, t, n, c]) => `<button type="button" class="cl-sb ${(TAR_STATE.sub || 'ig') === k ? 'on' : ''}" style="--c:${c}" onclick="TAR_STATE.sub='${k}';tdRender_()">${t} · ${n}</button>`).join('')}</div>`;
+  const nav = `<div class="cl-nav-slot" data-act="tareas">${typeof clNavHtml_ === 'function' ? clNavHtml_('tareas') : ''}</div>`;
   const head = `<div class="cl-title">🛠️ Operaciones</div>`;
   if (sec === 'registro') {
     root.innerHTML = `<div style="max-width:1440px;margin:0 auto">${head}${nav}${bar.replace('__SEGV__', '')}${TAR_STATE.filAb ? `<div class="ad-v2">${tdFiltros_(TAR_STATE.list.slice())}</div>` : ''}<div id="tar-content">${tarRegistroHtml_()}</div></div>`;
@@ -61147,11 +61146,12 @@ window.tdIGPlantillaHecha_ = function (key, pc) {
   const fin = () => { TAR_STATE._sinDr = true; try { tarRender(); } finally { TAR_STATE._sinDr = false; } };
   if (nuevo) Promise.resolve(tarSaveOcur_(id, iso, { Estado: nuevo })).then(() => { fin(); if (nuevo === 'Resuelto') tdIGPreguntaSig_(id); }).catch(() => {}); else fin();
 };
+window.tdSecIr_ = function (k) { TAR_STATE.sub = k; const m = document.getElementById('module-tareas'); if (m && !m.classList.contains('hidden')) tdRender_(); else switchModule('tareas'); }; // v2842: «Inventarios» y «Recordatorios» son secciones del menú de Operaciones
 function tdTablero_(O, dia) {
   ckVCss_();
   const lvSub = TAR_STATE.sub !== 'rec'; // Inventarios: sin «Por estado» (ya no aplica); Recordatorios conserva todas las vistas
-  const v0 = TAR_STATE.vista === 'clas' ? 'propiedad' : TAR_STATE.vista; let vista = (lvSub && v0 === 'inventario') || CK_VISTAS.some(v => v[0] === v0) ? v0 : 'estado'; if (lvSub && (vista === 'estado' || vista === 'usuario')) vista = 'inventario'; // Inventarios ya no tiene «Por usuario»
-  TAR_STATE._segV = lvSub ? `<div class="ad-seg"><span>Vista</span>${[['inventario', 'Por inventario'], ['propiedad', 'Por propiedad'], ['tabla', 'Tabla']].map(([k, t]) => `<button type="button" class="${vista === k ? 'on' : ''}" onclick="tdVista_('${k}')">${t}</button>`).join('')}</div>` : ckVistasHtml_(vista, 'tdVista_'); // va en la barra de arriba (tdRender_)
+  const v0 = TAR_STATE.vista === 'clas' ? 'propiedad' : TAR_STATE.vista; let vista = (lvSub && v0 === 'inventario') || CK_VISTAS.some(v => v[0] === v0) ? v0 : 'estado'; if (lvSub && vista !== 'tabla') vista = 'inventario'; // Inventarios ya no tiene «Por usuario»
+  TAR_STATE._segV = lvSub ? `<div class="ad-seg"><span>Vista</span>${[['inventario', 'Por inventario'], ['tabla', 'Tabla']].map(([k, t]) => `<button type="button" class="${vista === k ? 'on' : ''}" onclick="tdVista_('${k}')">${t}</button>`).join('')}</div>${vista === 'tabla' ? (m => `<div class="ad-seg">${[['tipo', '📝 Por tipo'], ['urg', '🚨 Por prioridad']].map(([k, t]) => `<button type="button" class="${m === k ? 'on' : ''}" onclick="TAR_STATE.tbModo='${k}';tdRender_()">${t}</button>`).join('')}</div><div class="ad-seg"><button type="button" class="${m === 'reel' ? 'on' : ''}" onclick="TAR_STATE.tbModo='reel';tdRender_()">🎞️ Reel</button></div>`)(TAR_STATE.tbModo === 'urg' ? 'urg' : TAR_STATE.tbModo === 'reel' ? 'reel' : 'tipo') : ''}` : ckVistasHtml_(vista, 'tdVista_'); // va en la barra de arriba (tdRender_)
   const PW = { 'Crítico': 4, 'Alto': 3, 'Medio': 2, 'Bajo': 1 };
   const urg = r => tdEsIG_(r) ? Math.max(...tdIGAlojs_(r).map(h => tdIGRetraso_(r, h).ret), -1e9) : -1e9;
   const ord = L => L.slice().sort((a, b) => urg(b.r) - urg(a.r) || tdLimAbajo_(a.r) - tdLimAbajo_(b.r) || a.iso.localeCompare(b.iso) || (PW[tdPrioEf_(b.r, b.iso)] || 0) - (PW[tdPrioEf_(a.r, a.iso)] || 0)); // con fecha límite: hasta abajo
@@ -61166,7 +61166,7 @@ function tdTablero_(O, dia) {
   }
   if (vista === 'tabla' && TAR_STATE.sub !== 'rec') { // Tabla de inventarios: «Por tipo» (agrupada por inventario) o «Por urgencia» (todos los campos con hallazgos, sin agrupar)
     const m = TAR_STATE.tbModo === 'urg' ? 'urg' : TAR_STATE.tbModo === 'reel' ? 'reel' : 'tipo';
-    const tog = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px"><div class="ad-seg" style="display:inline-flex">${[['tipo', '📝 Por tipo'], ['urg', '🚨 Por prioridad']].map(([k, t]) => `<button type="button" class="${m === k ? 'on' : ''}" onclick="TAR_STATE.tbModo='${k}';tdRender_()">${t}</button>`).join('')}</div><div class="ad-seg" style="display:inline-flex;margin:0 14px 0 8px"><button type="button" class="${m === 'reel' ? 'on' : ''}" onclick="TAR_STATE.tbModo='reel';tdRender_()">🎞️ Reel</button></div>${tdUfBarHtml_()}</div>`;
+    const tog = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px">${tdUfBarHtml_()}</div>`;
     return tog + (m === 'reel' ? tdReel_(O) : m === 'urg' ? tdTablaUrg_(O, vac) : tdTablaLv_(O, vac)); }
   if (vista === 'tabla') {
     const cl = [...new Set(O.map(x => x.r.Clasificacion || TAR_SIN))].sort((a, b) => a === TAR_SIN ? 1 : b === TAR_SIN ? -1 : a.localeCompare(b, 'es'));
