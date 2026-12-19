@@ -9313,9 +9313,10 @@ function clNavHtml_(act) {
 }
 // v2672 · lista desplegable del submenú de «Tareas» (flotante bajo la pestaña)
 function clSubMenuCerrar_() { const m = document.getElementById('cl-submenu'); if (m) m.remove(); if (window._clSubOff) { const off = window._clSubOff; window._clSubOff = null; off(); } }
+function clSubCss_() { if (!document.getElementById('cl-submenu-css')) { const st = document.createElement('style'); st.id = 'cl-submenu-css'; st.textContent = '#cl-submenu{position:fixed;z-index:9000;min-width:220px;padding:8px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.16);font-family:Inter,system-ui,sans-serif}#cl-submenu button{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;color:#334155;font:500 13px/1.3 Inter,system-ui,sans-serif;text-align:left;cursor:pointer;white-space:nowrap}#cl-submenu button:hover{background:#f1f5f9}#cl-submenu button.on{background:#eef2ff;color:#4338ca;font-weight:600}#cl-submenu button i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}'; document.head.appendChild(st); } }
 window.clSubMenu_ = function (btn, act) {
   if (document.getElementById('cl-submenu')) return clSubMenuCerrar_();
-  if (!document.getElementById('cl-submenu-css')) { const st = document.createElement('style'); st.id = 'cl-submenu-css'; st.textContent = '#cl-submenu{position:fixed;z-index:9000;min-width:220px;padding:8px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.16);font-family:Inter,system-ui,sans-serif}#cl-submenu button{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;color:#334155;font:500 13px/1.3 Inter,system-ui,sans-serif;text-align:left;cursor:pointer;white-space:nowrap}#cl-submenu button:hover{background:#f1f5f9}#cl-submenu button.on{background:#eef2ff;color:#4338ca;font-weight:600}#cl-submenu button i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}'; document.head.appendChild(st); }
+  clSubCss_();
   const m = document.createElement('div'); m.id = 'cl-submenu'; m.setAttribute('role', 'menu');
   m.innerHTML = CL_SUBS.map(([k, ico, t]) => { const D = AT_DEPTO[k] || {}; return `<button type="button" role="menuitem" class="${k === act ? 'on' : ''}" style="--c:${D.c || '#0f1729'}" onclick="clSubIr_('${k}')"><i></i>${t || D.t}</button>`; }).join('');
   document.body.appendChild(m);
@@ -60808,9 +60809,10 @@ function tdRender_() {
   const nFx = ckFxN_(TAR_STATE.fx, { tipo: '', prio: '' });
   const seg = `<div class="ad-seg"><button type="button" class="${sec === 'tablero' ? 'on' : ''}" onclick="tarSetSection('tablero')">Tablero</button><button type="button" class="${sec === 'registro' ? 'on' : ''}" onclick="tarSetSection('registro')">Registro</button></div>`;
   const _calB = ckCalBtnHtml_(!!TAR_STATE.cal, 'tdToggleCal_()').replace(' ck-ib', ' ck-b').replace('>📅<', '>📅 Calendario<');
-  const bar = `<div class="ck-bar">${ckHam_(TAR_STATE.filAb, nFx, 'TAR_STATE.filAb=!TAR_STATE.filAb;tdRender_()')}
-      <input class="ck-q td-q" type="search" placeholder="🔎 Buscar alojamiento, plantilla, persona…" value="${esc(TAR_STATE.q || '')}" oninput="TAR_STATE.q=this.value;clearTimeout(TAR_STATE._qt);TAR_STATE._qt=setTimeout(()=>{tdRender_();const i=document.querySelector('#module-tareas .td-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)">
-      <span class="ck-sp"></span>__SEGV__
+  const _ham = ckHam_(TAR_STATE.filAb, nFx, 'TAR_STATE.filAb=!TAR_STATE.filAb;tdRender_()').replace('class="ad-ham ', 'style="width:auto;padding:0 12px;gap:6px;white-space:nowrap" class="ad-ham ').replace('>☰', '>☰ Filtros');
+  const bar = `<div class="ck-bar">
+      <input class="ck-q td-q" style="flex:1 1 260px;min-width:200px;max-width:460px" type="search" placeholder="🔎 Buscar alojamiento, plantilla, persona…" value="${esc(TAR_STATE.q || '')}" oninput="TAR_STATE.q=this.value;clearTimeout(TAR_STATE._qt);TAR_STATE._qt=setTimeout(()=>{tdRender_();const i=document.querySelector('#module-tareas .td-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)">
+      ${_ham}__SEGV__
       ${TAR_STATE.sub === 'rec' ? `${_calB}<button type="button" class="aseo-btn ck-pri" style="margin-left:auto" onclick="tarOpenPanel(null,'','Recordatorio')">＋ Recordatorio</button>`
         : !tdGes_() ? _calB : `${_calB}<button type="button" class="aseo-btn ck-pri" style="margin-left:auto" onclick="tarOpenPanel(null,'','IG')" title="Inventario de varios alojamientos con una plantilla">＋ Inventario</button>`}</div>${TAR_STATE.cal ? `<div class="ck-bar" style="margin-top:-4px">${tarPerNavHtml_(ym)}${tarCalSegHtml_()}</div>` : ''}`; // mes con flechitas + Por día/semana/mes: solo con el botón Calendario activo
   const mio = r => typeof clSoloEtiq_ !== 'function' || clSoloEtiq_(tdIGPersT_(r)); const nRec = TAR_STATE.list.filter(r => tarEsRec_(r) && mio(r)).length, nIG = TAR_STATE.list.filter(r => tdEsIG_(r) && mio(r)).length;
@@ -60940,6 +60942,18 @@ window.tdSetDia_ = function (delta) {
 };
 window.tdToggleCal_ = function () { TAR_STATE.cal = !TAR_STATE.cal; if (!['dia', 'semana', 'mes'].includes(TAR_STATE.calView)) TAR_STATE.calView = 'mes'; /* predeterminada: Por mes */ try { localStorage.setItem('tar-cal', TAR_STATE.cal ? '1' : '0'); } catch (_) {} tarRender(); };
 try { TAR_STATE.cal = localStorage.getItem('tar-cal') === '1'; } catch (_) {}
+const TD_VISTAS_LV = [['inventario', '', 'Por inventario'], ['tabla', 'tipo', 'Tabla · Por tipo'], ['tabla', 'urg', 'Tabla · Por prioridad'], ['tabla', 'reel', 'Tabla · Reel']];
+window.tdVistaMenu_ = function (btn) { // v2848: menú desplegable de vistas, igual al submenú de «Tareas»
+  if (document.getElementById('cl-submenu')) return clSubMenuCerrar_();
+  clSubCss_();
+  const v = TAR_STATE.vista === 'tabla' ? 'tabla' : 'inventario', mo = TAR_STATE.tbModo === 'urg' ? 'urg' : TAR_STATE.tbModo === 'reel' ? 'reel' : 'tipo';
+  const m = document.createElement('div'); m.id = 'cl-submenu'; m.setAttribute('role', 'menu');
+  m.innerHTML = TD_VISTAS_LV.map(([k, mm, t]) => `<button type="button" role="menuitem" class="${k === v && (k !== 'tabla' || mm === mo) ? 'on' : ''}" style="--c:#4f46e5" onclick="tdVistaIr_('${k}','${mm}')"><i></i>${t}</button>`).join('');
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+  setTimeout(() => { const f = e => { if (!m.isConnected) return document.removeEventListener('click', f, true); if (e.target && e.target.closest && e.target.closest('.td-vbtn')) return; if (!m.contains(e.target)) { clSubMenuCerrar_(); document.removeEventListener('click', f, true); } }; document.addEventListener('click', f, true); }, 0);
+};
+window.tdVistaIr_ = function (v, mo) { clSubMenuCerrar_(); if (mo) TAR_STATE.tbModo = mo; tdVista_(v); };
 window.tdVista_ = function (v) { TAR_STATE.vista = v; try { localStorage.setItem('tar-vista', v); } catch (_) {} tarRender(); };
 try { TAR_STATE.vista = localStorage.getItem('tar-vista') || 'estado'; } catch (_) {}
 // ── Card compacta: misma distribución que las cards de Aseo / Mantenimiento ──
@@ -61150,7 +61164,7 @@ function tdTablero_(O, dia) {
   ckVCss_();
   const lvSub = TAR_STATE.sub !== 'rec'; // Inventarios: sin «Por estado» (ya no aplica); Recordatorios conserva todas las vistas
   const v0 = TAR_STATE.vista === 'clas' ? 'propiedad' : TAR_STATE.vista; let vista = (lvSub && v0 === 'inventario') || CK_VISTAS.some(v => v[0] === v0) ? v0 : 'estado'; if (lvSub && vista !== 'tabla') vista = 'inventario'; // Inventarios ya no tiene «Por usuario»
-  TAR_STATE._segV = lvSub ? `<span style="font-size:12.5px;font-weight:700;color:#475569;white-space:nowrap">Vista</span><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="ad-seg">${[['inventario', 'Por inventario'], ['tabla', 'Tabla']].map(([k, t]) => `<button type="button" class="${vista === k ? 'on' : ''}" onclick="tdVista_('${k}')">${t}</button>`).join('')}</div>${vista === 'tabla' ? (m => `<div class="ad-seg">${[['tipo', '📝 Por tipo'], ['urg', '🚨 Por prioridad']].map(([k, t]) => `<button type="button" class="${m === k ? 'on' : ''}" onclick="TAR_STATE.tbModo='${k}';tdRender_()">${t}</button>`).join('')}</div></div><div class="ad-seg" style="align-self:flex-start"><button type="button" class="${m === 'reel' ? 'on' : ''}" onclick="TAR_STATE.tbModo='reel';tdRender_()">🎞️ Reel</button></div>`)(TAR_STATE.tbModo === 'urg' ? 'urg' : TAR_STATE.tbModo === 'reel' ? 'reel' : 'tipo') : '</div>'}` : ckVistasHtml_(vista, 'tdVista_'); // va en la barra de arriba (tdRender_)
+  TAR_STATE._segV = lvSub ? `<button type="button" class="aseo-btn ck-b td-vbtn" aria-haspopup="true" onclick="tdVistaMenu_(this)" title="Cambiar la vista">Vista<span style="font-weight:500;opacity:.75"> · ${(TD_VISTAS_LV.find(x => x[0] === vista && (vista !== 'tabla' || x[1] === (TAR_STATE.tbModo === 'urg' ? 'urg' : TAR_STATE.tbModo === 'reel' ? 'reel' : 'tipo'))) || TD_VISTAS_LV[0])[2]}</span> <span style="font-size:10px">▾</span></button>` : ckVistasHtml_(vista, 'tdVista_'); // va en la barra de arriba (tdRender_)
   const PW = { 'Crítico': 4, 'Alto': 3, 'Medio': 2, 'Bajo': 1 };
   const urg = r => tdEsIG_(r) ? Math.max(...tdIGAlojs_(r).map(h => tdIGRetraso_(r, h).ret), -1e9) : -1e9;
   const ord = L => L.slice().sort((a, b) => urg(b.r) - urg(a.r) || tdLimAbajo_(a.r) - tdLimAbajo_(b.r) || a.iso.localeCompare(b.iso) || (PW[tdPrioEf_(b.r, b.iso)] || 0) - (PW[tdPrioEf_(a.r, a.iso)] || 0)); // con fecha límite: hasta abajo
@@ -61165,7 +61179,7 @@ function tdTablero_(O, dia) {
   }
   if (vista === 'tabla' && TAR_STATE.sub !== 'rec') { // Tabla de inventarios: «Por tipo» (agrupada por inventario) o «Por urgencia» (todos los campos con hallazgos, sin agrupar)
     const m = TAR_STATE.tbModo === 'urg' ? 'urg' : TAR_STATE.tbModo === 'reel' ? 'reel' : 'tipo';
-    const tog = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px">${tdUfBarHtml_()}</div>`;
+    const tog = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px"><span style="font:700 11px Inter,system-ui,sans-serif;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-right:2px">Filtrar por</span>${tdUfBarHtml_()}</div>`;
     return tog + (m === 'reel' ? tdReel_(O) : m === 'urg' ? tdTablaUrg_(O, vac) : tdTablaLv_(O, vac)); }
   if (vista === 'tabla') {
     const cl = [...new Set(O.map(x => x.r.Clasificacion || TAR_SIN))].sort((a, b) => a === TAR_SIN ? 1 : b === TAR_SIN ? -1 : a.localeCompare(b, 'es'));
