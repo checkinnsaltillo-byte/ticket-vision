@@ -9284,7 +9284,7 @@ if (!window._rtHashListener) {
 const CL_BZW_OFF = true; // Breezeway desactivado por el momento (botón gris, sin acción)
 function clPuede_(m) { return !window.SYS_ALLOWED || window.SYS_ALLOWED.has(m); }
 // Secciones: ✅ Tareas (submenú por tipo) · 🚨 Incidencias · 🧳 Objetos olvidados · 🗓️ Pendientes; 📋 Plantillas aparte a la derecha.
-const CL_SUBS = [['todos', '📋', 'Todos'], ['limpieza', '', 'Limpieza e inspección'], ['mantenimiento'], ['administrativo'], ['insumos']]; // v2669: Limpieza e Inspección en una sola subsección
+const CL_SUBS = [['todos', '📋', 'Todos'], ['limpieza', '', 'Limpieza e inspección'], ['mantenimiento'], ['administrativo'], ['insumos'], ['inventario', '', 'Levantamientos de inventarios']]; // v2669: Limpieza e Inspección en una sola subsección
 function clSubOk_(sub, tipo) { return !sub || tipo === sub || (sub === 'limpieza' && tipo === 'inspeccion'); }
 function clNavHtml_(act) {
   ck2EnsureCss_();
@@ -70145,7 +70145,8 @@ function axSrvSeg_(cur, fn) { return `<div class="ad-steps" style="grid-template
 window.axSetSrv_ = function (k, hid, v) { axSet_(k, axSrvPatch_(v), hid); };
 // Chip único en la card: Tipo de tarea (categoría) › Tipo de servicio (subcategoría).
 function axCatHtml_(depto, k, autoCO) {
-  const D = AT_DEPTO[depto] || AT_DEPTO.limpieza, S = AX_SRV.find(x => x[0] === axSrv_(k, autoCO)) || AX_SRV[3];
+  const D = AT_DEPTO[depto] || AT_DEPTO.limpieza; let S = AX_SRV.find(x => x[0] === axSrv_(k, autoCO)) || AX_SRV[3];
+  if (depto === 'inventario') { const t = (ASEO.tareas || {})[String(k || '').replace(/^T/, '')] || {}; S = ['inv', '📝 ' + (((ASEO.pl && ASEO.pl.lista && ASEO.pl.lista[t.plantilla]) || {}).titulo || (t.inv && t.inv.nom) || 'Inventario'), D.c]; } // tipo de servicio = nombre del inventario/plantilla
   return `<span class="ax-cat" style="--cc:${D.c};--sc:${S[2] === '#9aa1ad' ? '#6b7280' : S[2]}" title="Tipo de tarea: ${D.t} › Tipo de servicio: ${S[1].replace(/^\S+\s/, '')}"><span class="t">${D.ico} ${D.t}</span><span class="a">›</span><span class="s">${S[1]}</span></span>`;
 }
 // Detalle de la card: «Tipo de tarea *» (arriba de «Tipo de servicio»). Sin fn = fijo (las cards de aseo de reservas siempre son Limpieza).
@@ -70856,7 +70857,7 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   ASEO._kpiL = {};
   const kItem = I => {
     const aloj = String(I.aloj || '').replace(/^Calle\s+/i, ''), code = I.corto || aloj || '—', pers = [...new Set([...(I.pA || []), ...(I.pI || [])])].map(n => aseoNombreCorto_(String(n).replace(/\s*\(WhatsApp\)\s*$/, ''))).join(', ');
-    const cat = (() => { try { return bwCatPlain_(axCatHtml_(I.depto, I.asigId, !!(I.g && I.g.sal && I.g.sal.length))); } catch (_) { return ''; } })();
+    const cat = (() => { try { return bwCatPlain_(I.tarea ? (I.t.rt ? axCatHtml_('mantenimiento', 'R' + I.t.rtId, false) : axCatHtml_(I.t.depto, 'T' + I.t.id, false)) : axCatHtml_(I.depto, I.asigId, !!(I.g && I.g.sal && I.g.sal.length))); } catch (_) { return ''; } })();
     if (!I.tarea) return { dk: I.k, code, aloj, pers, cat, entra: !!(I.g && I.g.ent && I.g.ent.length), est: adEstObj_(I.selE).t, open: `adAbrir_('${String(I.k).replace(/'/g, '')}')` };
     const t = I.t, dia = I.dia || hoy;
     return { dk: t.rt ? 'R' + t.rtId : 'T' + t.id, code, pers, cat, aloj: (t.titulo || aloj), est: t.rt ? 'Mantenimiento' : adEstObj_(I.selE).t, open: t.rt ? `rtAbrirA_('${t.rtId}','${dia}')` : `atAbrir_('${t.id}','${dia}')` };
@@ -71551,7 +71552,7 @@ function atDeptoSeg_(cur, fn) {
   return `<label class="at-l">Tipo de tarea <i>*</i></label><div class="ad-steps" style="grid-template-columns:repeat(3,1fr)">${Object.entries(AT_DEPTO).filter(([k]) => !(typeof clModoPersonal_ === 'function' && clModoPersonal_()) || k === 'limpieza' || k === 'inspeccion').map(([k, D]) => `<button type="button" class="${cur === k ? 'on' : ''}" style="--c:${D.c}" onclick="${fn}('${k}')">${D.ico} ${D.t}</button>`).join('')}</div>`;
 }
 // Homologado con los motivos de Incidencias: Limpieza · Inspección · Insumos · Mantenimiento.
-const AT_DEPTO = { limpieza: { t: 'Limpieza', ico: '🧹', c: '#0ea5e9' }, inspeccion: { t: 'Inspección', ico: '🔍', c: '#8b5cf6' }, insumos: { t: 'Insumos', ico: '📦', c: '#16a34a' }, mantenimiento: { t: 'Mantenimiento', ico: '🔧', c: '#f97316' }, administrativo: { t: 'Administrativo', ico: '🗂️', c: '#0f766e' } };
+const AT_DEPTO = { limpieza: { t: 'Limpieza', ico: '🧹', c: '#0ea5e9' }, inspeccion: { t: 'Inspección', ico: '🔍', c: '#8b5cf6' }, insumos: { t: 'Insumos', ico: '📦', c: '#16a34a' }, mantenimiento: { t: 'Mantenimiento', ico: '🔧', c: '#f97316' }, administrativo: { t: 'Administrativo', ico: '🗂️', c: '#0f766e' }, inventario: { t: 'Inventario', ico: '📝', c: '#7c3aed' } }; // v2855: «Inventario» = levantamiento de un inventario en un alojamiento (tarea.inv)
 const AT_PRIO = [null, { t: 'El más bajo', ico: '↓↓', c: '#8b5cf6' }, { t: 'Bajo', ico: '↓', c: '#2563eb' }, { t: 'Mediano', ico: '◇', c: '#059669' }, { t: 'Alto', ico: '↑', c: '#ea580c' }, { t: 'Urgente', ico: '‼', c: '#dc2626' }];
 const AT_DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const AT_ORD = ['', '1.º', '2.º', '3.º', '4.º', '5.º'];
@@ -71686,7 +71687,7 @@ function atCard_(I) {
     ${axFila_('T' + t.id, false, t.hid, I.dia)}
     </div>
     <div class="r3">${RC.ns}<span class="sp"></span>${typeof clModoPersonal_ === 'function' && clModoPersonal_() && !clEsSup_() ? '' : (t.depto === 'limpieza' ? rbCardRetBtn_('T' + t.id, I._dia || aseoDia_()) : '') + axIncMini_('T' + t.id, t.hid, I.dia)}${(t.adjuntos || []).length ? `<span class="ad-gd">📎 ${t.adjuntos.length}</span>` : ''}<button type="button" class="ad-det" onclick="event.stopPropagation();atAbrir_('${pcEsc(t.id)}','${I.dia}')">Detalles</button></div>
-    ${adEstRapido_(I.key, '', I.selE, true, t.depto !== 'limpieza')}${plBarra_(plDe_(t.depto, axSrv_('T' + t.id, false), t.plantilla), I.key, I.selE)}
+    ${adEstRapido_(I.key, '', I.selE, true, t.depto !== 'limpieza')}${plBarra_(plDe_(t.depto, axSrv_('T' + t.id, false), t.plantilla), atPlK_(t, I.key), I.selE)}
   </div>`;
 }
 window.atAbrir_ = function (id, dia, origen) {
@@ -71741,7 +71742,7 @@ function atPintar_(nuevo) {
   const sig = pasos[Math.min(pasos.length - 1, pasos.findIndex(e => e.k === adEstBase_(I.selE)) + 1)];
   const plPid = plDe_(t.depto, axSrv_('T' + t.id, false), t.plantilla), plObj = plPid && ASEO.pl && ASEO.pl.lista ? ASEO.pl.lista[plPid] : null;
   const fullOk = !!plObj && !(typeof clModoPersonal_ === 'function' && clModoPersonal_()), fullOn = fullOk && !!ASEO._drFull && ASEO._drFullId === 'T' + t.id; // v2818: pantalla completa de la plantilla (solo administradores)
-  ASEO._drFullKey = fullOn ? String(I.key) : ''; dr.classList.toggle('full', fullOn);
+  ASEO._drFullKey = fullOn ? String(atPlK_(t, I.key)) : ''; dr.classList.toggle('full', fullOn);
   const btnX = fullOk ? `<button type="button" class="ad-exp ad-expt" onclick="adFull_()" title="${fullOn ? 'Reducir la ventana' : 'Ampliar a pantalla completa'}">${fullOn ? '→ Reducir' : '← Expandir'}</button>` : '';
   dr.innerHTML = `<div class="ad-dh"><div class="r"><span class="code">${pcEsc(I.corto || '—')}</span><span class="t">${pcEsc(I.aloj)}</span>${btnX}<button type="button" class="ad-close" onclick="adCerrar_()">✕</button></div>
       <div class="ad-tt">${D.ico} ${pcEsc(t.titulo)}</div>
@@ -76143,7 +76144,7 @@ function ivpDestSet_(tels) {
 function ivpPieHtml_() {
   const tels = typeof arptTels_ === 'function' ? arptTels_() : []; ivpDestSet_(tels);
   const _au = ivpaHtml_(), _ab = IVP.wa || /ivpa-s/.test(_au);
-  return `<div class="ivp-x ivp-pie" style="${_ab ? 'position:static' : ''}">${ivpaK_() === 'mant' ? `<button type="button" class="ad-bt pri" style="flex:1 1 100%;justify-content:center;text-align:center;box-sizing:border-box;background:#4f46e5;border-color:#4f46e5" title="Crea una tarea de mantenimiento por cada elemento seleccionado que aún no tenga tarea" onclick="ivpGenerar_()">✅ Validar y generar tareas</button>` : ''}<button type="button" class="ad-bt" onclick="ivpDescargar_()">⬇ Descargar PDF</button>
+  return `<div class="ivp-x ivp-pie" style="${_ab ? 'position:static' : ''}"><button type="button" class="ad-bt pri" style="flex:1 1 100%;justify-content:center;text-align:center;box-sizing:border-box;background:#4f46e5;border-color:#4f46e5" title="Crea una tarea por cada elemento seleccionado que aún no tenga tarea" onclick="ivpGenerar_()">✅ Validar y generar tareas</button><button type="button" class="ad-bt" onclick="ivpDescargar_()">⬇ Descargar PDF</button>
     <button type="button" class="ad-bt pri" style="background:#16a34a;border-color:#16a34a" onclick="ivpWa_()">📲 Enviar por WhatsApp</button>
     ${IVP.wa ? `<div class="ivp-wa"><div class="ivp-wl">¿A quién se envía? · <span id="ivp-ddl">${ivpDdLbl_()}</span></div>
       <div class="ivp-wo">${tels.map(x => `<div class="ivp-o ${IVP.dest.has(x.t) ? 'on' : ''}" onclick="ivpDest_(this,'${x.t}')"><i>✓</i>${pcEsc(x.n)}</div>`).join('') || '<div class="rb-s" style="margin:6px 8px">Nadie del personal tiene celular capturado.</div>'}</div>
@@ -76165,7 +76166,7 @@ function ivpInvHtml_(dia) {
   const A = ivpInvDatos_(dia); IVP.A = A;
   const tit = `<div class="ivp-t">📝 Inventarios por levantar · ${pcEsc(aseoDiaTxt_(dia))}</div><div class="rb-s">Inventarios vencidos o que vencen en los próximos 3 días, solo en alojamientos sin reserva el ${pcEsc(aseoDiaTxt_(dia))}. ${A.sinRes ? '⚠ No se pudieron leer las reservas: se muestran todos los alojamientos.' : A.nOc ? `${A.nOc} con huésped ese día no se listan.` : ''}</div>`;
   if (!A.n) return `${tit}<div class="rb-s">Ningún inventario vence en los próximos 3 días en alojamientos disponibles.</div>`;
-  const grupos = A.grupos.map((g, gi) => `<div class="ivp-g"><div class="ivp-gh" onclick="ivpCol_(this,'i${pcEsc(g.r.ID)}')">${ivpAr_('i' + g.r.ID)}${ivpCk_(`data-g="${gi}" onclick="event.stopPropagation();ivpSelG_(${gi})"`)}<span class="nm">📝 ${pcEsc(g.nom)}</span><em>${g.items.length} alojamiento${g.items.length === 1 ? '' : 's'}${g.nV ? ` · ${g.nV} vencido${g.nV === 1 ? '' : 's'}` : ''}</em></div><div class="ivp-gb" style="${ivpAb_('i' + g.r.ID) ? '' : 'display:none'}">${g.items.map(x => `<div class="ivp-ir" data-s="${pcEsc(g.r.ID + '|' + x.hid)}">${ivpCk_(`data-k="${pcEsc(g.r.ID + '|' + x.hid)}" onclick="ivpSel_(this.dataset.k)"`)}<b class="cd">${pcEsc(String(x.a.corto || x.hid).toUpperCase())}</b><span class="nm">${pcEsc(String(x.a.nombre || '').replace(/^Calle\s+/i, ''))}</span>${tdIGRetHtml_(x.R, true)}${ivpAsgChip_(g.r.ID + '|' + x.hid, x.pers)}<a href="${pcEsc('https://www.check-inn.mx/admin/?lv=' + encodeURIComponent([g.r.ID, x.hid, ''].join('~')) + '#tareas')}" target="_blank" rel="noopener">🔗 Ver levantamiento</a></div>`).join('')}</div></div>`).join('');
+  const grupos = A.grupos.map((g, gi) => `<div class="ivp-g"><div class="ivp-gh" onclick="ivpCol_(this,'i${pcEsc(g.r.ID)}')">${ivpAr_('i' + g.r.ID)}${ivpCk_(`data-g="${gi}" onclick="event.stopPropagation();ivpSelG_(${gi})"`)}<span class="nm">📝 ${pcEsc(g.nom)}</span><em>${g.items.length} alojamiento${g.items.length === 1 ? '' : 's'}${g.nV ? ` · ${g.nV} vencido${g.nV === 1 ? '' : 's'}` : ''}</em></div><div class="ivp-gb" style="${ivpAb_('i' + g.r.ID) ? '' : 'display:none'}">${g.items.map(x => `<div class="ivp-ir" data-s="${pcEsc(g.r.ID + '|' + x.hid)}">${ivpCk_(`data-k="${pcEsc(g.r.ID + '|' + x.hid)}" onclick="ivpSel_(this.dataset.k)"`)}<b class="cd">${pcEsc(String(x.a.corto || x.hid).toUpperCase())}</b><span class="nm">${pcEsc(String(x.a.nombre || '').replace(/^Calle\s+/i, ''))}</span>${tdIGRetHtml_(x.R, true)}${ivpAsgChip_(g.r.ID + '|' + x.hid, x.pers)}${ivpInvTarea_(tdIGKey_(g.r, x.hid, dia)) ? '<small style="color:#15803d;font-weight:800">✓ Tarea generada</small>' : ''}<a href="${pcEsc('https://www.check-inn.mx/admin/?lv=' + encodeURIComponent([g.r.ID, x.hid, ''].join('~')) + '#tareas')}" target="_blank" rel="noopener">🔗 Ver levantamiento</a></div>`).join('')}</div></div>`).join('');
   return `${tit}${ivpSelBar_()}<div class="rb-s">${A.grupos.length} inventario${A.grupos.length === 1 ? '' : 's'} · ${A.n} alojamiento${A.n === 1 ? '' : 's'} disponible${A.n === 1 ? '' : 's'}${A.nV ? ` · ${A.nV} ya vencido${A.nV === 1 ? '' : 's'}` : ''}.</div>${grupos}${ivpPieHtml_()}`;
 }
 // ── v2852: modo edición — elegir con casillas qué entra al PDF y al envío (predeterminado: todo) ──
@@ -76257,9 +76258,22 @@ window.ivpAsg_ = function (btn) { const e = window.event; if (e) e.stopPropagati
   document.body.appendChild(p); const r = btn.getBoundingClientRect(); p.style.left = Math.max(8, Math.min(innerWidth - 278, r.left)) + 'px'; p.style.top = (r.bottom + 4 + p.offsetHeight > innerHeight ? Math.max(8, r.top - p.offsetHeight - 4) : r.bottom + 4) + 'px';
   setTimeout(() => { IVP._asgOff = ev => { if (!p.contains(ev.target) && ev.target !== btn) ivpAsgCerrar_(); }; document.addEventListener('mousedown', IVP._asgOff, true); }, 0); };
 window.ivpAsgT_ = function (el, i) { const n = (IVP._asgN || [])[i], L = ivpAsgGet_(IVP._asgKey), j = L.indexOf(n); if (j >= 0) L.splice(j, 1); else L.push(n); (IVP.asg[ivpaK_()])[IVP._asgKey] = L; el.classList.toggle('on', L.includes(n)); const b = IVP._asgBtn; if (b && b.isConnected) { b.textContent = ivpAsgTxt_(L); b.classList.toggle('on', L.length > 0); } }; // sin re-dibujar la lista
+function ivpInvTarea_(key) { return Object.values(ASEO.tareas || {}).find(t => t && t.inv && t.inv.key === key); } // tarea «Inventario» ya generada para ese levantamiento
 window.ivpGenerar_ = async function () {
   const k = ivpaK_(), S = ivpSelDatos_(k), dia = (S && S.dia) || aseoHoyIso_(); if (IVP.busy) return; if (!S || !S.n) return ivpMsg_('No hay elementos seleccionados.', '#b91c1c');
-  if (k !== 'mant') return;
+  if (k !== 'mant') { // Inventarios: una tarea «Inventario» por alojamiento, con la plantilla del inventario y ligada a su levantamiento
+    if (!ASEO.tareas && typeof aseoRefresh_ === 'function') { ivpMsg_('Leyendo las tareas…'); await aseoRefresh_().catch(() => {}); }
+    const L = S.grupos.flatMap(g => g.items.map(x => ({ g, x, key: tdIGKey_(g.r, x.hid, dia) }))), nue = L.filter(o => !ivpInvTarea_(o.key)), ya = L.length - nue.length;
+    if (!nue.length) return ivpMsg_('Todos los elementos seleccionados ya tienen tarea generada.', '#b45309');
+    if (!confirm(`Se crearán ${nue.length} tarea${nue.length === 1 ? '' : 's'} de levantamiento de inventario con fecha ${aseoDiaTxt_(dia)}${ya ? ` (${ya} ya tenían tarea y se omiten)` : ''}. ¿Continuar?`)) return;
+    IVP.busy = true; let ok = 0, mal = 0; const user = (typeof currentUser !== 'undefined' && currentUser) || '';
+    try { for (const o of nue) { const x = o.x, g = o.g, cod = String(x.a.corto || x.hid).toUpperCase(); ivpMsg_(`Creando tareas… ${ok + mal + 1} de ${nue.length}`);
+        try { const tarea = { hid: String(x.hid), depto: 'inventario', problema: false, prioridad: ['critica', 'alta', 'media', 'baja'].includes(x.R.prio) ? x.R.prio : 'media', titulo: `${g.nom} · ${cod}`, desc: `Levantamiento del inventario «${g.nom}» · ${cod} ${String(x.a.nombre || '').replace(/^Calle\s+/i, '')}\n${ivpInvEst_(x.R)} (fecha límite ${aseoDiaTxt_(x.R.lim)})`, fecha: dia, hora: '', repite: null, asignados: ivpAsgGet_(g.r.ID + '|' + x.hid).slice(), etiquetas: [], adjuntos: [], reserva: '', plantilla: g.r.Plantilla || '', inv: { id: g.r.ID, hid: String(x.hid), key: o.key, nom: g.nom } };
+          const r = await fetch(`${BACKEND}/aseo/tarea`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tarea, user }) }).then(r => r.json()); if (!r.ok) throw new Error(r.error || 'error');
+          (ASEO.tareas = ASEO.tareas || {})[r.tarea.id] = Object.assign({ inv: tarea.inv }, r.tarea, { adjuntos: [], refs: [] }); ok++;
+        } catch (e) { mal++; console.warn('[ivp] tarea inv', e); } }
+    } finally { IVP.busy = false; }
+    IVP.msg = `${ok} tarea${ok === 1 ? '' : 's'} creada${ok === 1 ? '' : 's'} en Tareas › Levantamientos de inventarios.${mal ? ` ${mal} no se pudieron crear.` : ''}`; IVP.msgC = mal ? '#b91c1c' : '#15803d'; ASEO.calSig = ''; rbDrPintar_(); return; }
   const L = S.grupos.flatMap(g => g.items.map(x => ({ g, x }))), nue = L.filter(o => !o.x.T), ya = L.length - nue.length;
   if (!nue.length) return ivpMsg_('Todos los elementos seleccionados ya tienen tarea generada.', '#b45309');
   if (!confirm(`Se crearán ${nue.length} tarea${nue.length === 1 ? '' : 's'} de mantenimiento con fecha ${aseoDiaTxt_(dia)}${ya ? ` (${ya} ya tenían tarea y se omiten)` : ''}. ¿Continuar?`)) return;
@@ -76950,7 +76964,8 @@ function plFullMontar_(dr, curKey) { const db = dr.querySelector('.ad-db'), w = 
   if (ver) { ASEO._drFullKey = ver; w.remove(); pl.innerHTML = `<div class="ad-hint" style="margin:0 0 10px;color:#b45309">Estás viendo un levantamiento anterior. <a href="#" style="color:#4f46e5;font-weight:600" onclick="event.preventDefault();plHistVer_('')">Ir al actual ›</a></div>` + (plBox_((plIdxGet_(ver) || {}).pl, ver, null) || '<div class="ad-hint">Este levantamiento no tiene plantilla.</div>'); }
   else pl.appendChild(w);
   db.innerHTML = ''; hs.innerHTML = plHistHtml_(curKey, ver || curKey); db.appendChild(hs); db.appendChild(pl); }
-function plTareaBox_(t, key) { return t ? plBox_(plDe_(t.depto, axSrv_('T' + t.id, false), t.plantilla), key, { id: key, hid: '' }) : ''; }
+function atPlK_(t, key) { return (t && t.inv && t.inv.key) || key; } // v2855: llave de respuestas de la plantilla
+function plTareaBox_(t, key) { return t ? plBox_(plDe_(t.depto, axSrv_('T' + t.id, false), t.plantilla), atPlK_(t, key), { id: key, hid: '' }) : ''; }
 function plBox_(pid, key, ctx) {
   if (!pid) return '';
   if (ctx) (ASEO.pl.ctx = ASEO.pl.ctx || {})[key] = ctx; // a qué estado de card/tarea corresponde (auto «Terminado» > 90 %)

@@ -11183,7 +11183,7 @@ app.post("/aseo/tarea", async (req, res) => {
     const titulo = txt(b.titulo, 140);
     const sinFecha = b.fecha === "" && !b.repite; // tarea «sin fecha»: se programa después arrastrándola en la vista Semana
     if (!titulo || !(iso.test(String(b.fecha || "")) || sinFecha)) return res.status(400).json({ ok: false, error: "Faltan título o fecha" }); // alojamiento opcional
-    const depto = ["limpieza", "inspeccion", "insumos", "mantenimiento", "administrativo"].includes(b.depto) ? b.depto : "limpieza";
+    const depto = ["limpieza", "inspeccion", "insumos", "mantenimiento", "administrativo", "inventario"].includes(b.depto) ? b.depto : "limpieza";
     const R = b.repite, ints = (L, a, z) => [...new Set((Array.isArray(L) ? L : []).map(Number).filter(n => Number.isInteger(n) && n >= a && n <= z))];
     const rp = R && Array.isArray(R.dias_semana) && ["semanal", "mensual", "bimestral"].includes(R.tipo) // «Recurrente» (mismo modelo que Pendientes)
       ? { tipo: R.tipo, dias_semana: ints(R.dias_semana, 0, 6), dias_mes: ints(R.dias_mes, 1, 31), fin: iso.test(String(R.fin || "")) ? R.fin : "", limite: !!R.limite, vigencia: ["Activa", "Pausada", "Cancelada"].includes(R.vigencia) ? R.vigencia : "Activa" }
@@ -11203,12 +11203,13 @@ app.post("/aseo/tarea", async (req, res) => {
         refs: (Array.isArray(b.refs) ? b.refs : []).filter(a => a && /^(aseo\/adjuntos|incidencias\/fotos)\//.test(a.k)).slice(0, 40).map(a => ({ k: a.k, nombre: txt(a.nombre, 120), tipo: txt(a.tipo, 80) || "image/jpeg", ...(a.tk && /^(aseo\/adjuntos|incidencias\/fotos)\//.test(a.tk) ? { tk: a.tk } : {}) })), // 2026-10-23: fotos de referencia (p. ej. las del hallazgo de un inventario)
         reserva: String(b.reserva || "").replace(/\D/g, "").slice(0, 20),
         plantilla: String(b.plantilla || "").replace(/[^\w-]/g, "").slice(0, 40), // Plantilla (formulario) asignada a la tarea
+        inv: b.inv && typeof b.inv === "object" && b.inv.key ? { id: txt(b.inv.id, 60), hid: String(b.inv.hid || "").replace(/\D/g, "").slice(0, 20), key: txt(b.inv.key, 100), nom: txt(b.inv.nom, 100) } : (prev && prev.inv) || undefined, // levantamiento de inventario que se llena con esta tarea (depto "inventario")
         lv: b.lv && typeof b.lv === "object" && b.lv.key ? { id: txt(b.lv.id, 60), hid: String(b.lv.hid || "").replace(/\D/g, "").slice(0, 20), item: txt(b.lv.item, 40), key: txt(b.lv.key, 80), campo: txt(b.lv.campo, 160) } : (prev && prev.lv) || undefined, // hallazgo de inventario que la originó
         by: prev ? prev.by : user, at: prev ? prev.at : new Date().toISOString(), editBy: prev ? user : "", editAt: prev ? new Date().toISOString() : "" };
       return d[id];
     });
     _aseo.tareasTs = Date.now();
-    { const TIPO = { limpieza: "Limpieza", inspeccion: "Inspección", insumos: "Insumos", mantenimiento: "Mantenimiento", administrativo: "Administrativo" }, rep = r => r ? `${r.tipo}${r.tipo === "cada" ? " " + r.n + " días" : ""}${Array.isArray(r.dias_semana) ? " " + (r.tipo === "semanal" ? r.dias_semana : r.dias_mes).join(",") + (r.limite ? " (fecha límite)" : "") + " " + r.vigencia : ""}${r.fin ? " hasta " + r.fin : ""}` : "No";
+    { const TIPO = { limpieza: "Limpieza", inspeccion: "Inspección", insumos: "Insumos", mantenimiento: "Mantenimiento", administrativo: "Administrativo", inventario: "Inventario" }, rep = r => r ? `${r.tipo}${r.tipo === "cada" ? " " + r.n + " días" : ""}${Array.isArray(r.dias_semana) ? " " + (r.tipo === "semanal" ? r.dias_semana : r.dias_mes).join(",") + (r.limite ? " (fecha límite)" : "") + " " + r.vigencia : ""}${r.fin ? " hasta " + r.fin : ""}` : "No";
       if (nueva) _histAdd("T:" + id, [["Creada", "", titulo]], user);
       else _histAdd("T:" + id, [["Título", tPrev.titulo, out.titulo], ["Descripción", tPrev.desc, out.desc], ["Tipo de tarea", TIPO[tPrev.depto] || tPrev.depto, TIPO[out.depto] || out.depto],
         ["Fecha", tPrev.fecha, out.fecha], ["Hora", tPrev.hora || "Sin hora", out.hora || "Sin hora"], ["Prioridad", tPrev.prioridad, out.prioridad], ["Asignados", (tPrev.asignados || []).join(", ") || "Sin asignar", (out.asignados || []).join(", ") || "Sin asignar"],
