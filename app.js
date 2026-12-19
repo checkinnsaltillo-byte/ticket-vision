@@ -70671,7 +70671,7 @@ function adCard_(I) {
   const movS = ASEO.simple ? bwMov_(I, mov, info ? '' : nsChip) : '';
   if (ASEO.simple) // Vista «Simple»: nombre corto · Sale/Entra · tipo y servicio · no ha desalojado · ＋⚠ · prioridad · estados
     return `<div class="ad-card tipo est-tint ad-simp bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''} ${info ? 'ad-info' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" ${abre}>
-    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, `<span class="bw-cf">${catP}</span><span class="bw-cc">${catH}</span>`, `<em class="bw-cd">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</em><i class="bw-pz">${prioH}</i>`)}
+    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, bwCatDual_(catP), `<em class="bw-cd">${pcEsc(I.corto || String(I.aloj || '—').replace(/^Calle\s+/i, ''))}</em><i class="bw-pz">${prioH}</i>`)}
     <div class="bw-top"><div class="r1">${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${bwAvisoFlag_(I, true)}</div>
     ${topChH}
     ${axvChipRow_(I)}
@@ -70688,7 +70688,7 @@ function adCard_(I) {
     ${info ? '' : adEstRapido_(I.asigId, I.hid, I.selE, false, false) + plB}
   </div>`;
   return `<div class="ad-card tipo est-tint bw ${I.fantasma ? 'ghost' : ''} ${I.noSale ? 'alert' : ''} ${sel ? 'sel' : ''} ${info ? 'ad-info' : ''}" style="--tc:${AT_DEPTO[I.depto].c};--sc:${adEstC_(I.selE)}" data-k="${pcEsc(I.k)}" data-dep="${I.depto || ''}" ${abre}>
-    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, `<span class="bw-cf">${catP}</span><span class="bw-cc">${catH}</span>`, `<em class="bw-cd">${pcEsc(I.corto || '—')}</em><i class="bw-pz">${prioH}</i>`)}
+    ${bwBand_(I._dia || aseoDia_(), adEstObj_(I.selE).t, bwCatDual_(catP), `<em class="bw-cd">${pcEsc(I.corto || '—')}</em><i class="bw-pz">${prioH}</i>`)}
     <div class="bw-top"><div class="r1">${I.depto === 'limpieza' && I.hid ? rbCardRetHtml_('A' + I.hid, I._dia || aseoDia_()) : ''}${I._dia ? aseoDiaChip_(I._dia) : ''}${axIncIco_(I.asigId)}${bwAvisoFlag_(I, false)}</div>
     ${topChH}
     ${axvChipRow_(I)}
