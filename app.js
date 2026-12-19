@@ -76076,7 +76076,7 @@ function ivpLvs_(g) { const m = new Map(); g.items.forEach(x => { const k = x.r.
     if (!((TAR_STATE.list || []).some(x => x.ID === pid))) return;
     clearInterval(t); history.replaceState(null, '', location.pathname + '#tareas'); tdAbrirHijo_(pid, hid, per || ''); } catch (_) {} }, 800); } catch (_) {} })();
 function ivpCargaLv_() { if (TAR_STATE.loaded || IVP._lvF || IVP._lv) return; IVP._lv = tarLoad_().catch(() => {}).then(() => { IVP._lv = null; if (!TAR_STATE.loaded) IVP._lvF = 1; if (RB.dr && RB.inv) rbDrPintar_(); }); } // v2850: abierta desde otra sección, la lista de inventarios aún no estaba cargada
-window.ivpAbrir_ = function () { IVP.on = ''; IVP.dd = false; IVP.msg = ''; IVP.tries = 0; IVP._lvF = 0; ivpCargaLv_(); return rbDrAbrir_(true); };
+window.ivpAbrir_ = function () { IVP.on = ''; IVP.dd = false; IVP.msg = ''; IVP.tries = 0; IVP._lvF = 0; IVP.des = {}; IVP.ed = {}; ivpCargaLv_(); return rbDrAbrir_(true); };
 // Alojamientos marcados en la tabla del día (hid → código, propiedad, entra/sale).
 function ivpHids_(dia, T0, X0) {
   const X = X0 || (RB.excl || {})[dia] || new Set(), T = T0 || (RB.tdia && RB.tdia.dia === dia && RB.tdia.T) || [], m = new Map();
@@ -76119,14 +76119,14 @@ function ivpMantHtml_(dia) {
   const tit = `<div class="ivp-t">📋 Bitácora de tareas de mantenimiento · ${pcEsc(aseoDiaTxt_(dia))}</div><div class="ivp-fl"><small>Mostrar:</small>${IVP_FIL.map(f => `<button type="button" class="${IVP.fil === f[0] ? 'on' : ''}" onclick="ivpFil_('${f[0]}')">${f[1]}</button>`).join('')}</div>`;
   if (!B.n) return `<div>${tit}<div class="rb-s">Los ${B.nSel} alojamientos marcados no tienen campos de inventario ${IVP.fil === 'todas' ? 'con prioridad crítica, alta o media' : 'de prioridad ' + TD_NIV[IVP.fil].t.toLowerCase()} sin resolver.</div></div>`;
   const exp = ivpPieHtml_();
-  const grupos = B.grupos.map(g => { const nom = String(g.a.nombre || g.h.hid).replace(/^Calle\s+/i, '');
+  const grupos = B.grupos.map((g, gi) => { const nom = String(g.a.nombre || g.h.hid).replace(/^Calle\s+/i, '');
     const its = g.items.map(x => { const F = ivpFotosDe_(x), fi = IVP.fotos.push(F.map(f => f.loc || BACKEND + (f.url || f.turl))) - 1;
-      return `<div class="ivp-it" style="--c:${x.niv.c}"><div class="l1"><span class="nv"><i></i>${x.niv.t}</span><b>${pcEsc(x.it.texto || x.s.titulo || '')}</b>${tdRelChip_(x.crit)}</div>
+      return `<div class="ivp-it" data-s="${pcEsc(g.h.hid + '|' + x.key + '|' + x.it.id)}" style="--c:${x.niv.c}"><div class="l1">${ivpCk_(`data-k="${pcEsc(g.h.hid + '|' + x.key + '|' + x.it.id)}" onclick="ivpSel_(this.dataset.k)"`)}<span class="nv"><i></i>${x.niv.t}</span><b>${pcEsc(x.it.texto || x.s.titulo || '')}</b>${tdRelChip_(x.crit)}</div>
         <div class="l2"><span>Respuesta: <b style="color:${x.u.c}">${pcEsc(x.u.t)}</b>${tdRespTxt_(x.it, x.rr) !== x.u.t ? ` (${pcEsc(tdRespTxt_(x.it, x.rr))})` : ''}</span><span>Sección: <b>${pcEsc(x.s.titulo || '—')}</b></span><span>Inventario: <b>${pcEsc(x.r.Nombre || x.p.titulo || '—')}</b></span><span>Levantado: <b>${pcEsc(ivpLevTxt_(x))}</b></span><span>Tarea generada: <b style="color:${x.T ? '#15803d' : '#b91c1c'}">${pcEsc(ivpTareaTxt_(x.T))}</b></span></div>
         ${String(x.rr.nota || '').trim() ? `<div class="l3">📝 ${pcEsc(String(x.rr.nota).trim())}</div>` : ''}
         ${F.length ? `<div class="fs">${F.map((f, j) => `<img loading="lazy" src="${pcEsc(f.loc || BACKEND + (f.turl || f.url))}" onclick="ivpFoto_(${fi},${j})" alt="Foto">`).join('')}</div>` : ''}</div>`; }).join('');
-    return `<div class="ivp-g"><div class="ivp-gh"><b class="cd">${pcEsc(String(g.h.cod || g.a.corto || '—').toUpperCase())}</b><span class="nm">${pcEsc(nom)}</span>${g.h.sale ? '<span class="mv s">↗ SALE</span>' : ''}${g.h.entra ? '<span class="mv e">↘ ENTRA</span>' : ''}${g.h.entra && g.h.sale ? '<span class="mv md">⚠ Entra huésped el mismo día</span>' : ''}<em>${ivpCnt_(g, ' · ', '', 1)}</em></div><div class="ivp-lk">${ivpLvs_(g).map(l => `<a href="${pcEsc(l.u)}" target="_blank" rel="noopener">🔗 Ver levantamiento · ${pcEsc(l.t)}</a>`).join('')}</div>${its}</div>`; }).join('');
-  return `<div>${tit}<div class="rb-s">${B.grupos.length} de ${B.nSel} alojamientos marcados tienen pendientes · ${B.n} campos (prioridad: ${ivpCnt_(B)}). Primero los alojamientos con más pendientes de prioridad crítica.</div>${grupos}${exp}</div>`;
+    return `<div class="ivp-g"><div class="ivp-gh">${ivpCk_(`data-g="${gi}" onclick="ivpSelG_(${gi})"`)}<b class="cd">${pcEsc(String(g.h.cod || g.a.corto || '—').toUpperCase())}</b><span class="nm">${pcEsc(nom)}</span>${g.h.sale ? '<span class="mv s">↗ SALE</span>' : ''}${g.h.entra ? '<span class="mv e">↘ ENTRA</span>' : ''}${g.h.entra && g.h.sale ? '<span class="mv md">⚠ Entra huésped el mismo día</span>' : ''}<em>${ivpCnt_(g, ' · ', '', 1)}</em></div><div class="ivp-lk">${ivpLvs_(g).map(l => `<a href="${pcEsc(l.u)}" target="_blank" rel="noopener">🔗 Ver levantamiento · ${pcEsc(l.t)}</a>`).join('')}</div>${its}</div>`; }).join('');
+  return `<div>${tit}${ivpSelBar_()}<div class="rb-s">${B.grupos.length} de ${B.nSel} alojamientos marcados tienen pendientes · ${B.n} campos (prioridad: ${ivpCnt_(B)}). Primero los alojamientos con más pendientes de prioridad crítica.</div>${grupos}${exp}</div>`;
 }
 // ── v2849: Programación de inventarios en dos pestañas: a) Inventarios por levantar · b) Tareas de mantenimiento (bitácora) ──
 const IVP_DEST_DEF = ['Adán']; // destinatario predeterminado de la bitácora de mantenimiento (se puede quitar o sumar más)
@@ -76165,22 +76165,78 @@ function ivpInvHtml_(dia) {
   const A = ivpInvDatos_(dia); IVP.A = A;
   const tit = `<div class="ivp-t">📝 Inventarios por levantar · ${pcEsc(aseoDiaTxt_(dia))}</div><div class="rb-s">Inventarios vencidos o que vencen en los próximos 3 días, solo en alojamientos sin reserva el ${pcEsc(aseoDiaTxt_(dia))}. ${A.sinRes ? '⚠ No se pudieron leer las reservas: se muestran todos los alojamientos.' : A.nOc ? `${A.nOc} con huésped ese día no se listan.` : ''}</div>`;
   if (!A.n) return `${tit}<div class="rb-s">Ningún inventario vence en los próximos 3 días en alojamientos disponibles.</div>`;
-  const grupos = A.grupos.map(g => `<div class="ivp-g"><div class="ivp-gh"><span class="nm">📝 ${pcEsc(g.nom)}</span><em>${g.items.length} alojamiento${g.items.length === 1 ? '' : 's'}${g.nV ? ` · ${g.nV} vencido${g.nV === 1 ? '' : 's'}` : ''}</em></div>${g.items.map(x => `<div class="ivp-ir"><b class="cd">${pcEsc(String(x.a.corto || x.hid).toUpperCase())}</b><span class="nm">${pcEsc(String(x.a.nombre || '').replace(/^Calle\s+/i, ''))}</span>${tdIGRetHtml_(x.R, true)}<small>👤 ${x.pers.length ? pcEsc(x.pers.map(n => aseoNombreCorto_(n)).join(', ')) : 'Sin asignar'}</small><a href="${pcEsc('https://www.check-inn.mx/admin/?lv=' + encodeURIComponent([g.r.ID, x.hid, ''].join('~')) + '#tareas')}" target="_blank" rel="noopener">🔗 Ver levantamiento</a></div>`).join('')}</div>`).join('');
-  return `${tit}<div class="rb-s">${A.grupos.length} inventario${A.grupos.length === 1 ? '' : 's'} · ${A.n} alojamiento${A.n === 1 ? '' : 's'} disponible${A.n === 1 ? '' : 's'}${A.nV ? ` · ${A.nV} ya vencido${A.nV === 1 ? '' : 's'}` : ''}.</div>${grupos}${ivpPieHtml_()}`;
+  const grupos = A.grupos.map((g, gi) => `<div class="ivp-g"><div class="ivp-gh">${ivpCk_(`data-g="${gi}" onclick="ivpSelG_(${gi})"`)}<span class="nm">📝 ${pcEsc(g.nom)}</span><em>${g.items.length} alojamiento${g.items.length === 1 ? '' : 's'}${g.nV ? ` · ${g.nV} vencido${g.nV === 1 ? '' : 's'}` : ''}</em></div>${g.items.map(x => `<div class="ivp-ir" data-s="${pcEsc(g.r.ID + '|' + x.hid)}">${ivpCk_(`data-k="${pcEsc(g.r.ID + '|' + x.hid)}" onclick="ivpSel_(this.dataset.k)"`)}<b class="cd">${pcEsc(String(x.a.corto || x.hid).toUpperCase())}</b><span class="nm">${pcEsc(String(x.a.nombre || '').replace(/^Calle\s+/i, ''))}</span>${tdIGRetHtml_(x.R, true)}<small>👤 ${x.pers.length ? pcEsc(x.pers.map(n => aseoNombreCorto_(n)).join(', ')) : 'Sin asignar'}</small><a href="${pcEsc('https://www.check-inn.mx/admin/?lv=' + encodeURIComponent([g.r.ID, x.hid, ''].join('~')) + '#tareas')}" target="_blank" rel="noopener">🔗 Ver levantamiento</a></div>`).join('')}</div>`).join('');
+  return `${tit}${ivpSelBar_()}<div class="rb-s">${A.grupos.length} inventario${A.grupos.length === 1 ? '' : 's'} · ${A.n} alojamiento${A.n === 1 ? '' : 's'} disponible${A.n === 1 ? '' : 's'}${A.nV ? ` · ${A.nV} ya vencido${A.nV === 1 ? '' : 's'}` : ''}.</div>${grupos}${ivpPieHtml_()}`;
 }
+// ── v2852: modo edición — elegir con casillas qué entra al PDF y al envío (predeterminado: todo) ──
+function ivpSelGr_(k) { k = k || ivpaK_(); return k === 'inv' ? ((IVP.A || {}).grupos || []).map(g => g.items.map(x => g.r.ID + '|' + x.hid)) : ((IVP.B || {}).grupos || []).map(g => g.items.map(x => g.h.hid + '|' + x.key + '|' + x.it.id)); }
+function ivpDes_(k) { IVP.des = IVP.des || {}; k = k || ivpaK_(); return IVP.des[k] || (IVP.des[k] = new Set()); }
+window.ivpEd_ = function () { IVP.ed = IVP.ed || {}; const k = ivpaK_(); IVP.ed[k] = !IVP.ed[k]; rbDrPintar_(); };
+window.ivpSel_ = function (key) { const D = ivpDes_(); if (D.has(key)) D.delete(key); else D.add(key); ivpSelSync_(); };
+window.ivpSelG_ = function (gi) { const D = ivpDes_(), K = ivpSelGr_()[gi] || [], todos = K.every(x => !D.has(x)); K.forEach(x => { if (todos) D.add(x); else D.delete(x); }); ivpSelSync_(); };
+window.ivpSelTodo_ = function (on) { const D = ivpDes_(); D.clear(); if (!on) ivpSelGr_().flat().forEach(x => D.add(x)); ivpSelSync_(); };
+function ivpSelSync_() { const dr = document.getElementById('ad-drawer'); if (!dr || !dr.querySelector('#ivp-bit')) return; const D = ivpDes_(), G = ivpSelGr_(); // sin re-dibujar la lista
+  dr.querySelectorAll('.ivp-ck[data-k]').forEach(el => { const on = !D.has(el.dataset.k); el.classList.toggle('on', on); el.firstElementChild.textContent = on ? '✓' : ''; });
+  dr.querySelectorAll('.ivp-ir[data-s],.ivp-it[data-s]').forEach(el => el.classList.toggle('off', D.has(el.dataset.s)));
+  dr.querySelectorAll('.ivp-ck[data-g]').forEach(el => { const K = G[+el.dataset.g] || [], n = K.filter(x => !D.has(x)).length; el.classList.toggle('on', n > 0); el.classList.toggle('mid', n > 0 && n < K.length); el.firstElementChild.textContent = !n ? '' : n < K.length ? '–' : '✓'; });
+  const T = G.flat(), n = T.filter(x => !D.has(x)).length, c = document.getElementById('ivp-seln'); if (c) c.textContent = `${n} de ${T.length} seleccionados`; }
+function ivpCk_(attr) { return (IVP.ed || {})[ivpaK_()] ? `<span class="ivp-ck" ${attr}><i></i></span>` : ''; }
+function ivpSelBar_() { const k = ivpaK_(), ed = (IVP.ed || {})[k], D = ivpDes_(), T = ivpSelGr_().flat(), n = T.filter(x => !D.has(x)).length;
+  return `<div class="ivp-sb"><button type="button" class="ivp-edb ${ed ? 'on' : ''}" onclick="ivpEd_()" title="Elegir con casillas qué entra al PDF y al envío por WhatsApp">${ed ? '✓ Terminar selección' : '☑ Seleccionar elementos'}</button>${ed ? `<button type="button" class="ivp-lk2" onclick="ivpSelTodo_(1)">Seleccionar todos</button><button type="button" class="ivp-lk2" onclick="ivpSelTodo_(0)">Ninguno</button>` : ''}<span id="ivp-seln" class="ivp-sn">${n} de ${T.length} seleccionados</span></div>`; }
+function ivpSelDatos_(k) { const D = ivpDes_(k);
+  if (k === 'inv') { const A = IVP.A; if (!A) return null; const grupos = A.grupos.map(g => { const items = g.items.filter(x => !D.has(g.r.ID + '|' + x.hid)); return Object.assign({}, g, { items, nV: items.filter(x => x.R.ret > 0).length }); }).filter(g => g.items.length);
+    return Object.assign({}, A, { grupos, n: grupos.reduce((s, g) => s + g.items.length, 0), nV: grupos.reduce((s, g) => s + g.nV, 0) }); }
+  const B = IVP.B; if (!B) return null;
+  const grupos = B.grupos.map(g => { const items = g.items.filter(x => !D.has(g.h.hid + '|' + x.key + '|' + x.it.id)), nC = items.filter(x => x.niv.k === 'critica').length, nA = items.filter(x => x.niv.k === 'alta').length; return Object.assign({}, g, { items, nC, nA, nM: items.length - nC - nA }); }).filter(g => g.items.length);
+  const n = grupos.reduce((s, g) => s + g.items.length, 0), nA = grupos.reduce((s, g) => s + g.nA, 0), nC = grupos.reduce((s, g) => s + g.nC, 0);
+  return Object.assign({}, B, { grupos, n, nC, nA, nM: n - nA - nC }); }
+// PDF de «Inventarios por levantar»: mismo formato que la bitácora de mantenimiento (franja con logo, índice con enlaces, bloques por grupo, pie).
 async function ivpPdfInv_(A) {
-  const jsPDF = await arptLibPdf_(), pdf = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'p', compress: true });
-  const W = 612, H = 792, M = 40; let y = 0, pag = 0;
+  const jsPDF = await arptLibPdf_(), logo = await arptLogo_(), pdf = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'p', compress: true });
+  const W = 612, H = 792, M = 40, CW = W - 2 * M; let y = 0, pag = 0;
   const lim = s => String(s == null ? '' : s).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E -ÿ\n]/g, '').replace(/[ \t]+/g, ' ').trim();
-  const diaTxt = lim(aseoDiaTxt_(A.dia));
-  const txt = (t, x, yy, o = {}) => { pdf.setFont('helvetica', o.b ? 'bold' : 'normal'); pdf.setFontSize(o.s || 9); const c = o.c || [15, 23, 42]; pdf.setTextColor(c[0], c[1], c[2]); pdf.text(String(t), x, yy, { align: o.a || 'left' }); };
+  const diaTxt = lim(aseoDiaTxt_(A.dia)), hoyTxt = (d => `${d.getDate()} de ${NOM_MONTHS_FULL[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`)(new Date());
+  const txt = (t, x, yy, o = {}) => { pdf.setFont('helvetica', o.b ? 'bold' : 'normal'); pdf.setFontSize(o.s || 9); const c = o.c || [15, 23, 42]; pdf.setTextColor(c[0], c[1], c[2]); pdf.text(String(t), x, yy, { align: o.a || 'left', charSpace: o.cs || 0 }); };
   const pie = () => { txt(`Check Inn · Inventarios por levantar · ${diaTxt}`, M, H - 24, { s: 7.5, c: [100, 116, 139] }); txt(`Página ${pag}`, W - M, H - 24, { s: 7.5, c: [100, 116, 139], a: 'right' }); };
-  const nueva = () => { if (pag) { pie(); pdf.addPage(); } pag++; y = M + 10; };
-  nueva(); pdf.setFillColor(254, 197, 3); pdf.rect(0, 0, W, 66, 'F');
-  txt('Inventarios por levantar', M, 32, { s: 16, b: 1 }); txt(lim(`${diaTxt} · ${A.grupos.length} inventarios · ${A.n} alojamientos disponibles${A.nV ? ` · ${A.nV} vencidos` : ''}`), M, 50, { s: 9.5 }); y = 92;
-  A.grupos.forEach(g => { if (y > H - 96) nueva(); txt(lim(g.nom), M, y, { s: 11, b: 1 }); txt(`${g.items.length} alojamientos`, W - M, y, { s: 8.5, c: [71, 85, 105], a: 'right' }); y += 5; pdf.setDrawColor(15, 23, 42); pdf.setLineWidth(1); pdf.line(M, y, W - M, y); y += 14;
-    g.items.forEach(x => { if (y > H - 50) nueva(); txt(lim(String(x.a.corto || x.hid).toUpperCase()), M, y, { s: 9, b: 1 }); txt(lim(String(x.a.nombre || '').replace(/^Calle\s+/i, '')).slice(0, 44), M + 62, y, { s: 9 }); txt(lim(ivpInvEst_(x.R)), M + 290, y, { s: 9, b: 1, c: x.R.ret > 0 ? [185, 28, 28] : [180, 83, 9] }); txt(lim(x.pers.length ? x.pers.map(n => aseoNombreCorto_(n)).join(', ') : 'Sin asignar').slice(0, 30), M + 400, y, { s: 8.5, c: [71, 85, 105] }); y += 14; }); y += 12; });
-  pie(); return { pdf, nombre: `Inventarios-por-levantar-${A.dia}.pdf` };
+  const nueva = () => { if (pag) { pie(); pdf.addPage(); pdf.setFillColor(254, 197, 3); pdf.rect(0, 0, W, 8, 'F'); } pag++; y = M; };
+  nueva();
+  pdf.setFillColor(254, 197, 3); pdf.rect(0, 0, W, 84, 'F');
+  let x0 = M; if (logo) { try { pdf.addImage(logo, 'PNG', M, 15, 34.8, 54); x0 = M + 46; } catch (_) {} }
+  txt('CHECK INN · SALTILLO', x0, 30, { s: 7.5, b: 1, c: [74, 74, 74], cs: 1.3 });
+  txt('Inventarios por levantar', x0, 47, { s: 17, b: 1, c: [17, 17, 17] });
+  txt(`Generado el ${hoyTxt}`, x0, 61, { s: 8.5, c: [60, 50, 10] });
+  if (lim(ivpQuien_())) txt(`Generado por ${lim(ivpQuien_())}`, x0, 72.5, { s: 8.5, c: [60, 50, 10] });
+  pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9.5); const pw = pdf.getTextWidth(diaTxt) + 24;
+  pdf.setFillColor(255, 255, 255); pdf.roundedRect(W - M - pw, 31, pw, 24, 7, 7, 'F'); txt(diaTxt, W - M - pw / 2, 46.5, { s: 9.5, b: 1, c: [17, 17, 17], a: 'center' });
+  y = 104;
+  txt(lim(`${A.grupos.length} inventarios · ${A.n} alojamientos disponibles${A.nV ? ` · ${A.nV} vencidos` : ''}`), M, y, { s: 9, b: 1, c: [51, 65, 85] }); y += 12;
+  txt('Inventarios vencidos o que vencen en los proximos 3 dias, solo en alojamientos sin reserva ese dia. Primero los de mayor retraso.', M, y, { s: 8, c: [100, 116, 139] }); y += 18;
+  const yIdx = y + 6, pagDe = [];
+  txt('ÍNDICE · toca un inventario para ir a su página', M, y, { s: 7.5, b: 1, c: [71, 85, 105], cs: .6 }); y = yIdx + A.grupos.length * 13 + 14;
+  A.grupos.forEach(g => {
+    if (y + 80 > H - 44) nueva();
+    pagDe.push(pag);
+    pdf.setFillColor(15, 23, 42); pdf.rect(M, y, CW, 20, 'F');
+    txt(lim(g.nom), M + 8, y + 13.5, { s: 10.5, b: 1, c: [255, 255, 255] });
+    txt(lim(`${g.items.length} alojamiento${g.items.length === 1 ? '' : 's'}${g.nV ? ` · ${g.nV} vencido${g.nV === 1 ? '' : 's'}` : ''}`), M + CW - 8, y + 13.5, { s: 8.5, b: 1, c: [255, 255, 255], a: 'right' });
+    y += 28;
+    g.items.forEach(x => {
+      if (y + 30 > H - 44) nueva();
+      const col = x.R.ret > 0 ? [220, 38, 38] : x.R.ret === 0 ? [234, 88, 12] : [202, 138, 4], y0 = y, lm = String(x.R.lim || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+      txt(lim(String(x.a.corto || x.hid).toUpperCase()), M + 10, y + 9, { s: 10, b: 1 });
+      txt(lim(String(x.a.nombre || '').replace(/^Calle\s+/i, '')).slice(0, 52), M + 70, y + 9, { s: 10, b: 1 });
+      txt(lim(ivpInvEst_(x.R)).toUpperCase(), M + CW, y + 9, { s: 8, b: 1, c: col, a: 'right' }); y += 14;
+      txt(lim([`Fecha limite: ${lm ? `${lm[3]}/${TAR_MESES[+lm[2] - 1]}/${lm[1]}` : '-'}`, `Responsable: ${x.pers.length ? x.pers.map(n => aseoNombreCorto_(n)).join(', ') : 'Sin asignar'}`].join('   |   ')), M + 10, y + 6, { s: 8, c: [71, 85, 105] });
+      { const t = 'Ver levantamiento', u = 'https://www.check-inn.mx/admin/?lv=' + encodeURIComponent([g.r.ID, x.hid, ''].join('~')) + '#tareas'; pdf.setFont('helvetica', 'bold'); pdf.setFontSize(8); pdf.setTextColor(67, 56, 202); const tw = pdf.getTextWidth(t); pdf.textWithLink(t, M + CW - tw, y + 6, { url: u }); pdf.setDrawColor(67, 56, 202); pdf.setLineWidth(.5); pdf.line(M + CW - tw, y + 7.5, M + CW, y + 7.5); }
+      y += 12; pdf.setFillColor(col[0], col[1], col[2]); pdf.rect(M, y0, 3, y - y0 - 1, 'F');
+      pdf.setDrawColor(226, 232, 240); pdf.setLineWidth(.5); pdf.line(M, y + 2, M + CW, y + 2); y += 8;
+    });
+    y += 10;
+  });
+  pie();
+  pdf.setPage(1);
+  A.grupos.forEach((g, i) => { const yy = yIdx + (i + 1) * 13 - 3, t = lim(`${g.nom} (${g.items.length} alojamientos${g.nV ? `, ${g.nV} vencidos` : ''}) · pág. ${pagDe[i]}`); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5); pdf.setTextColor(67, 56, 202); pdf.textWithLink(t, M, yy, { pageNumber: pagDe[i] }); });
+  return { pdf, nombre: `Inventarios-por-levantar-${A.dia}.pdf` };
 }
 function ivpBitHtml_(dia) {
   if (IVP.on !== dia) return '';
@@ -76271,7 +76327,7 @@ function ivpPintar_(dr) {
   dr.innerHTML = `<div class="ad-dh"><div class="r"><b class="ad-ftit">🗓 Programación de inventarios</b><button type="button" class="ad-close" onclick="rbDrCerrar_()">✕</button></div></div>
     <div class="ad-db" style="font-family:Inter,system-ui,sans-serif">${RB_CSS2}<style>.rb-h{font-size:15px;font-weight:800;color:#0f172a;margin:0 0 4px}.rb-s{font-size:12px;color:#64748b;margin:0 0 12px}.rb-tlbtn{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;font-size:13px;font-weight:700;color:#475569}
       #ad-drawer .rb-fija{position:sticky;top:0;z-index:40;background:#fff;padding:6px 0;margin:-6px 0 6px}#ad-drawer .rb-fija>div{margin-bottom:0!important}#ad-drawer .rb-fija .rb-fd{display:none}
-      .ivpa{flex:1 1 100%;border-top:1px dashed #cbd5e1;padding-top:10px}.ivpa-h{display:flex;align-items:center;gap:10px}.ivpa-h b{font-size:13px;color:#0f172a}.ivpa-h small{font-size:12px;font-weight:700;color:#64748b}.ivpa-tg{all:unset;cursor:pointer;box-sizing:border-box;width:40px;height:22px;border-radius:999px;background:#cbd5e1;position:relative;flex:none;transition:background .15s}.ivpa-tg i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.3);transition:left .15s}.ivpa-tg.on{background:#16a34a}.ivpa-tg.on i{left:20px}.ivpa-s{font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}.ivp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 2px}.ivp-tabs button{all:unset;cursor:pointer;box-sizing:border-box;text-align:center;padding:13px 10px;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;font-size:14.5px;font-weight:800;color:#475569}.ivp-tabs button:hover{background:#f8fafc}.ivp-tabs button.on{background:#0f172a;border-color:#0f172a;color:#fff}.ivp-pie{position:sticky;bottom:-16px;z-index:30;background:#fff;border-top:1px solid #e2e8f0;padding:10px 0 14px;margin:12px 0 0!important}.ivp-wa{flex:1 1 100%}.ivp-wl{font-size:12.5px;font-weight:800;color:#0f172a;margin:2px 0 4px}.ivp-wo{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));max-height:190px;overflow:auto}.ivp-ir{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:8px 0;border-bottom:1px solid #e2e8f0}.ivp-ir .cd{font:800 12px ui-monospace,Menlo,monospace;background:#0f172a;color:#fff;padding:2px 8px;border-radius:6px}.ivp-ir .nm{flex:1 1 150px;font-size:13px;font-weight:600;color:#0f172a}.ivp-ir small{font-size:12px;font-weight:600;color:#475569}.ivp-ir a{font-size:12px;font-weight:700;color:#4338ca;text-decoration:underline;text-underline-offset:2px}.ivp-t{font-size:15px;font-weight:800;color:#0f172a;margin:18px 0 4px;scroll-margin-top:70px}#ivp-bit{scroll-margin-top:70px}
+      .ivp-ck{display:inline-flex;cursor:pointer;flex:none}.ivp-ck i{width:18px;height:18px;box-sizing:border-box;border:1.5px solid #94a3b8;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:900;color:#fff;background:#fff}.ivp-ck.on i{background:#4f46e5;border-color:#4f46e5}.ivp-ck.mid i{background:#a5b4fc;border-color:#a5b4fc}.ivp-ir.off,.ivp-it.off{opacity:.45}.ivp-sb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:6px 0 10px}.ivp-edb{all:unset;cursor:pointer;padding:7px 12px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;font-size:12.5px;font-weight:800;color:#0f172a}.ivp-edb.on{background:#4f46e5;border-color:#4f46e5;color:#fff}.ivp-lk2{all:unset;cursor:pointer;font-size:12.5px;font-weight:700;color:#4338ca;text-decoration:underline;text-underline-offset:2px}.ivp-sn{font-size:12px;font-weight:700;color:#64748b;margin-left:auto}.ivpa{flex:1 1 100%;border-top:1px dashed #cbd5e1;padding-top:10px}.ivpa-h{display:flex;align-items:center;gap:10px}.ivpa-h b{font-size:13px;color:#0f172a}.ivpa-h small{font-size:12px;font-weight:700;color:#64748b}.ivpa-tg{all:unset;cursor:pointer;box-sizing:border-box;width:40px;height:22px;border-radius:999px;background:#cbd5e1;position:relative;flex:none;transition:background .15s}.ivpa-tg i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.3);transition:left .15s}.ivpa-tg.on{background:#16a34a}.ivpa-tg.on i{left:20px}.ivpa-s{font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}.ivp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 2px}.ivp-tabs button{all:unset;cursor:pointer;box-sizing:border-box;text-align:center;padding:13px 10px;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;font-size:14.5px;font-weight:800;color:#475569}.ivp-tabs button:hover{background:#f8fafc}.ivp-tabs button.on{background:#0f172a;border-color:#0f172a;color:#fff}.ivp-pie{position:sticky;bottom:-16px;z-index:30;background:#fff;border-top:1px solid #e2e8f0;padding:10px 0 14px;margin:12px 0 0!important}.ivp-wa{flex:1 1 100%}.ivp-wl{font-size:12.5px;font-weight:800;color:#0f172a;margin:2px 0 4px}.ivp-wo{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));max-height:190px;overflow:auto}.ivp-ir{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:8px 0;border-bottom:1px solid #e2e8f0}.ivp-ir .cd{font:800 12px ui-monospace,Menlo,monospace;background:#0f172a;color:#fff;padding:2px 8px;border-radius:6px}.ivp-ir .nm{flex:1 1 150px;font-size:13px;font-weight:600;color:#0f172a}.ivp-ir small{font-size:12px;font-weight:600;color:#475569}.ivp-ir a{font-size:12px;font-weight:700;color:#4338ca;text-decoration:underline;text-underline-offset:2px}.ivp-t{font-size:15px;font-weight:800;color:#0f172a;margin:18px 0 4px;scroll-margin-top:70px}#ivp-bit{scroll-margin-top:70px}
       .ivp-x{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}.ivp-dd{position:relative;display:inline-block}.ivp-ddb{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:13px;font-weight:700;color:#0f172a}.ivp-ddb:hover{background:#f8fafc}
       .ivp-ddp{position:absolute;left:0;top:calc(100% + 4px);z-index:60;min-width:250px;max-height:280px;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 14px 40px rgba(15,23,42,.22);padding:6px}
       .ivp-o{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;font-size:13px;font-weight:600;color:#0f172a;cursor:pointer;user-select:none}.ivp-o:hover{background:#f1f5f9}.ivp-o i{width:18px;height:18px;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:800;color:transparent;flex:none}.ivp-o.on i{background:#4f46e5;border-color:#4f46e5;color:#fff}
@@ -76285,6 +76341,7 @@ function ivpPintar_(dr) {
       ${ivpBitHtml_(dia)}
     </div>`;
   const b = dr.querySelector('.ad-db'); if (b) b.scrollTop = top;
+  ivpSelSync_();
 }
 // Foto reducida para el PDF (JPEG ≤ 720 px). Si no se puede leer, se omite.
 async function ivpImg_(url) {
@@ -76368,13 +76425,13 @@ async function ivpPdf_(B) {
   return { pdf, nombre: `Bitacora-mantenimiento-${B.dia}.pdf` };
 }
 window.ivpDescargar_ = async function () {
-  const inv = IVP.tab !== 'mant', B = inv ? IVP.A : IVP.B; if (IVP.busy) return; if (!B || !B.n) return ivpMsg_('No hay nada que descargar en esta pestaña.', '#b91c1c'); IVP.busy = true; ivpMsg_('Generando el PDF…');
+  const inv = IVP.tab !== 'mant', B = ivpSelDatos_(inv ? 'inv' : 'mant'); if (IVP.busy) return; if (!B || !B.n) return ivpMsg_('No hay elementos seleccionados para descargar.', '#b91c1c'); IVP.busy = true; ivpMsg_('Generando el PDF…');
   try { const { pdf, nombre } = await (inv ? ivpPdfInv_(B) : ivpPdf_(B)); pdf.save(nombre); ivpMsg_('Listo: se descargó ' + nombre, '#15803d'); }
   catch (e) { ivpMsg_('No se pudo generar el PDF: ' + (e.message || e), '#b91c1c'); }
   finally { IVP.busy = false; }
 };
 window.ivpEnviar_ = async function () {
-  const inv = IVP.tab !== 'mant', B = inv ? IVP.A : IVP.B; if (IVP.busy) return; if (!B || !B.n) return ivpMsg_('No hay nada que enviar en esta pestaña.', '#b91c1c'); const tels = [...IVP.dest];
+  const inv = IVP.tab !== 'mant', B = ivpSelDatos_(inv ? 'inv' : 'mant'); if (IVP.busy) return; if (!B || !B.n) return ivpMsg_('No hay elementos seleccionados para enviar.', '#b91c1c'); const tels = [...IVP.dest];
   if (!tels.length) { ivpMsg_('Marca al menos una persona.', '#b91c1c'); return; }
   const L = typeof arptTels_ === 'function' ? arptTels_() : [], nom = t => (L.find(x => x.t === t) || {}).n || t;
   if (!confirm(`Se enviará ${inv ? 'la lista de inventarios' : 'la bitácora'} por WhatsApp a: ${tels.map(nom).join(', ')}. ¿Continuar?`)) return;
