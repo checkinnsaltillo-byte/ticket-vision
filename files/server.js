@@ -17257,7 +17257,7 @@ app.post("/aseo/plantilla-resp", async (req, res) => {
     if (hid) doc.hid = hid;
     await _rhdPut(`aseo/plresp/${k}.json`, JSON.stringify(doc), "application/json");
     _aseo.plidxTs = Date.now(); // _aseoMutate deja el índice nuevo en _aseo.plidx
-    await _aseoMutate(_ASEO_PLIDX_OBJ, "plidx", d => { const h0 = hid || (d[k] || {}).hid; d[k] = { p, h: doc.avance.h, t: doc.avance.t, pl: doc.plantilla, at: doc.at, by: user }; if (h0) d[k].hid = h0; });
+    await _aseoMutate(_ASEO_PLIDX_OBJ, "plidx", d => { const h0 = hid || (d[k] || {}).hid; const ini0 = (d[k] || {}).ini || (Object.keys(resp).length ? doc.at : ""); d[k] = { p, h: doc.avance.h, t: doc.avance.t, pl: doc.plantilla, at: doc.at, by: user }; if (h0) d[k].hid = h0; if (ini0) d[k].ini = ini0; }); // ini = primera respuesta guardada (hora de inicio en la card)
     res.json({ ok: true, at: doc.at });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });

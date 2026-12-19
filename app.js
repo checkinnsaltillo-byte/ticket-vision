@@ -69936,10 +69936,18 @@ function adTermHora_(key) {
   const r = aseoEstDe_(key); if (!r || !['terminado', 'inspeccionado'].includes(r.estado)) return '';
   return aseoHora_((r.hist && r.hist.terminado && r.hist.terminado.at) || r.at).replace(/\s*([ap])\.?\s*m\.?/i, (m, x) => x.toLowerCase() + 'm').replace(/^0/, '');
 }
+// v2836: horario de la card dentro del chip de la persona: inicio (primer campo respondido de la plantilla; si no hay, paso a «En proceso») → término.
+function adHoras_(key) {
+  const r = aseoEstDe_(key), f = iso => iso ? aseoHora_(iso).replace(/\s*([ap])\.?\s*m\.?/i, (m, x) => x.toLowerCase() + 'm').replace(/^0/, '') : '';
+  const fin = r && ['terminado', 'inspeccionado'].includes(r.estado) ? f((r.hist && r.hist.terminado && r.hist.terminado.at) || r.at) : '';
+  const x = typeof plIdxGet_ === 'function' ? plIdxGet_(key) : null, ep = r && r.hist && r.hist.en_proceso && r.hist.en_proceso.at, tIso = r && r.hist && r.hist.terminado && r.hist.terminado.at;
+  const ini = f((x && x.ini) || (ep && ep !== tIso && (fin || r.estado === 'en_proceso') ? ep : ''));
+  return ini && fin && ini !== fin ? `${ini} → ${fin}` : fin || (ini ? '▶ ' + ini : '');
+}
 function adNom_(n, rol, onclick, pk, hora) { const t = String(n || '').replace(/\s*\(WhatsApp\)\s*$/, '').trim();
   if (pk && typeof rbPendDe_ === 'function' && rbPendDe_(pk + '|' + n)) { const k = pcEsc(JSON.stringify(pk + '|' + n)), nn = pcEsc(JSON.stringify(t)); // asignación automática por confirmar
     return `<span class="ad-nm lk pend" style="--pc:${aseoPersonaColor_(n)}" title="${pcEsc((rol ? rol + ': ' : '') + t)} · asignación automática: clic para confirmar" onclick="event.stopPropagation();rbConfPend_(${k},${nn})">${pcEsc(t.split(/\s+/)[0] || '?')}?</span>`; }
-  return `<span class="ad-nm ${onclick ? 'lk' : ''}" style="--pc:${aseoPersonaColor_(n)}" title="${pcEsc((rol ? rol + ': ' : '') + t)}${hora ? ' · término registrado a las ' + hora : ''}${onclick ? ' · clic para cambiar' : ''}"${onclick ? ` onclick="event.stopPropagation();${onclick}"` : ''}>${pcEsc(t.split(/\s+/)[0] || '?')}${hora ? `<small style="font-weight:600;opacity:.8;margin-left:5px;font-size:10px;white-space:nowrap">${pcEsc(hora)}</small>` : ''}</span>`; }
+  return `<span class="ad-nm ${onclick ? 'lk' : ''}" style="--pc:${aseoPersonaColor_(n)}" title="${pcEsc((rol ? rol + ': ' : '') + t)}${hora ? ' · ' + (/→/.test(hora) ? 'inicio → término: ' : /▶/.test(hora) ? 'inició a las ' : 'término registrado a las ') + hora.replace('▶ ', '') : ''}${onclick ? ' · clic para cambiar' : ''}"${onclick ? ` onclick="event.stopPropagation();${onclick}"` : ''}>${pcEsc(t.split(/\s+/)[0] || '?')}${hora ? `<small style="font-weight:600;opacity:.8;margin-left:5px;font-size:10px;white-space:nowrap">${pcEsc(hora)}</small>` : ''}</span>`; }
 function adAv_(n, rol) { return `<span class="ad-av" style="background:${aseoPersonaColor_(n)}" title="${pcEsc((rol ? rol + ': ' : '') + n)}">${pcEsc(adIni_(n))}</span>`; }
 // Todo lo que se necesita de una card (mismas reglas que pcAlojCard_ y que el bot).
 // Salidas (Booked) por alojamiento, calculadas una vez por copia de reservas (antes se recorrían todas por card).
@@ -70654,7 +70662,7 @@ function adCard_(I) {
   const srcTxt = xR ? [xR.b.Source ? String(xR.b.Source) : '', xR.tier ? xR.tier.label : (xR.stats && xR.stats.visitas <= (HU_REGLAS.primera_max_visitas ?? 1) ? '1ª visita' : '')].filter(Boolean).join(' · ') : '';
   // Asignar directo en la card: «＋ Asignar» o clic en el nombre para cambiarlo (sin abrir los detalles).
   const asg = rol => `aseoAsignar_('${pcEsc(I.asigId)}',this,'${rol}')`;
-  const equipo = I.pA.length || I.pI.length ? `<span class="ad-avs">${I.pA.map(n => adNom_(n, I.pI.includes(n) ? 'Aseo e inspección' : 'Aseo', asg('aseo'), I.asigId + '|aseo', adTermHora_(I.asigId))).join('')}${I.pI.filter(n => !I.pA.includes(n)).map(n => adNom_(n, 'Inspección', asg('inspeccion'), I.asigId + '|inspeccion', adTermHora_(I.asigId))).join('')}</span>`
+  const equipo = I.pA.length || I.pI.length ? `<span class="ad-avs">${I.pA.map(n => adNom_(n, I.pI.includes(n) ? 'Aseo e inspección' : 'Aseo', asg('aseo'), I.asigId + '|aseo', adHoras_(I.asigId))).join('')}${I.pI.filter(n => !I.pA.includes(n)).map(n => adNom_(n, 'Inspección', asg('inspeccion'), I.asigId + '|inspeccion', adHoras_(I.asigId))).join('')}</span>`
     : `<button type="button" class="ad-asg" title="Asignar personal sin abrir los detalles" onclick="event.stopPropagation();${asg(I.depto === 'inspeccion' ? 'inspeccion' : 'aseo')}">＋ Asignar</button>`;
   const guia = !I.esHoyC ? '' : `<span class="ad-gd ${I.G && I.G.texto && !I.noPub ? 'on' : ''}" title="${I.noPub ? 'No publicado en la guía' : I.G && I.G.texto ? 'La guía muestra: ' + pcEsc(I.G.texto) : 'La guía no muestra aviso'}${typeof clModoPersonal_ === 'function' && clModoPersonal_() ? '"' : ` · clic para publicar o no publicar" role="button" style="cursor:pointer" onclick="event.stopPropagation();adGuiaMenu_(this,'${pcEsc(I.pubKey)}',${!!I.noPub})"`}>Guía</span>`;
   const sel = ASEO._dr && ASEO._dr.k === I.k;
@@ -70834,10 +70842,10 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   // Cada KPI lista sus alojamientos como enlaces (clic = detalles de la card); «+N» abre la lista completa.
   ASEO._kpiL = {};
   const kItem = I => {
-    const aloj = String(I.aloj || '').replace(/^Calle\s+/i, ''), code = I.corto || aloj || '—';
-    if (!I.tarea) return { dk: I.k, code, aloj, est: adEstObj_(I.selE).t, open: `adAbrir_('${String(I.k).replace(/'/g, '')}')` };
+    const aloj = String(I.aloj || '').replace(/^Calle\s+/i, ''), code = I.corto || aloj || '—', pers = [...new Set([...(I.pA || []), ...(I.pI || [])])].map(n => aseoNombreCorto_(String(n).replace(/\s*\(WhatsApp\)\s*$/, ''))).join(', ');
+    if (!I.tarea) return { dk: I.k, code, aloj, pers, est: adEstObj_(I.selE).t, open: `adAbrir_('${String(I.k).replace(/'/g, '')}')` };
     const t = I.t, dia = I.dia || hoy;
-    return { dk: t.rt ? 'R' + t.rtId : 'T' + t.id, code, aloj: (t.titulo || aloj), est: t.rt ? 'Mantenimiento' : adEstObj_(I.selE).t, open: t.rt ? `rtAbrirA_('${t.rtId}','${dia}')` : `atAbrir_('${t.id}','${dia}')` };
+    return { dk: t.rt ? 'R' + t.rtId : 'T' + t.id, code, pers, aloj: (t.titulo || aloj), est: t.rt ? 'Mantenimiento' : adEstObj_(I.selE).t, open: t.rt ? `rtAbrirA_('${t.rtId}','${dia}')` : `atAbrir_('${t.id}','${dia}')` };
   };
   const kl = (key, L) => {
     ASEO._kpiL[key] = L.map(I => { const x = kItem(I); if (key === 'alert' && ASEO._kpiWhy) x.why = ASEO._kpiWhy(I); return x; });
@@ -70888,7 +70896,8 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
     const sinA = tops.filter(I => !quien(I).length);
     const ord = (a, b) => a[0].localeCompare(b[0], 'es'); // siempre alfabético
     const pN = I => (PRIO4[I.tarea ? prio4Key_(I.t.prioridad) : I.prio] || { n: 0 }).n;
-    nombres.forEach(L => L.sort((a, b) => pN(b) - pN(a))); sinA.sort((a, b) => pN(b) - pN(a));
+    const enP = I => I.selE === 'en_proceso' ? 1 : 0, ordU = (a, b) => enP(b) - enP(a) || pN(b) - pN(a); // v2836: la card «En proceso» va primero (hasta la izquierda)
+    nombres.forEach(L => L.sort(ordU)); sinA.sort(ordU);
     const fila = (n, L, sin) => `<div class="ad-urow ${sin ? 'sin' : ''}" data-n="${pcEsc(sin ? '' : n)}" ondragover="adDragOverU_(event)" ondragleave="if(!this.contains(event.relatedTarget))this.classList.remove('drop')" ondrop="adDropUser_(event,this.dataset.n)"><div class="ad-uh">${sin ? '<span class="ad-uav sin">?</span>' : `<span class="ad-uav" style="background:${aseoPersonaColor_(n)}">${pcEsc(adIni_(n))}</span>`}<div class="ad-un2"><b title="${pcEsc(n)}">${sin ? 'Sin asignación' : pcEsc(String(n).split(/\s+/)[0])}</b>${sin ? '' : (p => p ? `<small class="pu">${pcEsc(p)}</small>` : '')(adPuesto_(n))}<small>${L.length} tarea${L.length === 1 ? '' : 's'}</small>${colProg(L)}</div></div><div class="ad-ucards">${L.map(I => ASEO.simple ? pinta0(I) : padreDe.has(I) ? (L.includes(padreDe.get(I)) ? '' : pinta0(I)) : pinta(I)).join('') || '<div class="ad-empty">Sin tareas</div>'}</div></div>`;
     return (sinA.length ? fila('', sinA, true) : '') + [...nombres.entries()].sort(ord).map(([n, L]) => fila(n, L)).join('');
   };
@@ -71181,7 +71190,7 @@ function adGrupos_(dia) {
 window.adKpiIr_ = function (key, i) {
   document.querySelectorAll('.pz-pop').forEach(p => p.remove());
   const x = ((ASEO._kpiL || {})[key] || [])[i]; if (!x) return;
-  if (!(typeof clModoPersonal_ === 'function' && clModoPersonal_())) { try { (new Function(x.open))(); } catch (_) {} return; }
+  try { (new Function(x.open))(); if (document.getElementById('ad-drawer')) return; } catch (_) {} // v2836: cada registro abre los detalles de su tarea (si no se pudo, se ubica en el tablero)
   const c = document.querySelector(`#aseo-side .ad-card[data-k="${CSS.escape(x.dk)}"]`);
   if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('ad-flash'); setTimeout(() => c.classList.remove('ad-flash'), 1600); }
 };
@@ -71189,9 +71198,9 @@ window.adKpiMas_ = function (btn, key) {
   document.querySelectorAll('.pz-pop').forEach(p => p.remove());
   const L = (ASEO._kpiL || {})[key] || []; if (!L.length) return;
   const pop = document.createElement('div'); pop.className = 'pz-pop ad-kpop';
-  pop.innerHTML = L.map((x, i) => `<button type="button" class="ad-kli" onclick="adKpiIr_('${key}',${i})"><b>${pcEsc(x.code)}</b><span>${pcEsc(x.aloj)}${x.why ? `<small style="display:block;margin-top:2px;color:#b91c1c;font-weight:700;font-size:11.5px;white-space:normal">${pcEsc(x.why)}</small>` : ''}</span><em>${pcEsc(x.est)}</em></button>`).join('');
+  pop.innerHTML = L.map((x, i) => `<button type="button" class="ad-kli" onclick="adKpiIr_('${key}',${i})"><b style="color:#4338ca;text-decoration:underline;text-underline-offset:2px">${pcEsc(x.code)}</b><span>${pcEsc(x.aloj)}<small style="display:block;margin-top:1px;font-size:11.5px;font-weight:600;color:${x.pers ? '#0f172a' : '#94a3b8'};white-space:normal">👤 ${pcEsc(x.pers || 'Sin asignar')}</small>${x.why ? `<small style="display:block;margin-top:2px;color:#b91c1c;font-weight:700;font-size:11.5px;white-space:normal">${pcEsc(x.why)}</small>` : ''}</span><em>${pcEsc(x.est)}</em></button>`).join('');
   document.body.appendChild(pop);
-  const rc = btn.getBoundingClientRect(), w = key === 'alert' ? 320 : 260;
+  const rc = btn.getBoundingClientRect(), w = key === 'alert' ? 340 : 300;
   pop.style.width = w + 'px'; pop.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, rc.left)) + 'px'; pop.style.top = (rc.bottom + 6) + 'px';
   setTimeout(() => { const out = e => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('mousedown', out); } }; document.addEventListener('mousedown', out); }, 0);
 };
@@ -71628,7 +71637,7 @@ function atResCtx_(hid, reserva) {
 // Personal de una tarea (manual «T» o reporte técnico «R») directo desde la card, con el mismo selector que las cards de aseo.
 function atEquipo_(tipo, t, key) {
   const fn = `atAsigCard_('${tipo}','${pcEsc(tipo === 'R' ? t.rtId : t.id)}',this)`;
-  return (t.asignados || []).length ? `<span class="ad-avs">${t.asignados.map(n => adNom_(n, 'Asignado', fn, tipo === 'T' ? 'T' + t.id : '', tipo === 'T' && key ? adTermHora_(key) : '')).join('')}</span>`
+  return (t.asignados || []).length ? `<span class="ad-avs">${t.asignados.map(n => adNom_(n, 'Asignado', fn, tipo === 'T' ? 'T' + t.id : '', tipo === 'T' && key ? adHoras_(key) : '')).join('')}</span>`
     : `<button type="button" class="ad-asg" title="Asignar personal sin abrir los detalles" onclick="event.stopPropagation();${fn}">Sin asignar</button>`;
 }
 window.atAsigCard_ = async function (tipo, id, anchor) {
@@ -72995,9 +73004,10 @@ html body .ad-card.bw .r2,html body .ad-card.bw .r3,html body .ad-card.bw .ad-eq
   document.head.appendChild(st);
 }
 // v2810: encabezado homologado de todas las cards (aseo, tareas y reportes técnicos): nombre corto · tipo › servicio · prioridad · estado
-function bwCatDual_(cat) { const c = String(cat || ''); if (!c) return '';
-  const h = c.replace(/(<span class="t">)(\S+)\s[^<]*(<\/span>)/, '$1$2$3').replace(/(<span class="s">)([^<]*)(<\/span>)/, (m, x, t, z) => x + (/^\S+\s/.test(t) ? t.split(/\s/)[0] : ({ General: 'Gral.', Correctivo: 'Corr.', Preventivo: 'Prev.', 'Check-out': 'C-out' })[t.trim()] || t) + z);
-  return `<span class="bw-cf">${c}</span><span class="bw-cc">${h}</span>`; }
+function bwCatDual_(cat) { const c = String(cat || ''); if (!c) return ''; // v2836: sin recuadro blanco: ícono del tipo + nombre del servicio en texto blanco
+  const ico = (c.match(/<span class="t">(\S+)/) || [])[1] || '', tipo = ((c.match(/<span class="t">\S+\s([^<]*)/) || [])[1] || '').trim(), srv = ((c.match(/<span class="s">([^<]*)/) || [])[1] || '').replace(/^[^A-Za-zÁÉÍÓÚáéíóú]+/, '').trim(), tt = (c.match(/title="([^"]*)"/) || [])[1] || '';
+  if (!document.getElementById('bw-cx-css')) { const st = document.createElement('style'); st.id = 'bw-cx-css'; st.textContent = 'html body .ad-card.bw .bw-h.bw-h2 .bw-r>.bw-cf,html body .ad-card.bw .bw-h.bw-h2 .bw-r>.bw-cc{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important}.bw-cx{display:block;color:#fff;font:700 11.5px/1.3 Inter,system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgba(0,0,0,.18)}.bw-cx i{font-style:normal;margin-right:3px}.bw-cx u{text-decoration:none;opacity:.75;margin:0 3px}'; document.head.appendChild(st); }
+  return `<span class="bw-cf"><span class="bw-cx" title="${tt}"><i>${ico}</i>${tipo}<u>›</u>${srv}</span></span><span class="bw-cc"><span class="bw-cx" title="${tt}"><i>${ico}</i>${srv}</span></span>`; }
 function bwBand_(iso, estTxt, chips, tit) { // v2782: con «tit» la banda muestra el nombre corto y la prioridad en lugar de la fecha (el selector de fecha queda fijo arriba)
   bwEnsureCss_();
   const hoy = typeof aseoHoyIso_ === 'function' ? aseoHoyIso_() : '', d = iso ? tarParseIso_(iso) : null;
@@ -76788,7 +76798,7 @@ function plGuardarLuego_(key0, pid0) {
   const C = key0 ? null : plCtx_(); if (!key0 && !C) return;
   const key = key0 || C.key, pid = pid0 || C.p.id, P = ASEO.pl.lista[pid]; if (!P) return;
   (ASEO.pl.pend = ASEO.pl.pend || {})[key] = 1; // con cambios por guardar: la actualización automática no los pisa
-  const A = plAvance_(P, ASEO.pl.resp[key]); ASEO.pl.idx[key] = { p: A.p, h: A.h, t: A.t, pl: pid, at: (ASEO.pl.idx[key] || {}).at };
+  const A = plAvance_(P, ASEO.pl.resp[key]); ASEO.pl.idx[key] = { p: A.p, h: A.h, t: A.t, pl: pid, at: (ASEO.pl.idx[key] || {}).at, ini: (ASEO.pl.idx[key] || {}).ini || new Date().toISOString() };
   const st = document.getElementById('plf-st'); if (st) st.textContent = '✎ Cambios sin guardar…';
   const GT = ASEO.pl._gts = ASEO.pl._gts || {}; clearTimeout(GT[key]); // un temporizador por formulario: guardar uno no cancela el guardado de otro
   GT[key] = setTimeout(async () => {
