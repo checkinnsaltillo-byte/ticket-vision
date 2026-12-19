@@ -9540,7 +9540,7 @@ function ck2GearHtml_(sec) {
     prog: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.6 1.6"/></svg>',
   };
   const it = (k, i, t, d, mod) => `<button type="button" role="menuitem" class="cl-gm-i ${sec === k ? 'on' : ''}" onclick="ck2GearGo_('${mod}')">${ic[i]}<span><b>${t}</b><small>${d}</small></span></button>`;
-  return `<div class="cl-gear-w"><button type="button" class="cl-gear ${sec ? 'on' : ''}" aria-haspopup="menu" aria-expanded="false" title="Configurar Operaciones" aria-label="Configurar Operaciones" onclick="ck2GearToggle_(event)">${ic.gear}</button><div class="cl-gear-menu" role="menu" hidden><div class="cl-gm-h">Configurar</div>${it('plantillas', 'pl', 'Plantillas', 'Formularios de las tareas', 'plantillas')}${it('reglasbot', 'prog', 'Programación de limpiezas', 'Reglas de limpiezas automáticas', 'reglasbot')}${typeof tdGes_ === 'function' && tdGes_() ? `<button type="button" role="menuitem" class="cl-gm-i" onclick="this.closest('.cl-gear-menu').hidden=true;ivpAbrir_()">${ic.prog}<span><b>Programación Inventarios y mantenimiento</b><small>Alojamientos del día y bitácora de pendientes</small></span></button><button type="button" role="menuitem" class="cl-gm-i" onclick="this.closest('.cl-gear-menu').hidden=true;tarOpenClasifManager()">${ic.gear}<span><b>Catálogo de clasificaciones de Recordatorios</b><small>Clasificaciones, sub-clasificaciones y objetivos</small></span></button>` : ''}</div></div>`;
+  return `<div class="cl-gear-w"><button type="button" class="cl-gear ${sec ? 'on' : ''}" aria-haspopup="menu" aria-expanded="false" title="Configurar Operaciones" aria-label="Configurar Operaciones" onclick="ck2GearToggle_(event)">${ic.gear}</button><div class="cl-gear-menu" role="menu" hidden><div class="cl-gm-h">Configurar</div>${it('plantillas', 'pl', 'Plantillas', 'Formularios de las tareas', 'plantillas')}${it('reglasbot', 'prog', 'Programación de limpiezas', 'Reglas de limpiezas automáticas', 'reglasbot')}${typeof tdGes_ === 'function' && tdGes_() ? `<button type="button" role="menuitem" class="cl-gm-i" onclick="this.closest('.cl-gear-menu').hidden=true;ivpAbrir_()">${ic.prog}<span><b>Programación de inventarios</b><small>Alojamientos del día y bitácora de pendientes</small></span></button><button type="button" role="menuitem" class="cl-gm-i" onclick="this.closest('.cl-gear-menu').hidden=true;tarOpenClasifManager()">${ic.gear}<span><b>Catálogo de clasificaciones de Recordatorios</b><small>Clasificaciones, sub-clasificaciones y objetivos</small></span></button>` : ''}</div></div>`;
 }
 window.ck2GearToggle_ = function (e) {
   e.stopPropagation();
@@ -71213,7 +71213,7 @@ window.adKpiMas_ = function (btn, key) {
   pop.innerHTML = L.map((x, i) => `<button type="button" class="ad-kli" onclick="adKpiIr_('${key}',${i})"><b style="color:#4338ca;text-decoration:underline;text-underline-offset:2px">${pcEsc(x.code)}</b><span>${pcEsc(x.aloj)}<small style="display:block;margin-top:1px;font-size:11.5px;font-weight:600;color:${x.pers ? '#0f172a' : '#94a3b8'};white-space:normal">👤 ${pcEsc(x.pers || 'Sin asignar')}</small>${x.entra ? `<small style="display:inline-block;margin-top:3px;padding:1px 7px;border-radius:6px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-weight:800;font-size:11px">⚠ Entra ${ASEO.dia && ASEO.dia !== aseoHoyIso_() ? 'ese día' : 'hoy'}</small>` : ''}${x.why ? `<small style="display:block;margin-top:2px;color:#b91c1c;font-weight:700;font-size:11.5px;white-space:normal">${pcEsc(x.why)}</small>` : ''}</span><em>${pcEsc(x.est)}</em></button>`).join('');
   document.body.appendChild(pop);
   const rc = btn.getBoundingClientRect(), w = key === 'alert' ? 340 : 300;
-  pop.style.width = w + 'px'; pop.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, rc.left)) + 'px'; pop.style.top = (rc.bottom + 6) + 'px';
+  pop.style.position = 'absolute'; pop.style.width = w + 'px'; pop.style.left = (window.scrollX + Math.max(8, Math.min(window.innerWidth - w - 8, rc.left))) + 'px'; pop.style.top = (window.scrollY + rc.bottom + 6) + 'px';
   setTimeout(() => { const out = e => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('mousedown', out); } }; document.addEventListener('mousedown', out); }, 0);
 };
 window.adArchivar_ = function (k, hid, on) {
@@ -75495,7 +75495,7 @@ window.rbTGrp_ = function (p) { const dia = RB.pdia || aseoHoyIso_(), E = RB.exc
 const RB_TD_COL = ['#4f46e5', '#0891b2', '#16a34a', '#d97706', '#db2777', '#7c3aed', '#0d9488', '#dc2626', '#2563eb', '#65a30d'];
 function rbTDiaHtml_(simple) {
   const dia = RB.pdia || aseoHoyIso_(); if (!RB.tdia || RB.tdia.dia !== dia) { setTimeout(() => rbTDiaCargar_(dia), 0); return `<div class="rbtd-load"><i></i><i></i><i></i> Cargando tareas…</div>`; }
-  const T = RB.tdia.T, X = (RB.excl || {})[dia] || new Set(), F = simple ? 'todas' : RB.tdF || 'todas', NC = simple ? 9 : 11, _sg = (RB._sug = rbSugDia_(dia, RB.tdia.T, (RB.excl || {})[dia] || new Set())), C = RB.tdCol || new Set(), sel = T.filter(t => !X.has(t.id));
+  const T = RB.tdia.T, X = (RB.excl || {})[dia] || new Set(), F = simple ? 'todas' : RB.tdF || 'todas', NC = simple ? 8 : 11, _sg = (RB._sug = rbSugDia_(dia, RB.tdia.T, (RB.excl || {})[dia] || new Set())), C = RB.tdCol || new Set(), sel = T.filter(t => !X.has(t.id));
   const conAv = t => !!((t.inf || {}).atr || (t.inf || {}).aviso || (t.inf || {}).noSale);
   const FL = [['todas', 'Todas', () => true], ['lim', '🧹 Limpiezas', t => t.tipoT === 'Limpieza'], ['ins', '🔍 Inspecciones', t => t.tipoT === 'Inspección'], ['ent', '↘ Entran hoy', t => t.entra], ['sol', '⏰ Con solicitud', t => !!((t.inf || {}).solE || (t.inf || {}).solS)], ['av', '⚠️ Con aviso', conAv]];
   const fOk = (FL.find(x => x[0] === F) || FL[0])[2];
@@ -75506,7 +75506,7 @@ function rbTDiaHtml_(simple) {
     const sols = sol(f.solE, '↘ Entrada temprana', '12:00 p.m.') + sol(f.solS, '↗ Salida tardía', '11:00 a.m.'), ins = t.tipoT === 'Inspección';
     return `<tr class="rbtd-r ${on ? 'on' : 'off'} ${f.noSale || f.atr ? 'al' : ''} ${f.ext ? 'ex' : ''}" onclick="rbTSel_(${pcEsc(JSON.stringify(t.id))})">
       <td class="ck st"><div class="rbtd-al"><span class="rbtd-ck"><i>${on ? '✓' : ''}</i></span><span class="rbtd-cod">${pcEsc(t.cod || '—')}</span>${f.medio ? `<span class="rbtd-src" style="--c:${f.medio.c}"><i></i>${pcEsc(f.medio.t)}</span>` : ''}</div></td>
-      <td>${rbAsgHtml_(t, dia)}</td><td><span class="rbtd-tt ${ins ? 'ins' : 'lim'}">${ins ? '🔍' : '🧹'} ${pcEsc(t.tipoT)}</span>${t.titulo ? `<small class="rbtd-sub">${pcEsc(t.titulo)}</small>` : ''}</td><td><div class="rbtd-av">${av}</div></td><td><div class="rbtd-chips">${det || nada}</div></td>
+      <td>${rbAsgHtml_(t, dia)}</td><td><span class="rbtd-tt ${ins ? 'ins' : 'lim'}">${ins ? '🔍' : '🧹'} ${pcEsc(t.tipoT)}</span>${t.titulo ? `<small class="rbtd-sub">${pcEsc(t.titulo)}</small>` : ''}</td>${simple ? '' : `<td><div class="rbtd-av">${av}</div></td>`}<td><div class="rbtd-chips">${det || nada}</div></td>
       <td>${f.prio ? prio4Html_(f.prio) : nada}</td><td><div class="rbtd-chips">${(f.eId || f.sId) ? rbTSolHtml_(f) : nada}</div></td><td>${rbTNoSaleHtml_(f, dia)}</td>
       ${simple ? '' : `<td><span class="rbtd-tipo">${pcEsc(t.tipoA)}</span></td>
       <td><span class="rbtd-dur" style="--w:${Math.min(100, Math.round((t.dur || 0) / 90 * 100))}%"><b>${rbDurTxt_(t.dur)}${t.durEst ? '*' : ''}</b></span></td>`}</tr>`; };
@@ -75539,7 +75539,7 @@ function rbTDiaHtml_(simple) {
     <div class="rbtd-bar"><button type="button" class="rb-tlbtn" style="margin:0;font-size:12px;padding:5px 12px" onclick="rbTTodas_(true)">✓ Todas</button><button type="button" class="rb-tlbtn" style="margin:0;font-size:12px;padding:5px 12px" onclick="rbTTodas_(false)">Ninguna</button>
       <div class="rbtd-f">${FL.map(([k, l, fn]) => `<button type="button" class="${F === k ? 'on' : ''}" onclick="rbTF_('${k}')">${l}<em>${T.filter(fn).length}</em></button>`).join('')}</div>
       <button type="button" class="rb-tlbtn" style="margin:0 0 0 auto;font-size:12px;padding:5px 10px" onclick="RB.tdia=null;rbRender_()" title="Volver a leer las tareas del día">↻ Actualizar</button>${rbAutoHtml_()}<button type="button" class="rb-param"${rbSup_() ? ' style="display:none"' : ''} onclick="rbAyuda_()" title="Reglas, condiciones y ponderación de la programación">⚙️ Parámetros</button></div>`}
-    ${T.length ? `<div class="rbtd-w"><table class="rbtd"><thead><tr><th class="st">Alojamiento</th><th>Asignación</th><th>Tarea</th><th>Aviso</th><th>Detalles</th><th>Prioridad</th><th>Solicitudes</th><th>No ha salido</th>${simple ? '' : '<th>Tipo</th><th>Duración</th>'}</tr></thead><tbody>${filas || `<tr><td colspan="${NC}" class="rbtd-nd" style="padding:18px;text-align:center">Ninguna tarea coincide con el filtro.</td></tr>`}</tbody></table></div>` : '<div class="rb-s">No hay limpiezas ni inspecciones pendientes para ese día.</div>'}`;
+    ${T.length ? `<div class="rbtd-w"><table class="rbtd"><thead><tr><th class="st">Alojamiento</th><th>Asignación</th><th>Tarea</th>${simple ? '' : '<th>Aviso</th>'}<th>Detalles</th><th>Prioridad</th><th>Solicitudes</th><th>No ha salido</th>${simple ? '' : '<th>Tipo</th><th>Duración</th>'}</tr></thead><tbody>${filas || `<tr><td colspan="${NC}" class="rbtd-nd" style="padding:18px;text-align:center">Ninguna tarea coincide con el filtro.</td></tr>`}</tbody></table></div>` : '<div class="rb-s">No hay limpiezas ni inspecciones pendientes para ese día.</div>'}`;
 }
 window.rbDiaPaso_ = function (d) { const x = tarParseIso_(RB.pdia || aseoHoyIso_()); x.setDate(x.getDate() + d); rbDiaSel_(d ? tarIso_(x) : aseoHoyIso_()); };
 window.rbDiaSel_ = async function (v) {
@@ -76059,7 +76059,7 @@ const RB_CSS2 = `<style>#ad-drawer.rb-ancho{width:min(880px,100vw)!important;max
   #ad-drawer .rb-t{width:100%!important;display:table!important;table-layout:auto}#ad-drawer .rb-t{box-sizing:border-box;min-width:0!important}#ad-drawer .rb-t td:last-child{width:1%;white-space:nowrap}#ad-drawer .rbd-lb{font-size:11px;font-weight:700;color:#64748b;margin-right:6px}.rb-param{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;background:#fff;border:1.5px solid #a5b4fc;color:#4338ca;font-weight:800;font-size:13px;flex:none}.rb-param:hover{background:#eef2ff}.rb-auto+.rb-param{margin-left:0}
   .rb-q{all:unset;box-sizing:border-box;cursor:pointer;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1.5px solid #a5b4fc;color:#4f46e5;font-weight:800;font-size:15px;margin-left:auto;flex:none}.rb-q:hover{background:#eef2ff}</style><style>.np-tabs{display:inline-flex;gap:0;padding:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}.np-tabs button{all:unset;cursor:pointer;padding:8px 14px;border-radius:0;font-size:13px;font-weight:700;color:#475569;border-left:1px solid #e2e8f0}.np-tabs button:first-child{border-left:0}.np-tabs button:hover{background:#e2e8f0}.np-tabs button.on{background:#0f1729;color:#fff}.np-tabs.sm button{font-size:12.5px;padding:6px 12px}</style>`; // estilos de la propuesta (módulo y ventana lateral de Tareas)
 // ═══ v2825 · Inventarios › «🗓 Programación»: alojamientos con actividad del día → bitácora de hallazgos (urgencia Alta y Media) → PDF / WhatsApp ═══
-const IVP = { on: '', dest: new Set(), dd: false, busy: false, msg: '', msgC: '', tries: 0, fotos: [], B: null, fil: 'todas' };
+const IVP = { tab: 'inv', wa: false, destT: {}, A: null, on: '', dest: new Set(), dd: false, busy: false, msg: '', msgC: '', tries: 0, fotos: [], B: null, fil: 'todas' };
 const IVP_FIL = [['todas', 'Crítica, alta y media'], ['critica', '🔴 Solo crítica'], ['alta', '🟠 Solo alta'], ['media', '🟡 Solo media']];
 function ivpCnt_(o, sep, pre, ico) { return [['nC', 'critica'], ['nA', 'alta'], ['nM', 'media']].filter(q => o[q[0]]).map(q => `${ico ? TD_NIV[q[1]].e + ' ' : ''}${o[q[0]]} ${pre || ''}${TD_NIV[q[1]].t.toLowerCase()}`).join(sep || ', '); } // «2 crítica, 3 alta, 1 media»
 window.ivpFil_ = function (k) { IVP.fil = k; rbDrPintar_(); };
@@ -76100,28 +76100,22 @@ function ivpTareaTxt_(T) { return T ? `Sí · ${T.titulo || 'tarea creada'}${(T.
 function ivpLevTxt_(x) { return x.at ? aseoDiaTxt_(String(x.at).slice(0, 10)) : '—'; }
 window.ivpFoto_ = function (i, j) { const L = IVP.fotos[i]; if (L && typeof fotoVer_ === 'function') fotoVer_(L, j || 0); };
 window.ivpProgramar_ = function () {
-  const dia = RB.pdia || aseoHoyIso_(); if (!ivpHids_(dia).size) return alert('Marca al menos un alojamiento de la tabla.');
-  IVP.on = dia; IVP.tries = 0; IVP.msg = ''; rbDrPintar_();
+  const dia = RB.pdia || aseoHoyIso_();
+  IVP.on = dia; IVP.wa = false; IVP.tries = 0; IVP.msg = ''; rbDrPintar_();
   setTimeout(() => { const el = document.getElementById('ivp-bit'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
 };
 window.ivpDd_ = function () { IVP.dd = !IVP.dd; const p = document.getElementById('ivp-ddp'); if (p) p.style.display = IVP.dd ? '' : 'none'; };
 function ivpDdLbl_() { const n = IVP.dest.size; return n ? `${n} persona${n === 1 ? '' : 's'}` : 'Elegir personal'; }
 window.ivpDest_ = function (el, t) { if (IVP.dest.has(t)) IVP.dest.delete(t); else IVP.dest.add(t); el.classList.toggle('on', IVP.dest.has(t)); const l = document.getElementById('ivp-ddl'); if (l) l.textContent = ivpDdLbl_(); }; // sin re-dibujar la lista
 function ivpMsg_(t, c) { IVP.msg = t || ''; IVP.msgC = c || '#475569'; const m = document.getElementById('ivp-msg'); if (m) { m.style.color = IVP.msgC; m.textContent = IVP.msg; } }
-function ivpBitHtml_(dia) {
-  if (IVP.on !== dia) return '';
+function ivpMantHtml_(dia) {
   const B = ivpDatos_(dia);
   if (!B || B.cargando) { if (IVP.tries < 30) { IVP.tries++; setTimeout(() => { if (RB.dr && RB.inv && IVP.on === dia) rbDrPintar_(); }, 1400); }
-    return `<div id="ivp-bit"><div class="rbtd-load"><i></i><i></i><i></i> Cargando los inventarios…</div></div>`; }
+    return `<div><div class="rbtd-load"><i></i><i></i><i></i> Cargando los inventarios…</div></div>`; }
   IVP.tries = 0; IVP.B = B; IVP.fotos = [];
   const tit = `<div class="ivp-t">📋 Bitácora de tareas de mantenimiento · ${pcEsc(aseoDiaTxt_(dia))}</div><div class="ivp-fl"><small>Mostrar:</small>${IVP_FIL.map(f => `<button type="button" class="${IVP.fil === f[0] ? 'on' : ''}" onclick="ivpFil_('${f[0]}')">${f[1]}</button>`).join('')}</div>`;
-  if (!B.n) return `<div id="ivp-bit">${tit}<div class="rb-s">Los ${B.nSel} alojamientos marcados no tienen campos de inventario ${IVP.fil === 'todas' ? 'con prioridad crítica, alta o media' : 'de prioridad ' + TD_NIV[IVP.fil].t.toLowerCase()} sin resolver.</div></div>`;
-  const tels = typeof arptTels_ === 'function' ? arptTels_() : [];
-  const exp = `<div class="ivp-x"><button type="button" class="ad-bt" onclick="ivpDescargar_()">⬇ Descargar PDF</button>
-    <span class="ivp-dd"><button type="button" class="ivp-ddb" onclick="ivpDd_()" title="Personal que recibirá la bitácora por WhatsApp">👥 <span id="ivp-ddl">${ivpDdLbl_()}</span> ▾</button>
-      <div id="ivp-ddp" class="ivp-ddp" style="${IVP.dd ? '' : 'display:none'}">${tels.map(x => `<div class="ivp-o ${IVP.dest.has(x.t) ? 'on' : ''}" onclick="ivpDest_(this,'${x.t}')"><i>✓</i>${pcEsc(x.n)}</div>`).join('') || '<div class="rb-s" style="margin:6px 8px">Nadie del personal tiene celular capturado.</div>'}</div></span>
-    <button type="button" class="ad-bt pri" style="background:#16a34a;border-color:#16a34a" onclick="ivpEnviar_()">📲 Enviar por WhatsApp</button>
-    <div id="ivp-msg" style="flex:1 1 100%;font-size:12px;font-weight:700;color:${IVP.msgC || '#475569'}">${pcEsc(IVP.msg || '')}</div></div>`;
+  if (!B.n) return `<div>${tit}<div class="rb-s">Los ${B.nSel} alojamientos marcados no tienen campos de inventario ${IVP.fil === 'todas' ? 'con prioridad crítica, alta o media' : 'de prioridad ' + TD_NIV[IVP.fil].t.toLowerCase()} sin resolver.</div></div>`;
+  const exp = ivpPieHtml_();
   const grupos = B.grupos.map(g => { const nom = String(g.a.nombre || g.h.hid).replace(/^Calle\s+/i, '');
     const its = g.items.map(x => { const F = ivpFotosDe_(x), fi = IVP.fotos.push(F.map(f => f.loc || BACKEND + (f.url || f.turl))) - 1;
       return `<div class="ivp-it" style="--c:${x.niv.c}"><div class="l1"><span class="nv"><i></i>${x.niv.t}</span><b>${pcEsc(x.it.texto || x.s.titulo || '')}</b>${tdRelChip_(x.crit)}</div>
@@ -76129,14 +76123,72 @@ function ivpBitHtml_(dia) {
         ${String(x.rr.nota || '').trim() ? `<div class="l3">📝 ${pcEsc(String(x.rr.nota).trim())}</div>` : ''}
         ${F.length ? `<div class="fs">${F.map((f, j) => `<img loading="lazy" src="${pcEsc(f.loc || BACKEND + (f.turl || f.url))}" onclick="ivpFoto_(${fi},${j})" alt="Foto">`).join('')}</div>` : ''}</div>`; }).join('');
     return `<div class="ivp-g"><div class="ivp-gh"><b class="cd">${pcEsc(String(g.h.cod || g.a.corto || '—').toUpperCase())}</b><span class="nm">${pcEsc(nom)}</span>${g.h.sale ? '<span class="mv s">↗ SALE</span>' : ''}${g.h.entra ? '<span class="mv e">↘ ENTRA</span>' : ''}${g.h.entra && g.h.sale ? '<span class="mv md">⚠ Entra huésped el mismo día</span>' : ''}<em>${ivpCnt_(g, ' · ', '', 1)}</em></div><div class="ivp-lk">${ivpLvs_(g).map(l => `<a href="${pcEsc(l.u)}" target="_blank" rel="noopener">🔗 Ver levantamiento · ${pcEsc(l.t)}</a>`).join('')}</div>${its}</div>`; }).join('');
-  return `<div id="ivp-bit">${tit}<div class="rb-s">${B.grupos.length} de ${B.nSel} alojamientos marcados tienen pendientes · ${B.n} campos (prioridad: ${ivpCnt_(B)}). Primero los alojamientos con más pendientes de prioridad crítica.</div>${exp}${grupos}</div>`;
+  return `<div>${tit}<div class="rb-s">${B.grupos.length} de ${B.nSel} alojamientos marcados tienen pendientes · ${B.n} campos (prioridad: ${ivpCnt_(B)}). Primero los alojamientos con más pendientes de prioridad crítica.</div>${grupos}${exp}</div>`;
+}
+// ── v2849: Programación de inventarios en dos pestañas: a) Inventarios por levantar · b) Tareas de mantenimiento (bitácora) ──
+const IVP_DEST_DEF = ['Adán']; // destinatario predeterminado de la bitácora de mantenimiento (se puede quitar o sumar más)
+window.ivpTab_ = function (k) { IVP.tab = k; IVP.wa = false; IVP.msg = ''; IVP.tries = 0; rbDrPintar_(); };
+window.ivpWa_ = function () { IVP.wa = !IVP.wa; IVP.msg = ''; rbDrPintar_(); setTimeout(() => { const el = document.querySelector('#ad-drawer .ivp-wa'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 80); };
+function ivpDestSet_(tels) {
+  const k = IVP.tab === 'mant' ? 'mant' : 'inv'; IVP.destT = IVP.destT || {};
+  if (!IVP.destT[k] && tels.length) { const nrm = s => String(s || '').normalize('NFD').replace(/[^\x00-\x7f]/g, '').toLowerCase().trim(), S = new Set();
+    const quien = k === 'mant' ? IVP_DEST_DEF : (IVP.A ? [...new Set(IVP.A.grupos.flatMap(g => g.items.flatMap(x => x.pers || [])))] : []);
+    quien.forEach(n => { const a = nrm(n), p = a.split(' ')[0]; const t = tels.find(x => nrm(x.n) === a) || tels.find(x => nrm(x.n).split(' ')[0] === p); if (t) S.add(t.t); });
+    IVP.destT[k] = S; }
+  IVP.dest = IVP.destT[k] || new Set(); return IVP.dest;
+}
+function ivpPieHtml_() {
+  const tels = typeof arptTels_ === 'function' ? arptTels_() : []; ivpDestSet_(tels);
+  return `<div class="ivp-x ivp-pie"><button type="button" class="ad-bt" onclick="ivpDescargar_()">⬇ Descargar PDF</button>
+    <button type="button" class="ad-bt pri" style="background:#16a34a;border-color:#16a34a" onclick="ivpWa_()">📲 Enviar por WhatsApp</button>
+    ${IVP.wa ? `<div class="ivp-wa"><div class="ivp-wl">¿A quién se envía? · <span id="ivp-ddl">${ivpDdLbl_()}</span></div>
+      <div class="ivp-wo">${tels.map(x => `<div class="ivp-o ${IVP.dest.has(x.t) ? 'on' : ''}" onclick="ivpDest_(this,'${x.t}')"><i>✓</i>${pcEsc(x.n)}</div>`).join('') || '<div class="rb-s" style="margin:6px 8px">Nadie del personal tiene celular capturado.</div>'}</div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="ad-bt pri" style="background:#16a34a;border-color:#16a34a" onclick="ivpEnviar_()">Enviar ahora</button><button type="button" class="ad-bt" onclick="ivpWa_()">Cancelar</button></div></div>` : ''}
+    <div id="ivp-msg" style="flex:1 1 100%;font-size:12px;font-weight:700;color:${IVP.msgC || '#475569'}">${pcEsc(IVP.msg || '')}</div></div>`;
+}
+// Inventarios vencidos o que vencen en ≤ 3 días, en alojamientos sin reserva el día elegido.
+function ivpInvDatos_(dia) {
+  const todas = typeof pcMovBookings_ === 'function' ? pcMovBookings_() : [], bk = todas.filter(b => /^booked$/i.test(String(b.Status || '').trim())), ocup = new Set();
+  bk.forEach(b => { const a = _pagosDateIso(b.DateArrival), d = _pagosDateIso(b.DateDeparture); if (a && d && a <= dia && d > dia) ocup.add(String(b.HouseId)); });
+  const L = ((typeof TAR_STATE !== 'undefined' && TAR_STATE.list) || []).filter(r => tdEsIG_(r) && tarVigencia_(r) !== 'Cancelada'); let nOc = 0;
+  const grupos = L.map(r => { const items = tdIGAlojsT_(r).map(h => ({ hid: String(h), R: tdIGRetraso_(r, h), a: (typeof atAloj_ === 'function' ? atAloj_(h) : null) || {}, pers: tdIGPersH_(r, h) || [] })).filter(x => x.R.ret >= -3).filter(x => { if (ocup.has(x.hid)) { nOc++; return false; } return true; })
+    .sort((a, b) => b.R.ret - a.R.ret || String(a.a.corto || '').localeCompare(String(b.a.corto || ''), 'es', { numeric: true })); return { r, nom: r.Nombre || 'Inventario', items, nV: items.filter(x => x.R.ret > 0).length }; }).filter(g => g.items.length).sort((a, b) => b.nV - a.nV || b.items.length - a.items.length);
+  const n = grupos.reduce((s, g) => s + g.items.length, 0);
+  return { dia, grupos, n, nV: grupos.reduce((s, g) => s + g.nV, 0), nOc, sinRes: !bk.length };
+}
+function ivpInvEst_(R) { return R.ret > 0 ? `${R.ret} día${R.ret === 1 ? '' : 's'} de retraso` : R.ret === 0 ? 'Vence hoy' : `Vence en ${-R.ret} día${R.ret === -1 ? '' : 's'}`; }
+function ivpInvHtml_(dia) {
+  const A = ivpInvDatos_(dia); IVP.A = A;
+  const tit = `<div class="ivp-t">📝 Inventarios por levantar · ${pcEsc(aseoDiaTxt_(dia))}</div><div class="rb-s">Inventarios vencidos o que vencen en los próximos 3 días, solo en alojamientos sin reserva el ${pcEsc(aseoDiaTxt_(dia))}. ${A.sinRes ? '⚠ No se pudieron leer las reservas: se muestran todos los alojamientos.' : A.nOc ? `${A.nOc} con huésped ese día no se listan.` : ''}</div>`;
+  if (!A.n) return `${tit}<div class="rb-s">Ningún inventario vence en los próximos 3 días en alojamientos disponibles.</div>`;
+  const grupos = A.grupos.map(g => `<div class="ivp-g"><div class="ivp-gh"><span class="nm">📝 ${pcEsc(g.nom)}</span><em>${g.items.length} alojamiento${g.items.length === 1 ? '' : 's'}${g.nV ? ` · ${g.nV} vencido${g.nV === 1 ? '' : 's'}` : ''}</em></div>${g.items.map(x => `<div class="ivp-ir"><b class="cd">${pcEsc(String(x.a.corto || x.hid).toUpperCase())}</b><span class="nm">${pcEsc(String(x.a.nombre || '').replace(/^Calle\s+/i, ''))}</span>${tdIGRetHtml_(x.R, true)}<small>👤 ${x.pers.length ? pcEsc(x.pers.map(n => aseoNombreCorto_(n)).join(', ')) : 'Sin asignar'}</small><a href="${pcEsc('https://www.check-inn.mx/admin/?lv=' + encodeURIComponent([g.r.ID, x.hid, ''].join('~')) + '#tareas')}" target="_blank" rel="noopener">🔗 Ver levantamiento</a></div>`).join('')}</div>`).join('');
+  return `${tit}<div class="rb-s">${A.grupos.length} inventario${A.grupos.length === 1 ? '' : 's'} · ${A.n} alojamiento${A.n === 1 ? '' : 's'} disponible${A.n === 1 ? '' : 's'}${A.nV ? ` · ${A.nV} ya vencido${A.nV === 1 ? '' : 's'}` : ''}.</div>${grupos}${ivpPieHtml_()}`;
+}
+async function ivpPdfInv_(A) {
+  const jsPDF = await arptLibPdf_(), pdf = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'p', compress: true });
+  const W = 612, H = 792, M = 40; let y = 0, pag = 0;
+  const lim = s => String(s == null ? '' : s).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E -ÿ\n]/g, '').replace(/[ \t]+/g, ' ').trim();
+  const diaTxt = lim(aseoDiaTxt_(A.dia));
+  const txt = (t, x, yy, o = {}) => { pdf.setFont('helvetica', o.b ? 'bold' : 'normal'); pdf.setFontSize(o.s || 9); const c = o.c || [15, 23, 42]; pdf.setTextColor(c[0], c[1], c[2]); pdf.text(String(t), x, yy, { align: o.a || 'left' }); };
+  const pie = () => { txt(`Check Inn · Inventarios por levantar · ${diaTxt}`, M, H - 24, { s: 7.5, c: [100, 116, 139] }); txt(`Página ${pag}`, W - M, H - 24, { s: 7.5, c: [100, 116, 139], a: 'right' }); };
+  const nueva = () => { if (pag) { pie(); pdf.addPage(); } pag++; y = M + 10; };
+  nueva(); pdf.setFillColor(254, 197, 3); pdf.rect(0, 0, W, 66, 'F');
+  txt('Inventarios por levantar', M, 32, { s: 16, b: 1 }); txt(lim(`${diaTxt} · ${A.grupos.length} inventarios · ${A.n} alojamientos disponibles${A.nV ? ` · ${A.nV} vencidos` : ''}`), M, 50, { s: 9.5 }); y = 92;
+  A.grupos.forEach(g => { if (y > H - 96) nueva(); txt(lim(g.nom), M, y, { s: 11, b: 1 }); txt(`${g.items.length} alojamientos`, W - M, y, { s: 8.5, c: [71, 85, 105], a: 'right' }); y += 5; pdf.setDrawColor(15, 23, 42); pdf.setLineWidth(1); pdf.line(M, y, W - M, y); y += 14;
+    g.items.forEach(x => { if (y > H - 50) nueva(); txt(lim(String(x.a.corto || x.hid).toUpperCase()), M, y, { s: 9, b: 1 }); txt(lim(String(x.a.nombre || '').replace(/^Calle\s+/i, '')).slice(0, 44), M + 62, y, { s: 9 }); txt(lim(ivpInvEst_(x.R)), M + 290, y, { s: 9, b: 1, c: x.R.ret > 0 ? [185, 28, 28] : [180, 83, 9] }); txt(lim(x.pers.length ? x.pers.map(n => aseoNombreCorto_(n)).join(', ') : 'Sin asignar').slice(0, 30), M + 400, y, { s: 8.5, c: [71, 85, 105] }); y += 14; }); y += 12; });
+  pie(); return { pdf, nombre: `Inventarios-por-levantar-${A.dia}.pdf` };
+}
+function ivpBitHtml_(dia) {
+  if (IVP.on !== dia) return '';
+  const tabs = `<div class="ivp-tabs">${[['inv', '📝 Inventarios'], ['mant', '🔧 Tareas de mantenimiento']].map(([k, t]) => `<button type="button" class="${(IVP.tab === 'mant' ? 'mant' : 'inv') === k ? 'on' : ''}" onclick="ivpTab_('${k}')">${t}</button>`).join('')}</div>`;
+  return `<div id="ivp-bit">${tabs}${IVP.tab === 'mant' ? ivpMantHtml_(dia) : ivpInvHtml_(dia)}</div>`;
 }
 function ivpPintar_(dr) {
   const dia = RB.pdia || aseoHoyIso_(), top = dr.querySelector('.ad-db') ? dr.querySelector('.ad-db').scrollTop : 0, nS = ivpHids_(dia).size;
   dr.innerHTML = `<div class="ad-dh"><div class="r"><b class="ad-ftit">🗓 Programación de inventarios</b><button type="button" class="ad-close" onclick="rbDrCerrar_()">✕</button></div></div>
     <div class="ad-db" style="font-family:Inter,system-ui,sans-serif">${RB_CSS2}<style>.rb-h{font-size:15px;font-weight:800;color:#0f172a;margin:0 0 4px}.rb-s{font-size:12px;color:#64748b;margin:0 0 12px}.rb-tlbtn{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;font-size:13px;font-weight:700;color:#475569}
       #ad-drawer .rb-fija{position:sticky;top:0;z-index:40;background:#fff;padding:6px 0;margin:-6px 0 6px}#ad-drawer .rb-fija>div{margin-bottom:0!important}#ad-drawer .rb-fija .rb-fd{display:none}
-      .ivp-t{font-size:15px;font-weight:800;color:#0f172a;margin:18px 0 4px;scroll-margin-top:70px}#ivp-bit{scroll-margin-top:70px}
+      .ivp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 2px}.ivp-tabs button{all:unset;cursor:pointer;box-sizing:border-box;text-align:center;padding:13px 10px;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;font-size:14.5px;font-weight:800;color:#475569}.ivp-tabs button:hover{background:#f8fafc}.ivp-tabs button.on{background:#0f172a;border-color:#0f172a;color:#fff}.ivp-pie{position:sticky;bottom:-16px;z-index:30;background:#fff;border-top:1px solid #e2e8f0;padding:10px 0 14px;margin:12px 0 0!important}.ivp-wa{flex:1 1 100%}.ivp-wl{font-size:12.5px;font-weight:800;color:#0f172a;margin:2px 0 4px}.ivp-wo{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));max-height:190px;overflow:auto}.ivp-ir{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:8px 0;border-bottom:1px solid #e2e8f0}.ivp-ir .cd{font:800 12px ui-monospace,Menlo,monospace;background:#0f172a;color:#fff;padding:2px 8px;border-radius:6px}.ivp-ir .nm{flex:1 1 150px;font-size:13px;font-weight:600;color:#0f172a}.ivp-ir small{font-size:12px;font-weight:600;color:#475569}.ivp-ir a{font-size:12px;font-weight:700;color:#4338ca;text-decoration:underline;text-underline-offset:2px}.ivp-t{font-size:15px;font-weight:800;color:#0f172a;margin:18px 0 4px;scroll-margin-top:70px}#ivp-bit{scroll-margin-top:70px}
       .ivp-x{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}.ivp-dd{position:relative;display:inline-block}.ivp-ddb{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:13px;font-weight:700;color:#0f172a}.ivp-ddb:hover{background:#f8fafc}
       .ivp-ddp{position:absolute;left:0;top:calc(100% + 4px);z-index:60;min-width:250px;max-height:280px;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 14px 40px rgba(15,23,42,.22);padding:6px}
       .ivp-o{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;font-size:13px;font-weight:600;color:#0f172a;cursor:pointer;user-select:none}.ivp-o:hover{background:#f1f5f9}.ivp-o i{width:18px;height:18px;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:800;color:transparent;flex:none}.ivp-o.on i{background:#4f46e5;border-color:#4f46e5;color:#fff}
@@ -76233,20 +76285,20 @@ async function ivpPdf_(B) {
   return { pdf, nombre: `Bitacora-mantenimiento-${B.dia}.pdf` };
 }
 window.ivpDescargar_ = async function () {
-  if (IVP.busy || !IVP.B || !IVP.B.n) return; IVP.busy = true; ivpMsg_('Generando el PDF…');
-  try { const { pdf, nombre } = await ivpPdf_(IVP.B); pdf.save(nombre); ivpMsg_('Listo: se descargó ' + nombre, '#15803d'); }
+  const inv = IVP.tab !== 'mant', B = inv ? IVP.A : IVP.B; if (IVP.busy) return; if (!B || !B.n) return ivpMsg_('No hay nada que descargar en esta pestaña.', '#b91c1c'); IVP.busy = true; ivpMsg_('Generando el PDF…');
+  try { const { pdf, nombre } = await (inv ? ivpPdfInv_(B) : ivpPdf_(B)); pdf.save(nombre); ivpMsg_('Listo: se descargó ' + nombre, '#15803d'); }
   catch (e) { ivpMsg_('No se pudo generar el PDF: ' + (e.message || e), '#b91c1c'); }
   finally { IVP.busy = false; }
 };
 window.ivpEnviar_ = async function () {
-  if (IVP.busy || !IVP.B || !IVP.B.n) return; const B = IVP.B, tels = [...IVP.dest];
-  if (!tels.length) { ivpMsg_('Elige a quién enviarla en «Elegir personal».', '#b91c1c'); return; }
+  const inv = IVP.tab !== 'mant', B = inv ? IVP.A : IVP.B; if (IVP.busy) return; if (!B || !B.n) return ivpMsg_('No hay nada que enviar en esta pestaña.', '#b91c1c'); const tels = [...IVP.dest];
+  if (!tels.length) { ivpMsg_('Marca al menos una persona.', '#b91c1c'); return; }
   const L = typeof arptTels_ === 'function' ? arptTels_() : [], nom = t => (L.find(x => x.t === t) || {}).n || t;
-  if (!confirm(`Se enviará la bitácora por WhatsApp a: ${tels.map(nom).join(', ')}. ¿Continuar?`)) return;
+  if (!confirm(`Se enviará ${inv ? 'la lista de inventarios' : 'la bitácora'} por WhatsApp a: ${tels.map(nom).join(', ')}. ¿Continuar?`)) return;
   IVP.busy = true; ivpMsg_('Generando y enviando…');
   try {
-    const { pdf, nombre } = await ivpPdf_(B), b64 = pdf.output('datauristring').split(',').pop();
-    const texto = `Bitácora de tareas de mantenimiento\n${aseoDiaTxt_(B.dia)}\n${B.grupos.length} alojamientos · ${B.n} campos por atender (prioridad: ${ivpCnt_(B)})`;
+    const { pdf, nombre } = await (inv ? ivpPdfInv_(B) : ivpPdf_(B)), b64 = pdf.output('datauristring').split(',').pop();
+    const texto = inv ? `Inventarios por levantar\n${aseoDiaTxt_(B.dia)}\n${B.grupos.length} inventarios · ${B.n} alojamientos disponibles${B.nV ? ` · ${B.nV} vencidos` : ''}` : `Bitácora de tareas de mantenimiento\n${aseoDiaTxt_(B.dia)}\n${B.grupos.length} alojamientos · ${B.n} campos por atender (prioridad: ${ivpCnt_(B)})`;
     const r = await fetch(`${BACKEND}/rh/reporte/enviar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tels, archivo: nombre, pdf: b64, texto, usuario: (typeof SYS_USER !== 'undefined' && SYS_USER && (SYS_USER.Nombre || SYS_USER.nombre)) || '' }) });
     const j = await r.json(); if (!j.ok) throw new Error(j.error || 'error');
     const ok = (j.envios || []).filter(x => x.ok), mal = (j.envios || []).filter(x => !x.ok), sinV = ok.filter(x => !x.ventana);
