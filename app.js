@@ -9539,7 +9539,7 @@ function ck2GearHtml_(sec) {
     prog: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.6 1.6"/></svg>',
   };
   const it = (k, i, t, d, mod) => `<button type="button" role="menuitem" class="cl-gm-i ${sec === k ? 'on' : ''}" onclick="ck2GearGo_('${mod}')">${ic[i]}<span><b>${t}</b><small>${d}</small></span></button>`;
-  return `<div class="cl-gear-w"><button type="button" class="cl-gear ${sec ? 'on' : ''}" aria-haspopup="menu" aria-expanded="false" title="Configurar Operaciones" aria-label="Configurar Operaciones" onclick="ck2GearToggle_(event)">${ic.gear}</button><div class="cl-gear-menu" role="menu" hidden><div class="cl-gm-h">Configurar</div>${it('plantillas', 'pl', 'Plantillas', 'Formularios de las tareas', 'plantillas')}${it('reglasbot', 'prog', 'Programación de limpiezas', 'Reglas de limpiezas automáticas', 'reglasbot')}${typeof tdGes_ === 'function' && tdGes_() ? `<button type="button" role="menuitem" class="cl-gm-i" onclick="this.closest('.cl-gear-menu').hidden=true;tarOpenClasifManager()">${ic.gear}<span><b>Programación Inventarios y mantenimiento</b><small>Clasificaciones, sub-clasificaciones y objetivos</small></span></button>` : ''}</div></div>`;
+  return `<div class="cl-gear-w"><button type="button" class="cl-gear ${sec ? 'on' : ''}" aria-haspopup="menu" aria-expanded="false" title="Configurar Operaciones" aria-label="Configurar Operaciones" onclick="ck2GearToggle_(event)">${ic.gear}</button><div class="cl-gear-menu" role="menu" hidden><div class="cl-gm-h">Configurar</div>${it('plantillas', 'pl', 'Plantillas', 'Formularios de las tareas', 'plantillas')}${it('reglasbot', 'prog', 'Programación de limpiezas', 'Reglas de limpiezas automáticas', 'reglasbot')}${typeof tdGes_ === 'function' && tdGes_() ? `<button type="button" role="menuitem" class="cl-gm-i" onclick="this.closest('.cl-gear-menu').hidden=true;ivpAbrir_()">${ic.prog}<span><b>Programación Inventarios y mantenimiento</b><small>Alojamientos del día y bitácora de pendientes</small></span></button><button type="button" role="menuitem" class="cl-gm-i" onclick="this.closest('.cl-gear-menu').hidden=true;tarOpenClasifManager()">${ic.gear}<span><b>Catálogo de clasificaciones de Recordatorios</b><small>Clasificaciones, sub-clasificaciones y objetivos</small></span></button>` : ''}</div></div>`;
 }
 window.ck2GearToggle_ = function (e) {
   e.stopPropagation();
@@ -60812,7 +60812,7 @@ function tdRender_() {
       <input class="ck-q td-q" type="search" placeholder="🔎 Buscar alojamiento, plantilla, persona…" value="${esc(TAR_STATE.q || '')}" oninput="TAR_STATE.q=this.value;clearTimeout(TAR_STATE._qt);TAR_STATE._qt=setTimeout(()=>{tdRender_();const i=document.querySelector('#module-tareas .td-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)">
       <span class="ck-sp"></span>__SEGV__
       ${TAR_STATE.sub === 'rec' ? `${_calB}<button type="button" class="aseo-btn ck-pri" style="margin-left:auto" onclick="tarOpenPanel(null,'','Recordatorio')">＋ Recordatorio</button>`
-        : !tdGes_() ? _calB : `${_calB}<button type="button" class="aseo-btn" onclick="ivpAbrir_()" title="Alojamientos con entrada o salida del día y bitácora de pendientes de inventario">🗓 Programación</button><button type="button" class="aseo-btn ck-pri" style="margin-left:auto" onclick="tarOpenPanel(null,'','IG')" title="Inventario de varios alojamientos con una plantilla">＋ Inventario</button>`}</div>${TAR_STATE.cal ? `<div class="ck-bar" style="margin-top:-4px">${tarPerNavHtml_(ym)}${tarCalSegHtml_()}</div>` : ''}`; // mes con flechitas + Por día/semana/mes: solo con el botón Calendario activo
+        : !tdGes_() ? _calB : `${_calB}<button type="button" class="aseo-btn ck-pri" style="margin-left:auto" onclick="tarOpenPanel(null,'','IG')" title="Inventario de varios alojamientos con una plantilla">＋ Inventario</button>`}</div>${TAR_STATE.cal ? `<div class="ck-bar" style="margin-top:-4px">${tarPerNavHtml_(ym)}${tarCalSegHtml_()}</div>` : ''}`; // mes con flechitas + Por día/semana/mes: solo con el botón Calendario activo
   const mio = r => typeof clSoloEtiq_ !== 'function' || clSoloEtiq_(tdIGPersT_(r)); const nRec = TAR_STATE.list.filter(r => tarEsRec_(r) && mio(r)).length, nIG = TAR_STATE.list.filter(r => tdEsIG_(r) && mio(r)).length;
   const nav = `<div class="cl-nav-slot" data-act="tareas">${typeof clNavHtml_ === 'function' ? clNavHtml_('tareas') : ''}</div>`;
   const head = `<div class="cl-title">🛠️ Operaciones</div>`;
@@ -62409,7 +62409,7 @@ window.tarOpenClasifManager = function () {
   if (!m) {
     m = document.createElement('div');
     m.id = 'tar-clasif-modal';
-    m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:9500;display:flex;align-items:center;justify-content:center;padding:16px';
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:9500;display:flex;align-items:stretch;justify-content:flex-end;padding:0';
     m.onclick = (e) => { if (e.target === m) tarCloseClasif(); };
     document.body.appendChild(m);
   }
@@ -62422,9 +62422,9 @@ function tarClasifRender_() {
   const C = TAR_STATE._clasifDraft;
   const inp = 'padding:7px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:inherit';
   m.innerHTML = `
-    <div style="background:#fff;border-radius:14px;width:100%;max-width:620px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.3)">
+    <div style="background:#fff;width:100%;max-width:560px;height:100%;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(15,23,42,.25)">
       <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #e2e8f0">
-        <div style="font-size:15px;font-weight:900;color:#0f172a">⚙️ Clasificaciones, sub-clasificaciones y objetivos de negocio</div>
+        <div style="font-size:15px;font-weight:900;color:#0f172a">⚙️ Catálogo de clasificaciones de Recordatorios</div>
         <button type="button" onclick="tarCloseClasif()" style="width:32px;height:32px;border:none;background:#f1f5f9;border-radius:8px;font-weight:900;cursor:pointer">✕</button>
       </div>
       <div style="flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
