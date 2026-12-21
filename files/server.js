@@ -11201,6 +11201,7 @@ app.post("/aseo/tarea", async (req, res) => {
         etiquetas: (Array.isArray(b.etiquetas) ? b.etiquetas : []).map(n => txt(n, 40)).filter(Boolean).slice(0, 20),
         adjuntos: (Array.isArray(b.adjuntos) ? b.adjuntos : []).filter(a => a && /^(aseo\/adjuntos|incidencias\/fotos)\//.test(a.k)).slice(0, 20).map(a => ({ k: a.k, nombre: txt(a.nombre, 120), tipo: txt(a.tipo, 80), tam: Number(a.tam) || 0 })),
         refs: (Array.isArray(b.refs) ? b.refs : []).filter(a => a && /^(aseo\/adjuntos|incidencias\/fotos)\//.test(a.k)).slice(0, 40).map(a => ({ k: a.k, nombre: txt(a.nombre, 120), tipo: txt(a.tipo, 80) || "image/jpeg", ...(a.tk && /^(aseo\/adjuntos|incidencias\/fotos)\//.test(a.tk) ? { tk: a.tk } : {}) })), // 2026-10-23: fotos de referencia (p. ej. las del hallazgo de un inventario)
+        insumos: txt(b.insumos, 2000), // insumos necesarios (texto libre)
         reserva: String(b.reserva || "").replace(/\D/g, "").slice(0, 20),
         plantilla: String(b.plantilla || "").replace(/[^\w-]/g, "").slice(0, 40), // Plantilla (formulario) asignada a la tarea
         inv: b.inv && typeof b.inv === "object" && b.inv.key ? { id: txt(b.inv.id, 60), hid: String(b.inv.hid || "").replace(/\D/g, "").slice(0, 20), key: txt(b.inv.key, 100), nom: txt(b.inv.nom, 100) } : (prev && prev.inv) || undefined, // levantamiento de inventario que se llena con esta tarea (depto "inventario")
@@ -17275,7 +17276,7 @@ function _plLimpia(b, user, prev) {
     ...(b.libre ? { libre: true } : {}), // «Inventario general»: sin secciones ni campos; se llenan al usarla
     secciones: (b.libre ? [] : Array.isArray(b.secciones) ? b.secciones : []).slice(0, 120).map(sx => ({ id: sid(sx.id), titulo: txt(sx.titulo, 160) || "Sección", ...(sx.critico ? { critico: true } : {}), // 2026-10-23: sección crítica
       items: (Array.isArray(sx.items) ? sx.items : []).slice(0, 150).filter(it => _PL_TIPOS.includes(it && it.tipo)).map(it => {
-        const o = { id: sid(it.id), tipo: it.tipo, texto: txt(it.texto, 400), foto: !!it.foto, ref: refs(it.ref) }; if (it.critico) o.critico = true; if (it.caract) o.caract = true; // campo crítico · solo característica (no se evalúa)
+        const o = { id: sid(it.id), tipo: it.tipo, texto: txt(it.texto, 400), foto: !!it.foto, ref: refs(it.ref) }; if (it.critico) o.critico = true; if (it.caract) o.caract = true; if (Array.isArray(it.alojs) && it.alojs.length) o.alojs = [...new Set(it.alojs.map(x => String(x).replace(/\D/g, "")).filter(Boolean))].slice(0, 400); if (it.cond && it.cond.id) o.cond = { id: String(it.cond.id).replace(/[^\w-]/g, "").slice(0, 40), v: txt(it.cond.v, 20) }; // campo crítico · solo característica (no se evalúa)
         if (it.tipo === "contar") { const mi = num(it.min), ma = num(it.max); if (mi !== undefined) o.min = mi; if (ma !== undefined) o.max = ma; }
         if (it.tipo === "calif") o.escala = [3, 5, 10].includes(Number(it.escala)) ? Number(it.escala) : 5;
         if (it.tipo === "lista") o.sub = (Array.isArray(it.sub) ? it.sub : []).map(x => txt(x, 200)).filter(Boolean).slice(0, 60);

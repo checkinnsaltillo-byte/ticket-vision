@@ -9321,7 +9321,7 @@ window.clSubMenu_ = function (btn, act) {
   m.innerHTML = CL_SUBS.map(([k, ico, t]) => { const D = AT_DEPTO[k] || {}; return `<button type="button" role="menuitem" class="${k === act ? 'on' : ''}" style="--c:${D.c || '#0f1729'}" onclick="clSubIr_('${k}')"><i></i>${t || D.t}</button>`; }).join('');
   document.body.appendChild(m);
   const r = btn.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
-  setTimeout(() => { window._clSubOff = () => { document.removeEventListener('click', f, true); window.removeEventListener('scroll', g, true); }; const f = e => { if (e.target && e.target.closest && e.target.closest('.cl-tab-sm')) return; /* v2743: el clic en la propia pestaña lo cierra su onclick (antes cerraba y volvía a abrir) */ if (!m.contains(e.target)) { clSubMenuCerrar_(); document.removeEventListener('click', f, true); window.removeEventListener('scroll', g, true); } }; const t0 = Date.now(), y0 = btn.getBoundingClientRect().top, anc = () => btn.isConnected ? btn : [...document.querySelectorAll('.cl-tab-sm')].find(x => x.offsetParent) || null; const g = () => { const B = anc(), y = B ? B.getBoundingClientRect().top : y0; if (Date.now() - t0 < 600 || Math.abs(y - y0) < 40) { if (B) m.style.top = (B.getBoundingClientRect().bottom + 6) + 'px'; return; } /* v2741: en celular un desplazamiento mínimo al tocar ya no cierra el menú */ clSubMenuCerrar_(); document.removeEventListener('click', f, true); window.removeEventListener('scroll', g, true); }; document.addEventListener('click', f, true); window.addEventListener('scroll', g, true); }, 0);
+  setTimeout(() => { window._clSubOff = () => { document.removeEventListener('click', f, true); window.removeEventListener('scroll', g, true); }; const f = e => { if (e.target && e.target.closest && e.target.closest('.cl-tab-sm')) return; /* v2743: el clic en la propia pestaña lo cierra su onclick (antes cerraba y volvía a abrir) */ if (!m.contains(e.target)) { clSubMenuCerrar_(); document.removeEventListener('click', f, true); window.removeEventListener('scroll', g, true); } }; const t0 = Date.now(), y0 = btn.getBoundingClientRect().top, anc = () => btn.isConnected ? btn : [...document.querySelectorAll('.cl-tab-sm')].find(x => x.offsetParent) || null; const g = () => { const B = anc(), y = B ? B.getBoundingClientRect().top : y0; if (B) { const rb = B.getBoundingClientRect(); m.style.top = (rb.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(rb.left, innerWidth - m.offsetWidth - 8)) + 'px'; return; } /* v2741: en celular un desplazamiento mínimo al tocar ya no cierra el menú */ clSubMenuCerrar_(); document.removeEventListener('click', f, true); window.removeEventListener('scroll', g, true); }; document.addEventListener('click', f, true); window.addEventListener('scroll', g, true); }, 0);
 };
 window.clSubIr_ = function (k) {
   clSubMenuCerrar_();
@@ -60942,11 +60942,11 @@ window.tdSetDia_ = function (delta) {
 };
 window.tdToggleCal_ = function () { TAR_STATE.cal = !TAR_STATE.cal; if (!['dia', 'semana', 'mes'].includes(TAR_STATE.calView)) TAR_STATE.calView = 'mes'; /* predeterminada: Por mes */ try { localStorage.setItem('tar-cal', TAR_STATE.cal ? '1' : '0'); } catch (_) {} tarRender(); };
 try { TAR_STATE.cal = localStorage.getItem('tar-cal') === '1'; } catch (_) {}
-const TD_VISTAS_LV = [['inventario', '', 'Por inventario'], ['tabla', 'tipo', 'Tabla · Por tipo'], ['tabla', 'urg', 'Tabla · Por prioridad'], ['tabla', 'reel', 'Tabla · Reel']];
+const TD_VISTAS_LV = [['inventario', '', 'Por inventario'], ['tabla', 'tipo', 'Tabla · Por tipo'], ['tabla', 'urg', 'Tabla · Por prioridad'], ['tabla', 'reel', 'Tabla · Reel'], ['tabla', 'cards', 'Cards']];
 window.tdVistaMenu_ = function (btn) { // v2848: menú desplegable de vistas, igual al submenú de «Tareas»
   if (document.getElementById('cl-submenu')) return clSubMenuCerrar_();
   clSubCss_();
-  const v = TAR_STATE.vista === 'tabla' ? 'tabla' : 'inventario', mo = TAR_STATE.tbModo === 'urg' ? 'urg' : TAR_STATE.tbModo === 'reel' ? 'reel' : 'tipo';
+  const v = TAR_STATE.vista === 'tabla' ? 'tabla' : 'inventario', mo = ['urg', 'reel', 'cards'].includes(TAR_STATE.tbModo) ? TAR_STATE.tbModo : 'tipo';
   const m = document.createElement('div'); m.id = 'cl-submenu'; m.setAttribute('role', 'menu');
   m.innerHTML = TD_VISTAS_LV.map(([k, mm, t]) => `<button type="button" role="menuitem" class="${k === v && (k !== 'tabla' || mm === mo) ? 'on' : ''}" style="--c:#4f46e5" onclick="tdVistaIr_('${k}','${mm}')"><i></i>${t}</button>`).join('');
   document.body.appendChild(m);
@@ -61164,7 +61164,7 @@ function tdTablero_(O, dia) {
   ckVCss_();
   const lvSub = TAR_STATE.sub !== 'rec'; // Inventarios: sin «Por estado» (ya no aplica); Recordatorios conserva todas las vistas
   const v0 = TAR_STATE.vista === 'clas' ? 'propiedad' : TAR_STATE.vista; let vista = (lvSub && v0 === 'inventario') || CK_VISTAS.some(v => v[0] === v0) ? v0 : 'estado'; if (lvSub && vista !== 'tabla') vista = 'inventario'; // Inventarios ya no tiene «Por usuario»
-  TAR_STATE._segV = lvSub ? `<button type="button" class="aseo-btn ck-b td-vbtn" aria-haspopup="true" onclick="tdVistaMenu_(this)" title="Cambiar la vista">Vista<span style="font-weight:500;opacity:.75"> · ${(TD_VISTAS_LV.find(x => x[0] === vista && (vista !== 'tabla' || x[1] === (TAR_STATE.tbModo === 'urg' ? 'urg' : TAR_STATE.tbModo === 'reel' ? 'reel' : 'tipo'))) || TD_VISTAS_LV[0])[2]}</span> <span style="font-size:10px">▾</span></button>` : ckVistasHtml_(vista, 'tdVista_'); // va en la barra de arriba (tdRender_)
+  TAR_STATE._segV = lvSub ? `<button type="button" class="aseo-btn ck-b td-vbtn" aria-haspopup="true" onclick="tdVistaMenu_(this)" title="Cambiar la vista">Vista<span style="font-weight:500;opacity:.75"> · ${(TD_VISTAS_LV.find(x => x[0] === vista && (vista !== 'tabla' || x[1] === (['urg', 'reel', 'cards'].includes(TAR_STATE.tbModo) ? TAR_STATE.tbModo : 'tipo'))) || TD_VISTAS_LV[0])[2]}</span> <span style="font-size:10px">▾</span></button>` : ckVistasHtml_(vista, 'tdVista_'); // va en la barra de arriba (tdRender_)
   const PW = { 'Crítico': 4, 'Alto': 3, 'Medio': 2, 'Bajo': 1 };
   const urg = r => tdEsIG_(r) ? Math.max(...tdIGAlojs_(r).map(h => tdIGRetraso_(r, h).ret), -1e9) : -1e9;
   const ord = L => L.slice().sort((a, b) => urg(b.r) - urg(a.r) || tdLimAbajo_(a.r) - tdLimAbajo_(b.r) || a.iso.localeCompare(b.iso) || (PW[tdPrioEf_(b.r, b.iso)] || 0) - (PW[tdPrioEf_(a.r, a.iso)] || 0)); // con fecha límite: hasta abajo
@@ -61178,9 +61178,9 @@ function tdTablero_(O, dia) {
     return ckColsHtml_((sin.length ? [{ t: '<span class="ad-uav sin" style="width:20px;height:20px;font-size:10px">?</span> Sin asignación', n: sin.length, cards: ord(sin).map(card).join('') }] : []).concat(N.map(n => { const X = ord(O.filter(x => tarPersonalList_(x.r).includes(n))); return { t: `${adAv_(n)} ${esc(aseoNombreCorto_(n))}`, n: X.length, cards: X.map(card).join('') }; })), vac);
   }
   if (vista === 'tabla' && TAR_STATE.sub !== 'rec') { // Tabla de inventarios: «Por tipo» (agrupada por inventario) o «Por urgencia» (todos los campos con hallazgos, sin agrupar)
-    const m = TAR_STATE.tbModo === 'urg' ? 'urg' : TAR_STATE.tbModo === 'reel' ? 'reel' : 'tipo';
+    const m = ['urg', 'reel', 'cards'].includes(TAR_STATE.tbModo) ? TAR_STATE.tbModo : 'tipo';
     const tog = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px"><span style="font:700 11px Inter,system-ui,sans-serif;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-right:2px">Filtrar por</span>${tdUfBarHtml_()}</div>`;
-    return tog + (m === 'reel' ? tdReel_(O) : m === 'urg' ? tdTablaUrg_(O, vac) : tdTablaLv_(O, vac)); }
+    return tog + (m === 'reel' ? tdReel_(O) : m === 'urg' ? tdTablaUrg_(O, vac) : tdTablaLv_(O, vac, m === 'cards')); }
   if (vista === 'tabla') {
     const cl = [...new Set(O.map(x => x.r.Clasificacion || TAR_SIN))].sort((a, b) => a === TAR_SIN ? 1 : b === TAR_SIN ? -1 : a.localeCompare(b, 'es'));
     return ckTablaHtml_([['Tipo', '150px'], ['Prioridad', '90px'], ['Estado', '110px'], ['Tarea / nombre', 'minmax(200px,1.4fr)'], ['Personal', '110px'], ['Programación', '150px'], ['Fecha límite', '150px'], ['Fecha', '95px'], ['Clasificación', '150px']],
@@ -71754,7 +71754,7 @@ function atPintar_(nuevo) {
       ${I.reg && I.reg.at ? `<div class="ad-hint">Actualizado ${aseoHora_(I.reg.at)}${I.reg.by ? ' · ' + pcEsc(String(I.reg.by)) : ''}</div>` : ''}
       <div class="lab">Tipo de tarea *</div><div class="ad-steps" style="grid-template-columns:repeat(3,1fr)">${Object.entries(AT_DEPTO).map(([k, X]) => `<button type="button" class="${t.depto === k ? 'on' : ''}" style="--c:${X.c}" onclick="atCambiarDepto_('${pcEsc(t.id)}','${k}')">${X.ico} ${X.t}</button>`).join('')}</div>
       ${axDetalle_('T' + t.id, false, t.hid, I.dia)}
-      ${t.desc ? `<div class="lab">Descripción</div><div class="ad-desc">${pcEsc(t.desc).replace(/\n/g, '<br>')}</div>` : ''}
+      ${t.desc ? `<div class="lab">Descripción</div><div class="ad-desc">${pcEsc(t.desc).replace(/\n/g, '<br>')}</div>` : ''}${t.insumos ? `<div class="lab">📦 Insumos</div><div class="ad-desc">${pcEsc(t.insumos).replace(/\n/g, '<br>')}</div>` : ''}
       ${(h => h ? `<div class="adx-plw">${fullOk && !fullOn ? '<button type="button" class="ad-exp ad-expt adx-plx" onclick="adFull_()" title="Ampliar el formulario a pantalla completa para ver las fotos en grande">← Expandir</button>' : ''}${h}</div>` : '')(plTareaBox_(t, I.key))}
       <div class="lab">Detalles</div>
       <div class="ad-kv"><span>Programada</span><b>${aseoDiaTxt_(t.fecha)}${t.hora ? ' · ' + aseoHoraTxt_(t.hora) : ''}</b>
@@ -71820,6 +71820,7 @@ function atFormPintar_() {
       <label class="at-l">Título de la tarea <i>*</i></label>
       <input class="at-in" placeholder="Introduce un título" value="${pcEsc(F.titulo)}" oninput="ASEO._tf.titulo=this.value">
       <textarea class="at-in" rows="4" placeholder="Añade una descripción…" oninput="ASEO._tf.desc=this.value">${pcEsc(F.desc)}</textarea>
+      ${F.lv ? `<label class="at-l">💬 Comentarios</label><textarea class="at-in" rows="2" placeholder="Comentarios (texto libre)" oninput="ASEO._tf.coment=this.value">${pcEsc(F.coment || '')}</textarea><label class="at-l">📦 Insumos</label><textarea class="at-in" rows="2" placeholder="Insumos necesarios (texto libre)" oninput="ASEO._tf.insumos=this.value">${pcEsc(F.insumos || '')}</textarea>` : ''}
       <div class="at-sec"><span>📅 Programar</span>${LV || !F.repite && ['correctivo', 'checkout'].includes(F.srv) ? '' : `<label class="at-tg">Recurrente ${sw(!!F.repite, "atRecTog_()")}</label>`}</div>
       ${LV ? `<div class="at-row"><span class="at-k">Fecha</span><input type="date" class="at-in" value="${pcEsc(F.fecha)}" onchange="ASEO._tf.fecha=this.value;ASEO._tf._sf=!this.value;atFormPintar_()">${F.fecha ? `<select class="at-in" onchange="ASEO._tf.hora=this.value">${horas.map(h => `<option value="${h}" ${h === (F.hora || '') ? 'selected' : ''}>${h ? aseoHoraTxt_(h) : 'Sin hora'}</option>`).join('')}</select>` : ''}</div>` : F.repite ? atRecHtml_(F) : `<div class="at-row"><span class="at-k">Vence el</span>${F._sf ? '<span class="at-in" style="display:inline-flex;align-items:center;color:#64748b">Sin fecha (se asigna en la vista Semana)</span>' : `<input type="date" class="at-in" value="${pcEsc(F.fecha)}" ${atResRango_()} onchange="ASEO._tf.fecha=this.value;atFormPintar_()">`}
         <button type="button" class="ad-bt" style="flex:none" onclick="atSinFecha_()" title="${F._sf ? 'Elegir una fecha' : 'Dejar la tarea sin fecha para asignarla después'}">${F._sf ? '📅 Poner fecha' : '📥 Sin fecha'}</button>
@@ -71976,6 +71977,7 @@ window.atGuardar_ = async function () {
     if (!r.ok) throw new Error(r.error || 'Error');
     (ASEO.tareas = ASEO.tareas || {})[r.tarea.id] = Object.assign(r.tarea, { adjuntos: F.adjuntos, refs: F.refs || [] });
     if ((F.srv || 'general') !== axSrv_('T' + r.tarea.id, false)) axSet_('T' + r.tarea.id, axSrvPatch_(F.srv || 'general'), r.tarea.hid);
+    if (String(F.coment || '').trim()) axSet_('T' + r.tarea.id, { comentarios: String(F.coment).trim() }, r.tarea.hid); // comentario capturado al crear la tarea
     if (F._deRt) { // conversión Mantenimiento → Aseo/Inspección: se retira el reporte técnico original
       await fetch(`${BACKEND}/reportes-tecnicos-delete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: F._deRt }) }).then(r => r.json()).catch(() => null);
       ASEO.rt = (ASEO.rt || []).filter(x => String(x.ID) !== String(F._deRt));
@@ -74739,7 +74741,23 @@ async function plCargar_(fuerza) {
 }
 function plCampos_(p) { return (p.secciones || []).reduce((n, s) => n + (s.items || []).length, 0); }
 // «Inventario general» (p.libre): plantilla en blanco; los campos se agregan al llenarla y viven en la respuesta (resp.__extra), no en la plantilla.
-function plSecs_(p, resp) { return p && p.libre ? [{ id: 'libre', titulo: 'General', items: (resp && Array.isArray(resp.__extra)) ? resp.__extra : [] }] : ((p && p.secciones) || []); }
+// ── v2859: campos de plantilla por alojamiento (it.alojs) y condicionados a otro campo (it.cond = { id, v }) ──
+function plHidK_(key) { key = String(key || ''); let m = key.match(/^TI:[^:]+:(\d+):/); if (m) return m[1];
+  m = key.match(/^T([a-z0-9]+)-\d{4}-\d{2}-\d{2}$/); if (m) { const t = (ASEO.tareas || {})[m[1]]; return t ? String(t.hid || '') : ''; }
+  const c = (ASEO.pl.ctx || {})[key]; if (c && c.hid) return String(c.hid);
+  if (/^\d+$/.test(key)) { const e = (ASEO.estados || {})[key]; if (e && e.hid) return String(e.hid); try { const b = pcMovBookings_().find(x => String(x.Id) === key); if (b) return String(b.HouseId || ''); } catch (_) {} }
+  return ''; }
+function plHidR_(resp) { if (!resp) return ''; const R = ASEO.pl.resp || {}; for (const k in R) if (R[k] === resp) return plHidK_(k); return ''; }
+function plVis_(it, resp, hid, byId, n) {
+  if (hid && Array.isArray(it.alojs) && it.alojs.length && !it.alojs.map(String).includes(String(hid))) return false;
+  const c = it.cond; if (c && c.id) { const o = byId[c.id]; if (!o) return true; if ((n || 0) < 5 && !plVis_(o, resp, hid, byId, (n || 0) + 1)) return false; return (((resp || {})[c.id]) || {}).v === c.v; }
+  return true; }
+function plSecs_(p, resp, hid) {
+  if (p && p.libre) return [{ id: 'libre', titulo: 'General', items: (resp && Array.isArray(resp.__extra)) ? resp.__extra : [] }];
+  const S = (p && p.secciones) || []; if (!S.some(s => (s.items || []).some(it => it.cond || (it.alojs && it.alojs.length)))) return S;
+  if (hid === undefined) hid = plHidR_(resp);
+  const byId = {}; S.forEach(s => (s.items || []).forEach(it => { byId[it.id] = it; }));
+  return S.map(s => Object.assign({}, s, { items: (s.items || []).filter(it => plVis_(it, resp, hid, byId)) })).filter(s => s.items.length); }
 function plCamposTxt_(p) { return p && p.libre ? 'inventario general · campos libres' : plCampos_(p) + ' campos'; }
 // v2134: campo crítico = marcado en el campo o en toda su sección (editor de plantillas); va arriba en «Por urgencia» y «Por tipo».
 function plEsCrit_(s, it) { return !!((it && it.critico) || (s && s.critico)); }
@@ -76813,6 +76831,46 @@ window.plBorrar_ = async function (id) {
     delete ASEO.pl.lista[id]; plPintar_();
   } catch (e) { alert('No se pudo eliminar: ' + (e.message || e)); }
 };
+// ── v2859 · Editor de plantillas: «Aplica en alojamientos» (anidado por propiedad) y «Mostrar solo si…» ──
+const PL_CONDV = { sino: [['si', 'Sí'], ['no', 'No']], condicion: [['critico', 'Crítico'], ['malo', 'Malo'], ['regular', 'Regular'], ['bueno', 'Bueno'], ['na', 'N/A']] };
+function plEdCands_(self) { const L = []; (ASEO.pl.ed.secciones || []).forEach(s => (s.items || []).forEach(it => { if (it !== self && PL_CONDV[it.tipo]) L.push({ it, t: `${s.titulo ? s.titulo + ' › ' : ''}${it.texto || PL_TIPOS[it.tipo].t}` }); })); return L; }
+function plEdExtra_(i, si, ii) {
+  const a = `${si},${ii}`, n = (i.alojs || []).length, C = plEdCands_(i), cur = i.cond && C.find(x => x.it.id === i.cond.id), V = cur ? PL_CONDV[cur.it.tipo] : [];
+  return `<div class="pl-row"><button type="button" class="pl-lnk" title="Elegir en qué alojamientos aparece este campo" onclick="plEdAlojs_(${a})">⚙ Alojamientos: <b>${n ? n + ' seleccionado' + (n === 1 ? '' : 's') : 'Todos'}</b></button>
+    <span>🔀 Mostrar solo si <select class="pl-in pl-sm" style="width:auto;max-width:230px" onchange="plEdCond_(${a},this.value)"><option value="">Siempre (sin condición)</option>${C.map(x => `<option value="${pcEsc(x.it.id)}" ${cur === x ? 'selected' : ''}>${pcEsc(x.t.slice(0, 60))}</option>`).join('')}</select>${cur ? ` es <select class="pl-in pl-sm" style="width:auto" onchange="ASEO.pl.ed.secciones[${si}].items[${ii}].cond.v=this.value">${V.map(([k, t]) => `<option value="${k}" ${i.cond.v === k ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}</span>${C.length ? '' : '<small style="color:#94a3b8">Para condicionar, agrega antes un campo Sí/No o Condición.</small>'}</div>`;
+}
+window.plEdCond_ = function (si, ii, id) { const i = ASEO.pl.ed.secciones[si].items[ii], o = plEdCands_(i).find(x => x.it.id === id); if (!o) delete i.cond; else i.cond = { id, v: PL_CONDV[o.it.tipo][0][0] }; plEdPintar_(); };
+window.plEdAlojs_ = function (si, ii) {
+  const i = ASEO.pl.ed.secciones[si].items[ii], S = new Set((i.alojs || []).map(String)), G = {};
+  (typeof atAlojs_ === 'function' ? atAlojs_() : []).forEach(a => { if (!a.houseId) return; const p = String(a.propiedad || '').trim() || 'Otros'; (G[p] = G[p] || []).push(a); });
+  const GL = Object.keys(G).sort((x, y) => x.localeCompare(y, 'es')).map(p => ({ p, L: G[p].sort((x, y) => String(x.corto || x.nombre).localeCompare(String(y.corto || y.nombre), 'es', { numeric: true })) }));
+  ASEO.pl._aj = { i, S, GL };
+  const ov = document.createElement('div'); ov.id = 'pl-aj'; ov.style.cssText = 'position:fixed;inset:0;z-index:100500;background:rgba(15,23,42,.45);display:flex;justify-content:flex-end;font-family:Inter,system-ui,sans-serif';
+  ov.onclick = e => { if (e.target === ov) plEdAjCerrar_(); };
+  ov.innerHTML = `<div style="width:min(440px,100vw);height:100%;background:#fff;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(15,23,42,.25)">
+    <div style="padding:14px 16px;border-bottom:1px solid #e5e7eb"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">⚙ Alojamientos donde aplica el campo</b><button type="button" class="pl-x" onclick="plEdAjCerrar_()">✕</button></div>
+      <div style="font-size:12px;color:#64748b;margin-top:4px">${pcEsc(i.texto || PL_TIPOS[i.tipo].t)}</div><div style="font-size:12px;color:#64748b;margin-top:6px">Sin ninguno marcado, el campo aparece en <b>todos</b> los alojamientos.</div>
+      <div style="display:flex;gap:12px;margin-top:8px;align-items:center"><button type="button" class="pl-lnk" onclick="plEdAjTodo_(1)">Marcar todos</button><button type="button" class="pl-lnk" onclick="plEdAjTodo_(0)">Ninguno (aplica en todos)</button><span id="pl-aj-n" style="margin-left:auto;font-size:12px;font-weight:700;color:#475569"></span></div></div>
+    <div style="flex:1;overflow:auto;padding:10px 16px">${GL.map((g, gi) => `<div style="margin-bottom:10px"><span class="pl-ck" data-g="${gi}" style="font-weight:800" onclick="plEdAjG_(${gi})"><span class="ck"></span>🏢 ${pcEsc(g.p)}</span>
+      <div style="display:grid;gap:6px;margin:6px 0 0 28px">${g.L.map(a => `<span class="pl-ck" data-h="${pcEsc(a.houseId)}" onclick="plEdAjT_('${pcEsc(a.houseId)}')"><span class="ck"></span><b style="min-width:46px;display:inline-block">${pcEsc(String(a.corto || '').toUpperCase())}</b> ${pcEsc(String(a.nombre || '').replace(/^Calle\s+/i, ''))}</span>`).join('')}</div></div>`).join('') || '<div class="pl-hint">No hay alojamientos cargados.</div>'}</div>
+    <div style="padding:12px 16px;border-top:1px solid #e5e7eb"><button type="button" class="pl-bt pri" style="width:100%" onclick="plEdAjCerrar_()">Listo</button></div></div>`;
+  document.body.appendChild(ov); plEdAjSync_();
+};
+function plEdAjSync_() { const J = ASEO.pl._aj, ov = document.getElementById('pl-aj'); if (!J || !ov) return; // sin re-dibujar la lista
+  ov.querySelectorAll('.pl-ck[data-h]').forEach(e => { const on = J.S.has(e.dataset.h); e.classList.toggle('on', on); e.querySelector('.ck').textContent = on ? '✓' : ''; });
+  ov.querySelectorAll('.pl-ck[data-g]').forEach(e => { const L = J.GL[+e.dataset.g].L, k = L.filter(a => J.S.has(String(a.houseId))).length; e.classList.toggle('on', k > 0); e.querySelector('.ck').textContent = k === L.length ? '✓' : k ? '–' : ''; });
+  const n = ov.querySelector('#pl-aj-n'); if (n) n.textContent = J.S.size ? J.S.size + ' seleccionado' + (J.S.size === 1 ? '' : 's') : 'Todos'; }
+window.plEdAjT_ = function (h) { const S = ASEO.pl._aj.S; if (S.has(h)) S.delete(h); else S.add(h); plEdAjSync_(); };
+window.plEdAjG_ = function (gi) { const J = ASEO.pl._aj, L = J.GL[gi].L, all = L.every(a => J.S.has(String(a.houseId))); L.forEach(a => { if (all) J.S.delete(String(a.houseId)); else J.S.add(String(a.houseId)); }); plEdAjSync_(); };
+window.plEdAjTodo_ = function (on) { const J = ASEO.pl._aj; J.S.clear(); if (on) J.GL.forEach(g => g.L.forEach(a => J.S.add(String(a.houseId)))); plEdAjSync_(); };
+window.plEdAjCerrar_ = function () { const J = ASEO.pl._aj, ov = document.getElementById('pl-aj'); if (ov) ov.remove(); if (!J) return; if (J.S.size) J.i.alojs = [...J.S]; else delete J.i.alojs; ASEO.pl._aj = null; plEdPintar_(); };
+// ── v2859 · Menús desplegables pegados a su botón: al desplazar la página (o una ventana lateral) el recuadro sigue a su botón ──
+(function () { let last = null; const M = new Map(); document.addEventListener('pointerdown', e => { last = e.target; }, true);
+  new MutationObserver(L => L.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1 || /toast|drawer|modal|overlay/i.test((n.id || '') + ' ' + (n.className && n.className.baseVal === undefined ? n.className : ''))) return; const a = last && last.closest ? (last.closest('button,select,input,[onclick]') || last) : null; if (!a) return;
+    requestAnimationFrame(() => { if (!n.isConnected || !a.isConnected || getComputedStyle(n).position !== 'fixed') return; const r = n.getBoundingClientRect(), b = a.getBoundingClientRect(); if (!r.width || r.width > innerWidth * .7 || r.height > innerHeight * .9) return;
+      const dx = Math.max(0, Math.max(r.left - b.right, b.left - r.right)), dy = Math.max(0, Math.max(r.top - b.bottom, b.top - r.bottom)); if (dx > 60 || dy > 60) return; M.set(n, { a, dx: r.left - b.left, dy: r.top - b.top }); }); }))).observe(document.body, { childList: true });
+  window.addEventListener('scroll', () => { M.forEach((o, n) => { if (!n.isConnected || !o.a.isConnected) { M.delete(n); return; } const b = o.a.getBoundingClientRect(); n.style.top = (b.top + o.dy) + 'px'; n.style.left = (b.left + o.dx) + 'px'; n.style.bottom = 'auto'; n.style.right = 'auto'; }); }, true);
+})();
 function plEdPintar_(arriba) {
   const root = document.getElementById('pl-root'), P = ASEO.pl.ed; if (!root || !P) return;
   const y = window.scrollY;
@@ -76831,6 +76889,7 @@ function plEdPintar_(arriba) {
         ${ck(!!i.caract, `plEdTg_(${a},'caract')`, 'ℹ️ Solo característica (no se evalúa)')}
       </div>
       ${(i.ref || []).length ? `<div class="pl-refs">${i.ref.map((f, fi) => `<span><img src="${BACKEND}${f.url}" alt="" onclick="fotoVer_(ASEO.pl.ed.secciones[${si}].items[${ii}].ref.map(x=>BACKEND+x.url),${fi})"><b onclick="ASEO.pl.ed.secciones[${si}].items[${ii}].ref.splice(${fi},1);plEdPintar_()">✕</b></span>`).join('')}</div>` : ''}
+      ${plEdExtra_(i, si, ii)}
     </div><div class="tl"><button type="button" class="pl-x" title="Subir" onclick="plEdMover_(${a},-1)">↑</button><button type="button" class="pl-x" title="Bajar" onclick="plEdMover_(${a},1)">↓</button><button type="button" class="pl-x" title="Quitar" onclick="ASEO.pl.ed.secciones[${si}].items.splice(${ii},1);plEdPintar_()">✕</button></div></div>`;
   };
   root.innerHTML = `${plHead_()}
@@ -76939,8 +76998,8 @@ function plHecho_(it, r) {
   else ok = r.v !== undefined && r.v !== null && r.v !== '';
   return ok && (!it.foto || it.tipo === 'foto' || fotos > 0);
 }
-function plAvance_(p, resp) {
-  let h = 0, t = 0; plSecs_(p, resp).forEach(s => (s.items || []).forEach(it => { t++; if (plHecho_(it, (resp || {})[it.id])) h++; }));
+function plAvance_(p, resp, hid) {
+  let h = 0, t = 0; plSecs_(p, resp, hid).forEach(s => (s.items || []).forEach(it => { t++; if (plHecho_(it, (resp || {})[it.id])) h++; }));
   return { h, t, p: t ? Math.round(h / t * 100) : 0 };
 }
 // Plantilla predeterminada: toda tarea/card de Limpieza › Check-out lleva «Limpieza CHECKOUT» (aunque no se haya elegido).
@@ -76992,7 +77051,7 @@ function plBox_(pid, key, ctx) {
   return `<div class="lab">📋 Plantilla</div><div class="plf ${(ASEO.pl.exp || {})[key] ? 'exp' : ''}" id="plf" data-k="${pcEsc(key)}" data-p="${pcEsc(p.id)}">${plFillHtml_(p, key)}</div>`;
 }
 function plFillHtml_(p, key) {
-  const resp = ASEO.pl.resp[key] || {}, A = plAvance_(p, resp), SEC = plSecs_(p, resp);
+  const resp = ASEO.pl.resp[key] || {}, _H = plHidK_(key), A = plAvance_(p, resp, _H), SEC = plSecs_(p, resp, _H);
   const abiertas = ASEO.pl.abiertas = ASEO.pl.abiertas || {};
   const at = (ASEO.pl.respAt || {})[key];
   const full = !!((ASEO.pl.hijoUI && ASEO.pl.hijoUI.key === key && TAR_STATE.drFull && document.getElementById('ad-drawer')) || (ASEO._drFull && ASEO._drFullKey === String(key) && document.getElementById('ad-drawer'))); // pantalla completa: formulario siempre desplegado
@@ -78955,7 +79014,7 @@ function tdUrgDatos_(O) {
         if (doc && doc.resp && Object.keys(doc.resp).length && (!mejor || String(doc.at || '') > String(mejor.at || ''))) { mejor = doc; mejorKey = key; } }
       if (!mejor) { hids[r.ID + '|' + hid] = null; return; } const key = mejorKey, resp = mejor.resp, per = (key.match(/:(\d{4}-\d{2}-\d{2}(?:-\d+)?)$/) || [])[1] || P;
       hids[r.ID + '|' + hid] = { key, per, at: mejor.at || '', n: Object.keys(resp).length };
-      plSecs_(p, resp).forEach(s => (s.items || []).forEach(it => { const rr = resp[it.id]; if (!rr) return; const u = tdUrgDe_(it, rr); if (it.caract) return; if (u) { const crit = plEsCrit_(s, it), auto = tdNivelDe_(crit, u), man = (TAR_STATE._urgMan || {})[key + '|' + it.id], mn = man && (man.n === 'seg' ? 'baja' : man.n), niv = man && TD_NIV[mn] ? Object.assign({ k: mn }, TD_NIV[mn], { manual: true, auto, by: man.by, at: man.at }) : auto; items.push({ r, hid, P, per, key, p, s, it, rr, u, crit, auto, niv, res: !!(man && man.n === 'res'), at: mejor.at || '' }); } })); }); });
+      plSecs_(p, resp, String(hid)).forEach(s => (s.items || []).forEach(it => { const rr = resp[it.id]; if (!rr) return; const u = tdUrgDe_(it, rr); if (it.caract) return; if (u) { const crit = plEsCrit_(s, it), auto = tdNivelDe_(crit, u), man = (TAR_STATE._urgMan || {})[key + '|' + it.id], mn = man && (man.n === 'seg' ? 'baja' : man.n), niv = man && TD_NIV[mn] ? Object.assign({ k: mn }, TD_NIV[mn], { manual: true, auto, by: man.by, at: man.at }) : auto; items.push({ r, hid, P, per, key, p, s, it, rr, u, crit, auto, niv, res: !!(man && man.n === 'res'), at: mejor.at || '' }); } })); }); });
   if (faltan.length && !U.pend) { U.pend = fetch(`${BACKEND}/aseo/plantilla-resp/lote`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ks: faltan }) }).then(r => r.json())
     .then(j => { (j.items || []).forEach(x => { U.docs[x.k] = x.doc || {}; }); faltan.forEach(k => { if (U.docs[k] === undefined) U.docs[k] = {}; }); U.pend = null; tdRender_(); }).catch(() => { U.pend = null; }); }
   items.sort((a, b) => b.niv.r - a.niv.r || (b.crit - a.crit) || b.u.n - a.u.n || String(b.at).localeCompare(String(a.at))); // prioridad alta arriba; a igual nivel, críticos primero
@@ -78999,7 +79058,7 @@ function tdRkBarra_(c) { const t = c.crit + c.alta + c.warn + c.info; if (!t) re
   return `<span class="rk-bar">${TD_CNT.map(([k, , n]) => c[k] ? `<i style="width:${100 * c[k] / t}%;background:${TD_NIV[n].c}" title="${c[k]} de prioridad ${TD_NIV[n].t.toLowerCase()}"></i>` : '').join('')}</span>`; }
 function tdCnt_(c, hid) { return `<span class="rk-cnts">${TD_CNT.map(([k, cls, n]) => `<button type="button" class="rk-n ${cls} ${c[k] ? '' : 'z'}" title="${TD_NIV[n].e} Prioridad ${TD_NIV[n].t.toLowerCase()}" onclick="event.stopPropagation();tdUrgIr_('${esc(hid || '')}')">${c[k]}</button>`).join('')}</span>`; }
 window.tdUrgIr_ = function (hid) { const F = tdUf_(); F.aloj = new Set(hid ? [String(hid)] : []); F.niv = new Set(TD_NIVS); TAR_STATE.urgHid = ''; TAR_STATE.tbModo = 'urg'; tdRender_(); };
-function tdTablaLv_(O, vac) {
+function tdTablaLv_(O, vac, CARDS) {
   const D = tdUrgDatos_(O); if (!D) return '<div class="pc-mv-empty">⏳ Cargando plantillas…</div>';
   const Cab = TAR_STATE.tbAb = TAR_STATE.tbAb || new Set(), Eab = TAR_STATE.tbEd = TAR_STATE.tbEd || new Set();
   const nuevo = () => ({ crit: 0, alta: 0, warn: 0, info: 0, doc: 0, alojs: 0, conAl: 0 });
@@ -79026,9 +79085,15 @@ function tdTablaLv_(O, vac) {
             <span class="rk-al"><b>${esc(w.a.corto ? String(w.a.corto).toUpperCase() : '—')}</b><small>${esc(String(w.a.nombre || w.hid).replace(/^Calle\s+/i, ''))}</small></span>
             <span class="rk-chip" style="color:${c};background:${b}">${t}</span>${tdRkBarra_(w.c)}${tdCnt_(w.c, w.hid)}
             <span class="rk-mu">${w.info ? `${esc(aseoDiaTxt_(String(w.info.at).slice(0, 10)))} · ${esc(w.est === 'Resuelto' ? 'Terminado' : w.est)}` : 'Sin levantar'}</span><i class="tb-car">${abA ? '▾' : '▸'}</i></div>${abA ? tdAlDetalle_(r, w, D.items.filter(x => x.r.ID === r.ID && String(x.hid) === String(w.hid)), abrir) : ''}`; }).join('')}</div>` : ''}</div>`; };
+    if (CARDS) { // v2859 · vista «Cards»: la misma información de «Por tipo», una card por alojamiento
+      const cardH = w => { const [t, c, b] = tdRiesgoDe_(w.c), per = w.info ? w.info.per : '', abrir = per && per !== tdIGPerDe_(r, w.hid, P) ? `tdAbrirHijo_('${esc(r.ID)}','${esc(w.hid)}','${esc(per)}')` : `tdAbrirHijoEn_('${esc(r.ID)}','${esc(w.hid)}','${P}')`;
+        return `<div class="rkc-c" style="--c:${c}" onclick="${abrir}"><div class="rkc-t"><b>${esc(w.a.corto ? String(w.a.corto).toUpperCase() : '—')}</b><span class="rk-chip" style="color:${c};background:${b}">${t}</span></div><small>${esc(String(w.a.nombre || w.hid).replace(/^Calle\s+/i, ''))}</small>${tdRkBarra_(w.c)}${tdCnt_(w.c, w.hid)}<span class="rkc-m">${w.info ? `${esc(aseoDiaTxt_(String(w.info.at).slice(0, 10)))} · ${esc(w.est === 'Resuelto' ? 'Terminado' : w.est)}` : 'Sin levantar'}</span></div>`; };
+      return { kG, G, html: `<div class="rk-card"><div class="rk-h" style="cursor:default"><b>📝 ${esc(r.Nombre || 'Inventario')}</b><span class="rk-mu">${G.alojs} alojamientos · ${G.conAl} con alertas${G.alojs - G.doc ? ` · ${G.alojs - G.doc} sin levantar` : ''}</span>${tdRkBarra_(G)}${tdCnt_(G, '')}<span class="rk-chip" style="color:${rc};background:${rb}">${rt}</span>${tdGes_() ? `<button type="button" class="tb-ed" onclick="event.stopPropagation();tarOpenPanel('${esc(r.ID)}')">✎ Editar</button>` : ''}</div>
+        ${edsL.map(ed => `<div class="rkc-ed"><div class="rkc-eh">🏢 ${esc(ed.nom)} <span>${ed.c.alojs} aloj. · ${ed.c.conAl} con alertas</span></div><div class="rkc-g">${ed.rows.sort((A, B) => ord(A, B) || String(A.a.corto || A.a.nombre).localeCompare(String(B.a.corto || B.a.nombre), 'es', { numeric: true })).map(cardH).join('')}</div></div>`).join('')}</div>` }; }
     return { kG, G, html: `<div class="rk-card"><div class="rk-h" onclick="tdTbTg_('${esc(kG)}')"><i class="tb-car">${ab ? '▾' : '▸'}</i><b>📝 ${esc(r.Nombre || 'Inventario')}</b><span class="rk-mu">${G.alojs} alojamientos · ${G.conAl} con alertas${G.alojs - G.doc ? ` · ${G.alojs - G.doc} sin levantar` : ''}</span>${tdRkBarra_(G)}${tdCnt_(G, '')}<span class="rk-chip" style="color:${rc};background:${rb}">${rt}</span>${tdGes_() ? `<button type="button" class="tb-ed" onclick="event.stopPropagation();tarOpenPanel('${esc(r.ID)}')">✎ Editar</button>` : ''}</div>${ab ? edsL.map(edHtml).join('') : ''}</div>` };
   }).sort((A, B) => B.G.crit - A.G.crit || B.G.alta - A.G.alta || B.G.warn - A.G.warn);
   if (!grupos.length) return `<div class="pc-mv-empty">${vac || 'Sin inventarios en el periodo'}</div>`;
+  if (!document.getElementById('tdrkc-css')) { const st = document.createElement('style'); st.id = 'tdrkc-css'; st.textContent = '.rkc-ed{padding:10px 14px 4px}.rkc-eh{font-size:12.5px;font-weight:800;color:#0f172a;margin-bottom:8px}.rkc-eh span{font-weight:500;color:#6b7280;font-size:11.5px;margin-left:6px}.rkc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:8px}.rkc-c{background:#fff;border:1px solid #e5e7eb;border-top:4px solid var(--c);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.05)}.rkc-c:hover{box-shadow:0 6px 18px rgba(15,23,42,.12)}.rkc-t{display:flex;align-items:center;justify-content:space-between;gap:8px}.rkc-t b{font-size:14px}.rkc-c small{font-size:11.5px;font-weight:600;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rkc-c .rk-bar{width:100%}.rkc-m{font-size:11px;color:#6b7280}'; document.head.appendChild(st); }
   if (!document.getElementById('tdrk-css')) { const st = document.createElement('style'); st.id = 'tdrk-css'; st.textContent = `
     .rk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}.rk-kpi{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;position:relative;overflow:hidden}
     .rk-kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,#e5e7eb)}.rk-kpi b{font-size:22px;font-weight:800;color:#0f172a;line-height:1.1}.rk-kpi span{font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.04em}
