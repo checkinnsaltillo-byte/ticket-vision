@@ -60811,8 +60811,8 @@ function tdRender_() {
   const _calB = ckCalBtnHtml_(!!TAR_STATE.cal, 'tdToggleCal_()').replace(' ck-ib', ' ck-b').replace('>📅<', '>📅 Calendario<');
   const _ham = ckHam_(TAR_STATE.filAb, nFx, 'TAR_STATE.filAb=!TAR_STATE.filAb;tdRender_()').replace('class="ad-ham ', 'style="width:auto;padding:0 12px;gap:6px;white-space:nowrap" class="ad-ham ').replace('>☰', '>☰ Filtros');
   const bar = `<div class="ck-bar">
-      <input class="ck-q td-q" style="flex:1 1 260px;min-width:200px;max-width:460px" type="search" placeholder="🔎 Buscar alojamiento, plantilla, persona…" value="${esc(TAR_STATE.q || '')}" oninput="TAR_STATE.q=this.value;clearTimeout(TAR_STATE._qt);TAR_STATE._qt=setTimeout(()=>{tdRender_();const i=document.querySelector('#module-tareas .td-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)">
-      ${_ham}__SEGV__
+      ${_ham}<input class="ck-q td-q" style="flex:1 1 260px;min-width:200px;max-width:460px" type="search" placeholder="🔎 Buscar alojamiento, plantilla, persona…" value="${esc(TAR_STATE.q || '')}" oninput="TAR_STATE.q=this.value;clearTimeout(TAR_STATE._qt);TAR_STATE._qt=setTimeout(()=>{tdRender_();const i=document.querySelector('#module-tareas .td-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)">
+      __SEGV__
       ${TAR_STATE.sub === 'rec' ? `${_calB}<button type="button" class="aseo-btn ck-pri" style="margin-left:auto" onclick="tarOpenPanel(null,'','Recordatorio')">＋ Recordatorio</button>`
         : !tdGes_() ? _calB : `${_calB}<button type="button" class="aseo-btn ck-pri" style="margin-left:auto" onclick="tarOpenPanel(null,'','IG')" title="Inventario de varios alojamientos con una plantilla">＋ Inventario</button>`}</div>${TAR_STATE.cal ? `<div class="ck-bar" style="margin-top:-4px">${tarPerNavHtml_(ym)}${tarCalSegHtml_()}</div>` : ''}`; // mes con flechitas + Por día/semana/mes: solo con el botón Calendario activo
   const mio = r => typeof clSoloEtiq_ !== 'function' || clSoloEtiq_(tdIGPersT_(r)); const nRec = TAR_STATE.list.filter(r => tarEsRec_(r) && mio(r)).length, nIG = TAR_STATE.list.filter(r => tdEsIG_(r) && mio(r)).length;
