@@ -60942,11 +60942,11 @@ window.tdSetDia_ = function (delta) {
 };
 window.tdToggleCal_ = function () { TAR_STATE.cal = !TAR_STATE.cal; if (!['dia', 'semana', 'mes'].includes(TAR_STATE.calView)) TAR_STATE.calView = 'mes'; /* predeterminada: Por mes */ try { localStorage.setItem('tar-cal', TAR_STATE.cal ? '1' : '0'); } catch (_) {} tarRender(); };
 try { TAR_STATE.cal = localStorage.getItem('tar-cal') === '1'; } catch (_) {}
-const TD_VISTAS_LV = [['inventario', '', 'Por inventario'], ['tabla', 'tipo', 'Tabla · Por tipo'], ['tabla', 'urg', 'Tabla · Por prioridad'], ['tabla', 'reel', 'Tabla · Reel'], ['tabla', 'cards', 'Cards']];
+const TD_VISTAS_LV = [['inventario', '', 'Por inventario'], ['tabla', 'tipo', 'Tabla · Por tipo'], ['tabla', 'urg', 'Tabla · Por prioridad'], ['tabla', 'cards', 'Cards']];
 window.tdVistaMenu_ = function (btn) { // v2848: menú desplegable de vistas, igual al submenú de «Tareas»
   if (document.getElementById('cl-submenu')) return clSubMenuCerrar_();
   clSubCss_();
-  const v = TAR_STATE.vista === 'tabla' ? 'tabla' : 'inventario', mo = ['urg', 'reel', 'cards'].includes(TAR_STATE.tbModo) ? TAR_STATE.tbModo : 'tipo';
+  const v = TAR_STATE.vista === 'tabla' ? 'tabla' : 'inventario', mo = ['urg', 'cards'].includes(TAR_STATE.tbModo) ? TAR_STATE.tbModo : 'tipo';
   const m = document.createElement('div'); m.id = 'cl-submenu'; m.setAttribute('role', 'menu');
   m.innerHTML = TD_VISTAS_LV.map(([k, mm, t]) => `<button type="button" role="menuitem" class="${k === v && (k !== 'tabla' || mm === mo) ? 'on' : ''}" style="--c:#4f46e5" onclick="tdVistaIr_('${k}','${mm}')"><i></i>${t}</button>`).join('');
   document.body.appendChild(m);
@@ -61164,7 +61164,7 @@ function tdTablero_(O, dia) {
   ckVCss_();
   const lvSub = TAR_STATE.sub !== 'rec'; // Inventarios: sin «Por estado» (ya no aplica); Recordatorios conserva todas las vistas
   const v0 = TAR_STATE.vista === 'clas' ? 'propiedad' : TAR_STATE.vista; let vista = (lvSub && v0 === 'inventario') || CK_VISTAS.some(v => v[0] === v0) ? v0 : 'estado'; if (lvSub && vista !== 'tabla') vista = 'inventario'; // Inventarios ya no tiene «Por usuario»
-  TAR_STATE._segV = lvSub ? `<button type="button" class="aseo-btn ck-b td-vbtn" aria-haspopup="true" onclick="tdVistaMenu_(this)" title="Cambiar la vista">Vista<span style="font-weight:500;opacity:.75"> · ${(TD_VISTAS_LV.find(x => x[0] === vista && (vista !== 'tabla' || x[1] === (['urg', 'reel', 'cards'].includes(TAR_STATE.tbModo) ? TAR_STATE.tbModo : 'tipo'))) || TD_VISTAS_LV[0])[2]}</span> <span style="font-size:10px">▾</span></button>` : ckVistasHtml_(vista, 'tdVista_'); // va en la barra de arriba (tdRender_)
+  TAR_STATE._segV = lvSub ? `<button type="button" class="aseo-btn ck-b td-vbtn" aria-haspopup="true" onclick="tdVistaMenu_(this)" title="Cambiar la vista">Vista<span style="font-weight:500;opacity:.75"> · ${(TD_VISTAS_LV.find(x => x[0] === vista && (vista !== 'tabla' || x[1] === (['urg', 'cards'].includes(TAR_STATE.tbModo) ? TAR_STATE.tbModo : 'tipo'))) || TD_VISTAS_LV[0])[2]}</span> <span style="font-size:10px">▾</span></button><button type="button" class="aseo-btn ck-b" style="${TAR_STATE.reel ? 'background:#0f1729;color:#fff;border-color:#0f1729' : ''}" title="${TAR_STATE.reel ? 'Salir del Reel y volver a la vista' : 'Ver las fotos de los hallazgos en el orden de la vista elegida'}" onclick="tdReelTg_()">🎞 Reel</button>` : ckVistasHtml_(vista, 'tdVista_'); // va en la barra de arriba (tdRender_)
   const PW = { 'Crítico': 4, 'Alto': 3, 'Medio': 2, 'Bajo': 1 };
   const urg = r => tdEsIG_(r) ? Math.max(...tdIGAlojs_(r).map(h => tdIGRetraso_(r, h).ret), -1e9) : -1e9;
   const ord = L => L.slice().sort((a, b) => urg(b.r) - urg(a.r) || tdLimAbajo_(a.r) - tdLimAbajo_(b.r) || a.iso.localeCompare(b.iso) || (PW[tdPrioEf_(b.r, b.iso)] || 0) - (PW[tdPrioEf_(a.r, a.iso)] || 0)); // con fecha límite: hasta abajo
@@ -61177,10 +61177,11 @@ function tdTablero_(O, dia) {
     const N = [...new Set(O.flatMap(x => tarPersonalList_(x.r)))].sort((a, b) => a.localeCompare(b, 'es')), sin = O.filter(x => !tarPersonalList_(x.r).length);
     return ckColsHtml_((sin.length ? [{ t: '<span class="ad-uav sin" style="width:20px;height:20px;font-size:10px">?</span> Sin asignación', n: sin.length, cards: ord(sin).map(card).join('') }] : []).concat(N.map(n => { const X = ord(O.filter(x => tarPersonalList_(x.r).includes(n))); return { t: `${adAv_(n)} ${esc(aseoNombreCorto_(n))}`, n: X.length, cards: X.map(card).join('') }; })), vac);
   }
-  if (vista === 'tabla' && TAR_STATE.sub !== 'rec') { // Tabla de inventarios: «Por tipo» (agrupada por inventario) o «Por urgencia» (todos los campos con hallazgos, sin agrupar)
-    const m = ['urg', 'reel', 'cards'].includes(TAR_STATE.tbModo) ? TAR_STATE.tbModo : 'tipo';
+  if (TAR_STATE.tbModo === 'reel') { TAR_STATE.tbModo = 'urg'; TAR_STATE.reel = true; } // modo anterior «Tabla · Reel»
+  if ((vista === 'tabla' || TAR_STATE.reel) && TAR_STATE.sub !== 'rec') { // Tabla de inventarios: «Por tipo» (agrupada por inventario) o «Por urgencia» (todos los campos con hallazgos, sin agrupar)
+    const m = ['urg', 'cards'].includes(TAR_STATE.tbModo) ? TAR_STATE.tbModo : 'tipo';
     const tog = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px"><span style="font:700 11px Inter,system-ui,sans-serif;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-right:2px">Filtrar por</span>${tdUfBarHtml_()}</div>`;
-    return tog + (m === 'reel' ? tdReel_(O) : m === 'urg' ? tdTablaUrg_(O, vac) : tdTablaLv_(O, vac, m === 'cards')); }
+    return tog + (TAR_STATE.reel ? tdReel_(O, m) : m === 'urg' ? tdTablaUrg_(O, vac) : tdTablaLv_(O, vac, m === 'cards')); }
   if (vista === 'tabla') {
     const cl = [...new Set(O.map(x => x.r.Clasificacion || TAR_SIN))].sort((a, b) => a === TAR_SIN ? 1 : b === TAR_SIN ? -1 : a.localeCompare(b, 'es'));
     return ckTablaHtml_([['Tipo', '150px'], ['Prioridad', '90px'], ['Estado', '110px'], ['Tarea / nombre', 'minmax(200px,1.4fr)'], ['Personal', '110px'], ['Programación', '150px'], ['Fecha límite', '150px'], ['Fecha', '95px'], ['Clasificación', '150px']],
@@ -79254,9 +79255,22 @@ function tdReelCuerpo_() {
       <div class="ac"><button type="button" class="pri" onclick="${abrir}">📝 Abrir inventario</button>${T ? `<button type="button" onclick="atAbrir_('${esc(T.id)}','${esc(T.fecha || '')}')">🔗 Ver tarea</button>` : `<button type="button" onclick="tdCrearTareaLv_(${sl.i})">＋ Crear tarea</button>`}${x.res ? `<button type="button" style="border:1.5px solid #15803d;color:#fff;background:#16a34a" onclick="tdResolver_(${sl.i},false)" title="Resuelto · clic para regresarlo a No resuelto">✓ Resuelto</button>` : `<button type="button" style="border:1.5px dashed #86efac;color:#15803d;background:#f0fdf4" onclick="tdResolver_(${sl.i},true)" title="Marcar como resuelto">¿Resuelto?</button>`}</div>
     </div>`;
 }
-function tdReel_(O) {
+window.tdReelTg_ = function () { TAR_STATE.reel = !TAR_STATE.reel; TAR_STATE.reelI = 0; tdRender_(); };
+// v2863: el Reel sigue el orden de la vista elegida. «Por prioridad» = orden de esa tabla; «Por tipo», «Cards» y «Por inventario» = inventario › propiedad › alojamiento (mismo orden que la tabla).
+function tdReelOrden_(L, m) {
+  if (m === 'urg') return L;
+  const nuevo = () => ({ crit: 0, alta: 0, warn: 0, info: 0 }), G = {}, E = {}, H = {}, ed = {}, pos = new Map(L.map((x, i) => [x, i]));
+  L.forEach(x => { const k = TD_CNT.find(q => q[2] === x.niv.k)[0], e = ed[x.hid] = ed[x.hid] || tdEdifDe_(x.hid); [[G, x.r.ID], [E, x.r.ID + '|' + e.k], [H, x.r.ID + '|' + x.hid]].forEach(([M, kk]) => { (M[kk] = M[kk] || nuevo())[k]++; }); });
+  const cmp = (a, b, f) => b.crit - a.crit || b.alta - a.alta || b.warn - a.warn || (f ? b.info - a.info : 0), cod = x => { const a = typeof atAloj_ === 'function' ? atAloj_(x.hid) : {}; return String(a.corto || a.nombre || x.hid); };
+  return L.slice().sort((a, b) => { const ea = ed[a.hid], eb = ed[b.hid];
+    return (a.r.ID === b.r.ID ? 0 : cmp(G[a.r.ID], G[b.r.ID]) || String(a.r.ID).localeCompare(String(b.r.ID)))
+      || (ea.k === eb.k ? 0 : cmp(E[a.r.ID + '|' + ea.k], E[b.r.ID + '|' + eb.k], 1) || String(ea.nom).localeCompare(String(eb.nom), 'es'))
+      || (String(a.hid) === String(b.hid) ? 0 : cmp(H[a.r.ID + '|' + a.hid], H[b.r.ID + '|' + b.hid], 1) || cod(a).localeCompare(cod(b), 'es', { numeric: true }))
+      || pos.get(a) - pos.get(b); });
+}
+function tdReel_(O, m) {
   const D = tdUrgDatos_(O); if (!D) return '<div class="pc-mv-empty">⏳ Cargando plantillas…</div>';
-  tdReelCss_(); const fh = TAR_STATE.urgHid || ''; TAR_STATE._urgItems = fh ? D.items.filter(x => String(x.hid) === fh) : D.items; TAR_STATE._reelS = tdReelSlides_();
+  tdReelCss_(); const fh = TAR_STATE.urgHid || ''; TAR_STATE._urgItems = tdReelOrden_(fh ? D.items.filter(x => String(x.hid) === fh) : D.items, m); TAR_STATE._reelS = tdReelSlides_();
   if (!TAR_STATE._reelS.length) return `<div class="pc-mv-empty">${D.faltan.length ? '⏳ Cargando las respuestas de los inventarios…' : 'Ningún registro de la tabla tiene fotos todavía.'}</div>`;
   if (!TAR_STATE._reelKey) { TAR_STATE._reelKey = 1; document.addEventListener('keydown', e => { if (!document.getElementById('td-reel') || !document.getElementById('td-reel').offsetParent || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') || document.querySelector('#ad-drawer.open,.foto-ver,#foto-ver')) return; if (e.key === 'ArrowRight') tdReelIr_(1); else if (e.key === 'ArrowLeft') tdReelIr_(-1); }); }
   return `<div class="td-reel" id="td-reel">${tdReelCuerpo_()}</div>`;
