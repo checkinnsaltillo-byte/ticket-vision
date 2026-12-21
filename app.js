@@ -72597,7 +72597,7 @@ function npPintarPagina_() {
     ${RB_CSS2}
     <div class="np-tabs" style="margin:16px 0 4px">${tab('personal', '👥 Personal')}${tab('sim', '🧪 Simulador')}</div>
     <div class="ad-db np-inline" style="overflow:visible;padding:0;flex:none">
-    ${N.tab === 'personal' ? `<div class="lab">Personal · permisos y mensajes que recibe</div>
+    ${N.tab === 'personal' ? `<div class="ad-tgl np-gen" style="margin:8px 0 12px;${N.listo ? '' : 'opacity:.5;pointer-events:none'}" onclick="npOn_()"><div><b>Mensajes automáticos</b><small>${N.on ? 'Activos: resumen de las 2 pm, alertas y avisos, según lo marcado en cada persona' : 'Apagados: el bot no envía nada por su cuenta'}</small></div><span class="ad-sw ${N.on ? '' : 'off'}"></span></div><div class="lab">Personal · permisos y mensajes que recibe</div>
       <input class="at-in" placeholder="🔎 Buscar persona…" value="${pcEsc(N.q)}" oninput="ASEO._np.q=this.value;npPintarLista_()">
       <div class="np-list" id="np-list">${L.map(npFila_).join('') || '<div class="at-hint">⏳ Cargando personal…</div>'}</div>`
     : `<div class="np-tabs sm" style="margin:12px 0">${sub('emp', '👷 a) Simular empleado')}${sub('hu', '🧳 b) Simular huésped')}</div>
