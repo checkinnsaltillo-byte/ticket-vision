@@ -76133,7 +76133,7 @@ function ivpMantHtml_(dia) {
 // ── v2849: Programación de inventarios en dos pestañas: a) Inventarios por levantar · b) Tareas de mantenimiento (bitácora) ──
 const IVP_DEST_DEF = ['Adán']; // destinatario predeterminado de la bitácora de mantenimiento (se puede quitar o sumar más)
 window.ivpTab_ = function (k) { IVP.tab = k; IVP.wa = false; IVP.msg = ''; IVP.tries = 0; rbDrPintar_(); };
-window.ivpWa_ = function () { IVP.wa = !IVP.wa; IVP.msg = ''; rbDrPintar_(); setTimeout(() => { const el = document.querySelector('#ad-drawer .ivp-wa'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 80); };
+window.ivpWa_ = function () { if (!ivpListo_()) { IVP.wa = false; return ivpMsg_('Primero oprime «Validar y generar tareas»: el PDF y el envío se activan cuando los elementos seleccionados ya tienen su tarea.', '#b45309'); } IVP.wa = !IVP.wa; IVP.msg = ''; rbDrPintar_(); setTimeout(() => { const el = document.querySelector('#ad-drawer .ivp-wa'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 80); };
 function ivpDestSet_(tels) {
   const k = IVP.tab === 'mant' ? 'mant' : 'inv'; IVP.destT = IVP.destT || {};
   if (!IVP.destT[k] && tels.length) { const nrm = s => String(s || '').normalize('NFD').replace(/[^\x00-\x7f]/g, '').toLowerCase().trim(), S = new Set();
@@ -76142,11 +76142,13 @@ function ivpDestSet_(tels) {
     IVP.destT[k] = S; }
   IVP.dest = IVP.destT[k] || new Set(); return IVP.dest;
 }
+function ivpListo_() { try { const k = ivpaK_(), S = ivpSelDatos_(k); if (!S || !S.n) return false; const dia = S.dia || aseoHoyIso_(); return k === 'inv' ? S.grupos.every(g => g.items.every(x => ivpInvTarea_(tdIGKey_(g.r, x.hid, dia)))) : S.grupos.every(g => g.items.every(x => x.T)); } catch (_) { return false; } } // v2858: todos los seleccionados ya tienen tarea
+function ivpPieSync_() { const ok = ivpListo_(); document.querySelectorAll('#ad-drawer .ivp-bx').forEach(b => { b.style.opacity = ok ? '' : '.45'; b.style.cursor = ok ? '' : 'not-allowed'; b.title = ok ? '' : 'Primero oprime «Validar y generar tareas»: el PDF y el envío se activan cuando los elementos seleccionados ya tienen su tarea.'; }); }
 function ivpPieHtml_() {
   const tels = typeof arptTels_ === 'function' ? arptTels_() : []; ivpDestSet_(tels);
-  const _au = ivpaHtml_(), _ab = IVP.wa || /ivpa-s/.test(_au);
-  return `<div class="ivp-x ivp-pie" style="${_ab ? 'position:static' : ''}"><button type="button" class="ad-bt pri" style="flex:1 1 100%;justify-content:center;text-align:center;box-sizing:border-box;background:#4f46e5;border-color:#4f46e5" title="Crea una tarea por cada elemento seleccionado que aún no tenga tarea" onclick="ivpGenerar_()">✅ Validar y generar tareas</button><button type="button" class="ad-bt" onclick="ivpDescargar_()">⬇ Descargar PDF</button>
-    <button type="button" class="ad-bt pri" style="background:#16a34a;border-color:#16a34a" onclick="ivpWa_()">📲 Enviar por WhatsApp</button>
+  const _au = ivpaHtml_(), _ab = IVP.wa || /ivpa-s/.test(_au), _ok = ivpListo_(), _no = 'Primero oprime «Validar y generar tareas»: el PDF y el envío se activan cuando los elementos seleccionados ya tienen su tarea.';
+  return `<div class="ivp-x ivp-pie" style="${_ab ? 'position:static' : ''}"><button type="button" class="ad-bt pri" style="flex:1 1 100%;justify-content:center;text-align:center;box-sizing:border-box;background:#4f46e5;border-color:#4f46e5" title="Crea una tarea por cada elemento seleccionado que aún no tenga tarea" onclick="ivpGenerar_()">✅ Validar y generar tareas</button><button type="button" class="ad-bt ivp-bx" style="${_ok ? '' : 'opacity:.45;cursor:not-allowed'}" title="${_ok ? '' : _no}" onclick="ivpDescargar_()">⬇ Descargar PDF</button>
+    <button type="button" class="ad-bt pri ivp-bx" style="background:#16a34a;border-color:#16a34a${_ok ? '' : ';opacity:.45;cursor:not-allowed'}" title="${_ok ? '' : _no}" onclick="ivpWa_()">📲 Enviar por WhatsApp</button>
     ${IVP.wa ? `<div class="ivp-wa"><div class="ivp-wl">¿A quién se envía? · <span id="ivp-ddl">${ivpDdLbl_()}</span></div>
       <div class="ivp-wo">${tels.map(x => `<div class="ivp-o ${IVP.dest.has(x.t) ? 'on' : ''}" onclick="ivpDest_(this,'${x.t}')"><i>✓</i>${pcEsc(x.n)}</div>`).join('') || '<div class="rb-s" style="margin:6px 8px">Nadie del personal tiene celular capturado.</div>'}</div>
       <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="ad-bt pri" style="background:#16a34a;border-color:#16a34a" onclick="ivpEnviar_()">Enviar ahora</button><button type="button" class="ad-bt" onclick="ivpWa_()">Cancelar</button></div></div>` : ''}
@@ -76177,7 +76179,7 @@ window.ivpEd_ = function () { IVP.ed = IVP.ed || {}; const k = ivpaK_(); IVP.ed[
 window.ivpSel_ = function (key) { const D = ivpDes_(); if (D.has(key)) D.delete(key); else D.add(key); ivpSelSync_(); };
 window.ivpSelG_ = function (gi) { const D = ivpDes_(), K = ivpSelGr_()[gi] || [], todos = K.every(x => !D.has(x)); K.forEach(x => { if (todos) D.add(x); else D.delete(x); }); ivpSelSync_(); };
 window.ivpSelTodo_ = function (on) { const D = ivpDes_(); D.clear(); if (!on) ivpSelGr_().flat().forEach(x => D.add(x)); ivpSelSync_(); };
-function ivpSelSync_() { const dr = document.getElementById('ad-drawer'); if (!dr || !dr.querySelector('#ivp-bit')) return; const D = ivpDes_(), G = ivpSelGr_(); // sin re-dibujar la lista
+function ivpSelSync_() { setTimeout(ivpPieSync_, 0); const dr = document.getElementById('ad-drawer'); if (!dr || !dr.querySelector('#ivp-bit')) return; const D = ivpDes_(), G = ivpSelGr_(); // sin re-dibujar la lista
   dr.querySelectorAll('.ivp-ck[data-k]').forEach(el => { const on = !D.has(el.dataset.k); el.classList.toggle('on', on); el.firstElementChild.textContent = on ? '✓' : ''; });
   dr.querySelectorAll('.ivp-ir[data-s],.ivp-it[data-s]').forEach(el => el.classList.toggle('off', D.has(el.dataset.s)));
   dr.querySelectorAll('.ivp-ck[data-g]').forEach(el => { const K = G[+el.dataset.g] || [], n = K.filter(x => !D.has(x)).length; el.classList.toggle('on', n > 0); el.classList.toggle('mid', n > 0 && n < K.length); el.firstElementChild.textContent = !n ? '' : n < K.length ? '–' : '✓'; });
@@ -76305,7 +76307,7 @@ function ivpaToca_(c, hoy) { const p = (c || {}).prog || {}; if (!c || !c.on) re
   const ult = new Date(y, m, 0).getDate(), dm = p.dias_mes || []; if (!(dm.includes(d) || (d === ult && dm.some(n => n > ult)))) return false;
   if (p.tipo === 'bimestral' && p.inicio) { const [y0, m0] = p.inicio.split('-').map(Number); if ((((y - y0) * 12 + (m - m0)) % 2 + 2) % 2) return false; } return true; }
 function ivpaCambio_() { const k = ivpaK_(); IVPA.sucio[k] = true; IVPA.msg[k] = ''; const m = document.getElementById('ivpa-msg'); if (m) { m.style.color = '#b45309'; m.textContent = 'Cambios sin guardar.'; } }
-window.ivpaTog_ = function () { const D = ivpaD_(); D.on = !D.on; ivpaCambio_(); rbDrPintar_(); };
+window.ivpaTog_ = function () { const D = ivpaD_(); D.on = !D.on; if (D.on) { IVPA.ver = IVPA.ver || {}; IVPA.ver[ivpaK_()] = true; } ivpaCambio_(); rbDrPintar_(); }; // al activarlo se abre la configuración para llenarla
 window.ivpaSet_ = function (c, v) { const D = ivpaD_(); if (c === 'hora') D.hora = v; else D.prog[c] = v; ivpaCambio_(); if (c === 'tipo') rbDrPintar_(); };
 window.ivpaDow_ = function (v) { const L = ivpaD_().prog.dias_semana, i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v); ivpaCambio_(); rbDrPintar_(); };
 window.ivpaDia_ = function (n) { const L = ivpaD_().prog.dias_mes, i = L.indexOf(n); if (i >= 0) L.splice(i, 1); else L.push(n); ivpaCambio_(); rbDrPintar_(); };
@@ -76317,15 +76319,18 @@ window.ivpaGuardar_ = async function () { const k = ivpaK_(), D = ivpaD_(), m = 
   try { const j = await fetch(`${BACKEND}/ivp/auto`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tab: k, cfg: D, usuario: ivpQuien_() }) }).then(r => r.json()); if (!j.ok) throw new Error(j.error || 'error');
     IVPA.cfg = j.cfg; IVPA.at = Date.now(); IVPA.d[k] = null; IVPA.sucio[k] = false; IVPA.msg[k] = D.on ? `Guardado: envío automático activado a las ${D.hora}.` : 'Guardado: envío automático desactivado.'; IVPA.msgC = '#15803d'; rbDrPintar_();
   } catch (e) { m('No se pudo guardar: ' + (e.message || e), '#b91c1c'); } finally { IVPA.guardando = false; } };
+window.ivpaVer_ = function () { const k = ivpaK_(); IVPA.ver = IVPA.ver || {}; IVPA.ver[k] = !IVPA.ver[k]; rbDrPintar_(); };
 function ivpaHtml_() {
   const k = ivpaK_();
   if (!IVPA.cfg) { if (IVPA.err) return `<div class="ivpa"><small style="color:#b91c1c;font-weight:700">No se pudo leer el envío automático. Cierra y abre la ventana para reintentar.</small></div>`; ivpaCargar_().then(() => { if (RB.dr && RB.inv) rbDrPintar_(); }); return `<div class="ivpa"><small>Cargando el envío automático…</small></div>`; }
   const D = ivpaD_(), p = D.prog, tels = typeof arptTels_ === 'function' ? arptTels_() : [], L = ((IVPA.cfg.log || {})[k]) || {}, hoy = aseoHoyIso_();
   const inp = 'box-sizing:border-box;padding:7px 10px;border:1px solid #e3e6eb;border-radius:8px;font-size:12.5px;color:#0f1729;background:#f8f9fb;font-family:inherit;outline:none;width:auto', lb = t => `<div style="font-size:11px;color:#64748b;font-weight:700;margin-bottom:3px">${t}</div>`;
-  const cab = `<div class="ivpa-h"><button type="button" class="ivpa-tg ${D.on ? 'on' : ''}" role="switch" aria-checked="${D.on}" onclick="ivpaTog_()" title="${D.on ? 'Desactivar' : 'Activar'} el envío automático"><i></i></button><b>Envío automático por el bot</b><small>${D.on ? 'Activado' : 'Desactivado'}</small></div>`;
+  const ver = !!(IVPA.ver && IVPA.ver[k]); // v2858: la configuración queda oculta hasta oprimir «Configuración»
+  const cab = `<div class="ivpa-h"><button type="button" class="ivpa-tg ${D.on ? 'on' : ''}" role="switch" aria-checked="${D.on}" onclick="ivpaTog_()" title="${D.on ? 'Desactivar' : 'Activar'} el envío automático"><i></i></button><b>Envío automático por el bot</b><small>${D.on ? 'Activado' : 'Desactivado'}</small>${D.on ? `<button type="button" class="ad-bt" style="margin-left:auto" onclick="ivpaVer_()">⚙️ Configuración ${ver ? '▴' : '▾'}</button>` : ''}</div>`;
   const ult = L.dia === hoy ? ({ enviado: '✅ Hoy ya se envió', vacio: 'Hoy no hubo pendientes que enviar', aviso: '⚠ Hoy se envió solo el mensaje con la liga (sin PDF)', tomado: 'Enviándose…', fallo: '⚠ El envío de hoy falló' })[L.estado] || '' : '';
   const pie = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px">${IVPA.sucio[k] || D.on ? `<button type="button" class="ad-bt pri" onclick="ivpaGuardar_()">💾 Guardar envío automático</button>` : ''}<span id="ivpa-msg" style="font-size:12px;font-weight:700;color:${IVPA.sucio[k] ? '#b45309' : IVPA.msgC || '#475569'}">${pcEsc(IVPA.sucio[k] ? 'Cambios sin guardar.' : IVPA.msg[k] || ult)}</span></div>`;
   if (!D.on) return `<div class="ivpa">${cab}${pie}</div>`;
+  if (!ver) return `<div class="ivpa">${cab}${IVPA.sucio[k] ? pie : (IVPA.msg[k] || ult) ? `<div style="font-size:12px;font-weight:700;color:${IVPA.msgC || '#475569'};margin-top:6px">${pcEsc(IVPA.msg[k] || ult)}</div>` : ''}</div>`;
   const tipos = [['semanal', 'Días de la semana'], ['mensual', 'Días del mes'], ['bimestral', 'Bimestral']].map(([t, l]) => tarPill_(p.tipo === t, l, `ivpaSet_('tipo','${t}')`)).join(' ');
   const sel = p.tipo === 'semanal' ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${TAR_DOW.map(([v, l]) => tarPill_(p.dias_semana.includes(v), l, `ivpaDow_(${v})`)).join('')}</div>`
     : `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:340px">${Array.from({ length: 31 }, (_, i) => i + 1).map(n => { const on = p.dias_mes.includes(n); return `<button type="button" onclick="ivpaDia_(${n})" style="all:unset;cursor:pointer;text-align:center;padding:7px 0;border-radius:7px;font-size:12px;font-weight:800;border:1.5px solid ${on ? '#7c3aed' : '#e2e8f0'};background:${on ? '#7c3aed' : '#fff'};color:${on ? '#fff' : '#334155'}">${n}</button>`; }).join('')}</div><div style="font-size:11px;color:#94a3b8;margin-top:6px">${p.tipo === 'bimestral' ? 'Se repite cada 2 meses a partir del mes de inicio. ' : ''}Si el mes no tiene el día 29–31, se usa su último día.</div>`;
@@ -76473,13 +76478,13 @@ async function ivpPdf_(B) {
     yI += Math.ceil(o.L.length / IC) * 13 + 4; });
   return { pdf, nombre: `Bitacora-mantenimiento-${B.dia}.pdf` };
 }
-window.ivpDescargar_ = async function () {
+window.ivpDescargar_ = async function () { if (!ivpListo_()) { IVP.wa = false; return ivpMsg_('Primero oprime «Validar y generar tareas»: el PDF y el envío se activan cuando los elementos seleccionados ya tienen su tarea.', '#b45309'); } 
   const inv = IVP.tab !== 'mant', B = ivpSelDatos_(inv ? 'inv' : 'mant'); if (IVP.busy) return; if (!B || !B.n) return ivpMsg_('No hay elementos seleccionados para descargar.', '#b91c1c'); IVP.busy = true; ivpMsg_('Generando el PDF…');
   try { const { pdf, nombre } = await (inv ? ivpPdfInv_(B) : ivpPdf_(B)); pdf.save(nombre); ivpMsg_('Listo: se descargó ' + nombre, '#15803d'); }
   catch (e) { ivpMsg_('No se pudo generar el PDF: ' + (e.message || e), '#b91c1c'); }
   finally { IVP.busy = false; }
 };
-window.ivpEnviar_ = async function () {
+window.ivpEnviar_ = async function () { if (!ivpListo_()) { IVP.wa = false; return ivpMsg_('Primero oprime «Validar y generar tareas»: el PDF y el envío se activan cuando los elementos seleccionados ya tienen su tarea.', '#b45309'); } 
   const inv = IVP.tab !== 'mant', B = ivpSelDatos_(inv ? 'inv' : 'mant'); if (IVP.busy) return; if (!B || !B.n) return ivpMsg_('No hay elementos seleccionados para enviar.', '#b91c1c'); const tels = [...IVP.dest];
   if (!tels.length) { ivpMsg_('Marca al menos una persona.', '#b91c1c'); return; }
   const L = typeof arptTels_ === 'function' ? arptTels_() : [], nom = t => (L.find(x => x.t === t) || {}).n || t;
