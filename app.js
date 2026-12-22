@@ -63561,7 +63561,9 @@ function pcMovAlojGrupos_(cols, dia) {
   cols[0].list.forEach(x => { const k = key(x); if (!m.has(k)) m.set(k, { k, aloj: x.aloj, hid: String(x.b.HouseId || ''), sal: [], ent: [] }); m.get(k).sal.push(x); });
   // Si en el alojamiento sale una reserva confirmada y otra cancelada, la card (y su estado/asignación) es la confirmada.
   const esCanc = x => !!(x.cambio && x.cambio.k === 'cancelada');
-  m.forEach(g => g.sal.sort((x, y) => esCanc(x) - esCanc(y)));
+  // v2869: primero la reserva que de verdad sale este día. Una reserva acortada (ya salió otro día) se queda solo como aviso; si iba primero, su reprogramación ocultaba la card de la salida real.
+  const _dS = dia || (typeof aseoHoyIso_ === 'function' ? aseoHoyIso_() : ''), noHoy = x => _dS && _pagosDateIso(x.b.DateDeparture) !== _dS ? 1 : 0;
+  m.forEach(g => g.sal.sort((x, y) => esCanc(x) - esCanc(y) || noHoy(x) - noHoy(y)));
   // Entradas sin salida hoy en ese alojamiento → card propia (el estado de aseo es el de
   // su última salida, o el del alojamiento "H<hid>" si no tiene; igual que el bot y la guía).
   const hoyE = dia || (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
