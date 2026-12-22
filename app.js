@@ -74659,6 +74659,7 @@ const plUser_ = () => (typeof currentUser !== 'undefined' && currentUser) || '';
 const plId_ = p => (p || 'x') + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5);
 function plCss_() {
   if (typeof aseoEnsureCss_ === 'function') aseoEnsureCss_(); // selector de prioridad, chips y ventana lateral
+  if (!document.getElementById('pl-css-ab')) { const s2 = document.createElement('style'); s2.id = 'pl-css-ab'; s2.textContent = "#ad-drawer:not(.full) .plf .plf-h::after{content:'▶  Abrir plantilla';display:block;margin-top:10px;padding:11px;border-radius:10px;background:#4f46e5;color:#fff;font-weight:800;font-size:13.5px;text-align:center;cursor:pointer}#ad-drawer:not(.full) .plf.exp .plf-h::after{content:'▴  Contraer plantilla';background:#eef2ff;color:#3730a3}"; document.head.appendChild(s2); } // v2868: mismo botón de Tareas › Limpieza en toda ventana lateral con plantilla
   if (document.getElementById('pl-css')) return;
   const st = document.createElement('style'); st.id = 'pl-css';
   st.textContent = `
