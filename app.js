@@ -72561,6 +72561,16 @@ window.npIvp_ = async function (el, n, k) {
     IVPA.cfg = j.cfg; IVPA.at = Date.now(); IVPA.d[k] = null; if (sv) sv.textContent = '✓ Guardado';
   } catch (e) { pon(i >= 0); if (sv) sv.textContent = 'Los cambios se guardan solos'; alert('No se pudo guardar: ' + (e.message || e)); } finally { IVPA._npG = false; }
 };
+// ── v2870 · Recordatorios de tareas sin cerrar: horas por tipo de tarea (autonotif.pendHoras) y casilla por persona (perfil.pend) ──
+const NP_PEND = [['limpieza', '🧹 Limpieza e inspección'], ['mantenimiento', '🔧 Mantenimiento'], ['administrativo', '🗂️ Administrativo'], ['insumos', '📦 Insumos'], ['inventario', '📝 Levantamientos de inventarios']];
+function npPH_() { const h = (ASEO.autonotif || {}).pendHoras, o = {}; NP_PEND.forEach(([t]) => { o[t] = h && Array.isArray(h[t]) ? h[t].slice().sort() : (t === 'limpieza' ? ['15:00', '20:00'] : []); }); return o; }
+function npPend_(pf) { const a = (pf && pf.pend) || {}, o = {}; NP_PEND.forEach(([t]) => { o[t] = typeof a[t] === 'boolean' ? a[t] : (t === 'limpieza' && pf.rol === 'admin'); }); return o; }
+function npPHHtml_() { const H = npPH_(), N = ASEO._np || {};
+  return `<div class="lab">⏰ Recordatorios de tareas sin cerrar · horas de envío</div><div class="np-hint" style="margin:0 0 6px">A cada hora el bot manda la lista de tareas de hoy que siguen pendientes o en proceso, a quien tenga marcada la casilla de ese tipo. Puedes poner varias horas por tipo. ${N.on ? '' : '<b style="color:#b45309">El interruptor de arriba está apagado: no se envía nada.</b>'}</div>
+    <div style="display:grid;gap:8px;margin-bottom:14px;${N.listo ? '' : 'opacity:.5;pointer-events:none'}">${NP_PEND.map(([t, n]) => `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><b style="font-size:12.5px;min-width:230px">${n}</b>${H[t].map(h => `<span class="np-tag s" style="display:inline-flex;align-items:center;gap:6px">${h}<b style="cursor:pointer" title="Quitar esta hora" onclick="npPHDel_('${t}','${h}')">✕</b></span>`).join('') || '<span style="font-size:12px;color:#94a3b8">Sin horas: no se envía</span>'}<input type="time" class="at-in" style="width:auto;padding:4px 8px;font-size:12.5px" id="np-ph-${t}"><button type="button" class="ad-bt" style="padding:4px 10px" onclick="npPHAdd_('${t}')">＋ Hora</button></div>`).join('')}
+    <div class="np-hint" style="margin:0">Limpieza: además, a las 9 pm las limpiezas de salida que sigan pendientes pasan solas al día siguiente (esa hora es fija).</div></div>`; }
+window.npPHAdd_ = function (t) { const el = document.getElementById('np-ph-' + t), v = el && el.value; if (!/^\d{2}:\d{2}$/.test(v || '')) return alert('Elige una hora.'); const H = npPH_(); if (H[t].includes(v)) return; if (H[t].length >= 8) return alert('Máximo 8 horas por tipo.'); H[t].push(v); H[t].sort(); (ASEO.autonotif = ASEO.autonotif || {}).pendHoras = H; npPintar_(); npGuardar_(); };
+window.npPHDel_ = function (t, h) { const H = npPH_(); H[t] = H[t].filter(x => x !== h); (ASEO.autonotif = ASEO.autonotif || {}).pendHoras = H; npPintar_(); npGuardar_(); };
 function npFila_(n) {
   const pf = npPerfilDe_(n), ab = ASEO._np.abierto === n, en = pcEsc(n);
   const ck = (on, txt, sub, fn) => `<div class="np-ck ${on ? 'on' : ''}" onclick="${fn}"><span class="pz-ck sm ${on ? 'on' : ''}">${on ? '✓' : ''}</span><div><b>${txt}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`;
@@ -72578,6 +72588,7 @@ function npFila_(n) {
       ${pf.rol === 'admin' ? `${ck(npAuto_(pf.auto).resumen, '📋 Resumen del día · 2 pm', 'Toda la actividad del día: limpiezas, tareas, tareas programadas e incidencias', `npSet_(this.closest('.np-p').dataset.n,'resumen')`)}
       ${ck(npAuto_(pf.auto).alertas, '🚨 Alertas', 'Incidencias nuevas o con cambios y huéspedes que no han desalojado', `npSet_(this.closest('.np-p').dataset.n,'alertas')`)}
       ${ck(npAuto_(pf.auto).cambios, '🔄 Cada cambio en las tareas', 'Opcional: un aviso cada vez que alguien actualiza una tarea de hoy', `npSet_(this.closest('.np-p').dataset.n,'cambios')`)}` : '<div class="np-hint">El resumen de las 2 pm y las alertas solo les llegan a los administradores.</div>'}` : ''}
+      ${['admin', 'supervisor'].includes(pf.rol) ? `<div class="np-lab">Recordatorios de tareas sin cerrar</div>${(H => NP_PEND.map(([t, nm]) => ck(npPend_(pf)[t], nm, H[t].length ? 'Se envía a las ' + H[t].join(', ') : 'Sin horas definidas arriba: no se envía', `npSet_(this.closest('.np-p').dataset.n,'pend:${t}')`)).join(''))(npPH_())}` : ''}
       ${npIvpHtml_(n)}
       <div class="np-lab">Al registrar su salida</div>
       ${ck(pf.cierre !== false, '🕕 Cierre de jornada', 'Al escribir «salir» le pregunta cómo quedaron sus tareas pendientes antes de registrar la salida. Apagado: solo registra la salida. Aplica aunque esté Desactivado (la asistencia funciona igual).', `npSet_(this.closest('.np-p').dataset.n,'cierre')`)}
@@ -72622,7 +72633,7 @@ function npPintarPagina_() {
     ${RB_CSS2}
     <div class="np-tabs" style="margin:16px 0 4px">${tab('personal', '👥 Personal')}${tab('sim', '🧪 Simulador')}</div>
     <div class="ad-db np-inline" style="overflow:visible;padding:0;flex:none">
-    ${N.tab === 'personal' ? `<div class="ad-tgl np-gen" style="margin:8px 0 12px;${N.listo ? '' : 'opacity:.5;pointer-events:none'}" onclick="npOn_()"><div><b>Mensajes automáticos</b><small>${N.on ? 'Activos: resumen de las 2 pm, alertas y avisos, según lo marcado en cada persona' : 'Apagados: el bot no envía nada por su cuenta'}</small></div><span class="ad-sw ${N.on ? '' : 'off'}"></span></div><div class="lab">Personal · permisos y mensajes que recibe</div>
+    ${N.tab === 'personal' ? `<div class="ad-tgl np-gen" style="margin:8px 0 12px;${N.listo ? '' : 'opacity:.5;pointer-events:none'}" onclick="npOn_()"><div><b>Mensajes automáticos</b><small>${N.on ? 'Activos: resumen de las 2 pm, alertas y avisos, según lo marcado en cada persona' : 'Apagados: el bot no envía nada por su cuenta'}</small></div><span class="ad-sw ${N.on ? '' : 'off'}"></span></div>${npPHHtml_()}<div class="lab">Personal · permisos y mensajes que recibe</div>
       <input class="at-in" placeholder="🔎 Buscar persona…" value="${pcEsc(N.q)}" oninput="ASEO._np.q=this.value;npPintarLista_()">
       <div class="np-list" id="np-list">${L.map(npFila_).join('') || '<div class="at-hint">⏳ Cargando personal…</div>'}</div>`
     : `<div class="np-tabs sm" style="margin:12px 0">${sub('emp', '👷 a) Simular empleado')}${sub('hu', '🧳 b) Simular huésped')}</div>
@@ -72660,6 +72671,7 @@ window.npSet_ = function (n, k) {
   const pf = ASEO._np.perfiles[n] = Object.assign(npPerfilDe_(n), {});
   if (k === 'resumen' || k === 'alertas' || k === 'cambios') { const a = npAuto_(pf.auto); a[k] = !a[k]; pf.auto = a; }
   else if (k === 'cierre') pf.cierre = pf.cierre === false;
+  else if (/^pend:/.test(k)) { const a = npPend_(pf); a[k.slice(5)] = !a[k.slice(5)]; pf.pend = a; }
   else pf[k] = !pf[k];
   npRefila_(n); npGuardar_();
 };
@@ -72672,7 +72684,7 @@ function npGuardar_() {
   ASEO._npT = setTimeout(async () => {
     try {
       const P = ASEO._np.perfiles;
-      const r = await fetch(`${BACKEND}/aseo/autonotif`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: ASEO._np.on, perfiles: P, user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
+      const r = await fetch(`${BACKEND}/aseo/autonotif`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: ASEO._np.on, perfiles: P, pendHoras: npPH_(), user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
       if (!r.ok) throw new Error(r.error || 'Error');
       ASEO.autonotif = r.autonotif;
       const el = document.getElementById('np-save'); if (el) el.textContent = '✓ Guardado';

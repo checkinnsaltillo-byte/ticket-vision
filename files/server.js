@@ -18435,22 +18435,62 @@ async function _aseoPend3Lista() {
   const hoy = _mxHoy(), r = await _aseoResumenHoy(), RP = _aseo.reprog || {};
   return r.items.filter(i => i.estId && !i.fantasma && !i.entra && (i.sale || i.reprog) && i.sel === "pendiente" && !(RP[i.estId] && RP[i.estId].fecha > hoy));
 }
+// ── 2026-12-22 · Recordatorios de tareas sin cerrar: por tipo de tarea, con horas configurables (autonotif.pendHoras) y casilla por persona (perfil.pend) ──
+const _PEND_TIPOS = ["limpieza", "mantenimiento", "administrativo", "insumos", "inventario"];
+const _PEND_NOM = { limpieza: "Limpieza e inspección", mantenimiento: "Mantenimiento", administrativo: "Administrativo", insumos: "Insumos", inventario: "Levantamientos de inventarios" };
+function _pendHorasNorm(h, prev) {
+  const out = {};
+  _PEND_TIPOS.forEach(t => { const L = h && Array.isArray(h[t]) ? h[t] : prev && Array.isArray(prev[t]) ? prev[t] : null;
+    out[t] = L ? [...new Set(L.map(String).filter(x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)))].sort().slice(0, 8) : (t === "limpieza" ? ["15:00", "20:00"] : []); });
+  return out;
+}
+function _pendDe(p) { const a = (p && p.pend) || {}, o = {}; _PEND_TIPOS.forEach(t => { o[t] = typeof a[t] === "boolean" ? a[t] : (t === "limpieza" && !!p && p.rol === "admin"); }); return o; }
+// Quién recibe los recordatorios de un tipo: Administrador o Supervisor con la casilla marcada y celular. Respeta el interruptor general.
+async function _pendDest(tipo) {
+  await _aseoAutoCfgLoad(); const cfg = _aseo.autoCfg || {}; if (!cfg.on) return [];
+  const P = cfg.perfiles || {}, tels = await _aseoTelPersonal().catch(() => []);
+  return Object.keys(P).filter(n => ["admin", "supervisor"].includes(P[n].rol) && _pendDe(P[n])[tipo]).map(n => ({ n, rol: P[n].rol, t: tels.find(x => _aseoMismaPersona(x.nombre, n)) })).filter(x => x.t && x.t.tel);
+}
+async function _pendRecordatoriosTick() {
+  await _aseoAutoCfgLoad(); const cfg = _aseo.autoCfg || {}; if (!cfg.on) return;
+  const H = _pendHorasNorm(cfg.pendHoras), hoy = _mxHoy();
+  const p = new Date().toLocaleString("en-GB", { timeZone: "America/Monterrey", hour: "2-digit", minute: "2-digit", hour12: false }), now = (Number(p.slice(0, 2)) % 24) * 60 + Number(p.slice(3, 5));
+  let tareas = null;
+  for (const tipo of _PEND_TIPOS) for (const hh of H[tipo]) {
+    const m = Number(hh.slice(0, 2)) * 60 + Number(hh.slice(3)); if (now < m || now - m >= 30) continue; // solo dentro de los 30 min siguientes a la hora (no manda atrasados)
+    const toca = await _aseoMutate(_ASEO_P3_OBJ, "p3", D => { if (D.fecha !== hoy) { for (const k of Object.keys(D)) delete D[k]; D.fecha = hoy; } const k = "r|" + tipo + "|" + hh; if (D[k]) return false; D[k] = new Date().toISOString(); return true; });
+    if (!toca) continue;
+    const rec = H[tipo].indexOf(hh) > 0;
+    try {
+      if (tipo === "limpieza") { const pend = await _aseoPend3Lista(); if (pend.length) await _aseoPend3Avisar(pend, rec); }
+      tareas = tareas || await _clTareas(hoy).catch(() => []);
+      const L = tareas.filter(t => (tipo === "limpieza" ? ["limpieza", "inspeccion"].includes(t.tipo) : t.tipo === tipo) && ["pendiente", "en_proceso"].includes(t.est));
+      if (!L.length) continue;
+      const dest = await _pendDest(tipo); if (!dest.length) continue;
+      const txt = [`${rec ? "🔔 *Recordatorio*" : "⏳ *Tareas de hoy sin cerrar*"} · ${_PEND_NOM[tipo]}`, "",
+        ...L.slice(0, 40).map((t, k) => `${k + 1}. ${t.aloj ? t.aloj + " · " : ""}${t.titulo} — ${t.est === "en_proceso" ? "🧽 en proceso" : "⏳ pendiente"}${t.asig.length ? " · " + t.asig.map(_aseoCorto).join(", ") : " · sin asignar"}`),
+        ...(L.length > 40 ? [`… y ${L.length - 40} más`] : [])].join("\n");
+      for (const a of dest) await _aseoEnviarPersona(a.n, a.t.tel, txt, "pend_tareas").catch(e => console.warn(`[pend-rec] ${a.n}:`, e.message));
+      console.log(`[pend-rec] ${tipo} ${hh}: ${L.length} tarea(s) → ${dest.length} persona(s)`);
+    } catch (e) { console.warn("[pend-rec]", tipo, e.message); }
+  }
+}
 async function _aseoPend3Avisar(pendientes, recordatorio, soloA) { // soloA: (simulación) { n, t:{tel} } en seco
-  const adm = soloA ? [soloA] : await _aseoAdminsTel(); if (!adm.length) return;
+  const adm = soloA ? [soloA] : await _pendDest("limpieza"); if (!adm.length) return;
   const items = pendientes.map(i => ({ t: "aseo", hid: i.hid, estId: i.estId, code: i.code, nombre: i.nombre, que: "Limpieza", est: "pendiente", insp: false, aseo: i.aseo }));
-  const txt = [recordatorio ? "🔔 *Recordatorio · limpiezas aún pendientes*" : "⏳ *Limpiezas de hoy aún pendientes (3 pm)*", "",
+  const txt = [recordatorio ? "🔔 *Recordatorio · limpiezas aún pendientes*" : "⏳ *Limpiezas de hoy aún pendientes*", "",
     ...items.map((x, k) => `${k + 1}. ${x.code ? x.code + " · " : ""}${x.nombre}${x.aseo ? ` — 🧹 ${x.aseo.split(", ").map(_aseoCorto).join(", ")}` : " — sin asignar"}`), "",
     "¿Cómo quedaron? Responde en uno o varios renglones con *Terminado*, *Validado* o *Inspeccionado* (ej. «JC3 validado», «2 inspeccionado», «todas terminadas»).",
-    `Si nadie las actualiza, a las *9 pm* pasan al día siguiente${recordatorio ? "" : " (te recuerdo a las 8 pm)"}. «déjalas» = que se reprogramen.`].join("\n");
+    `Si nadie las actualiza, a las *9 pm* pasan al día siguiente. «déjalas» = que se reprogramen.`].join("\n");
   for (const a of adm) {
     try {
       await _cierreEnviar(_waFormatTo(a.t.tel), a.t.tel, (soloA ? "🧪 _Simulación del aviso de las 3 pm (no se guarda nada)_\n" : "") + txt);
-      _asistCierre.set(a.t.tel, { modo: "pend3", nombre: a.n, items: JSON.parse(JSON.stringify(items)), draft: null, dry: !!soloA, exp: Date.now() + 7 * 3600 * 1000 });
+      if (soloA || a.rol === "admin") _asistCierre.set(a.t.tel, { modo: "pend3", nombre: a.n, items: JSON.parse(JSON.stringify(items)), draft: null, dry: !!soloA, exp: Date.now() + 7 * 3600 * 1000 });
     } catch (e) { console.warn(`[aseo-3pm] ${a.n}:`, e.message); }
   }
 }
 async function _aseoPend3Movidas(mover, man) {
-  const adm = await _aseoAdminsTel(); if (!adm.length) return;
+  const adm = await _pendDest("limpieza"); if (!adm.length) return;
   const f = new Date(man + "T12:00:00").toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
   const txt = `📅 *Pasaron al día siguiente* (${f}) porque siguen pendientes a las 9 pm:\n${mover.map(i => `• ${i.code ? i.code + " · " : ""}${i.nombre}`).join("\n")}\n\n🗓️ Recuerda cerrar la fecha en el calendario.`;
   for (const a of adm) { _asistCierre.delete(a.t.tel); await _aseoEnviarPersona(a.n, a.t.tel, txt, "pend_9pm").catch(() => {}); }
@@ -18458,6 +18498,7 @@ async function _aseoPend3Movidas(mover, man) {
 async function _aseoAutoReprogTick() {
   const h = Number(new Date().toLocaleString("en-US", { timeZone: "America/Monterrey", hour: "numeric", hour12: false })) % 24;
   if (h >= 14 && h < 18) await _aseoResumen3pm().catch(e => console.warn("[aseo-2pm]", e.message)); // resumen del día a las 2 pm (no se manda de noche)
+  await _pendRecordatoriosTick().catch(e => console.warn("[pend-rec]", e.message)); // recordatorios por tipo de tarea, a las horas configuradas
   if (h < 15) return;
   // Limpiezas de salida que siguen «Pendiente» (sin entrada ese día): 3 pm aviso a administradores · 8 pm
   // recordatorio · 9 pm (sin respuesta) pasan al día siguiente con card de reprogramación automática.
@@ -18467,11 +18508,6 @@ async function _aseoAutoReprogTick() {
   const RP = _aseo.reprog || {}, E = _aseo.estados || {};
   const pend = id => !E[id] || E[id].estado === "pendiente";
   const pendientes = await _aseoPend3Lista();
-  const etapa = h >= 21 ? "" : h >= 20 ? "20" : "15";
-  if (etapa && pendientes.length) {
-    const toca = await _aseoMutate(_ASEO_P3_OBJ, "p3", D => { if (D.fecha !== hoy) { for (const k of Object.keys(D)) delete D[k]; D.fecha = hoy; } if (D["e" + etapa]) return false; D["e" + etapa] = new Date().toISOString(); return true; });
-    if (toca) await _aseoPend3Avisar(pendientes, etapa === "20").catch(e => console.warn("[aseo-3pm] aviso:", e.message));
-  }
   const mover = h >= 21 ? pendientes : [];
   const deshacer = Object.entries(RP).filter(([id, x]) => x && x.auto && x.fecha === man && (x.fantasmas || []).slice(-1)[0] === hoy && !pend(id)).map(([id]) => id);
   if (!mover.length && !deshacer.length) return;
@@ -18726,7 +18762,7 @@ app.post("/aseo/autonotif", async (req, res) => {
       const nom = String(n || "").trim().slice(0, 80); if (!nom || !v) return;
       perfiles[nom] = { rol: v.rol === "admin" ? "admin" : v.rol === "empleado" ? "empleado" : v.rol === "supervisor" ? "supervisor" : "", auto: _aseoAutoDe(v),
         sup: v.rol === "supervisor" ? { ver: !!(v.sup || {}).ver, asignar: !!(v.sup || {}).asignar, validar: !!(v.sup || {}).validar, reprog: !!(v.sup || {}).reprog, programar: !!(v.sup || {}).programar, crear: (v.sup || {}).crear !== false } : undefined, // Supervisor: para el bot es un empleado; en el panel tiene las funciones marcadas
-        recordatorio: v.recordatorio !== false, cierre: v.cierre !== false, canal: v.canal === "sms" || v.canal === "ambos" ? v.canal : "whatsapp",
+        pend: _pendDe(v), recordatorio: v.recordatorio !== false, cierre: v.cierre !== false, canal: v.canal === "sms" || v.canal === "ambos" ? v.canal : "whatsapp",
         pruebaComo: String(v.pruebaComo || "").trim().slice(0, 80) };
     });
     // Protección: los perfiles que NO vienen en la petición se conservan (una ventana que abrió
@@ -18738,9 +18774,10 @@ app.post("/aseo/autonotif", async (req, res) => {
     // Compatibilidad: «personas» = quienes reciben automáticamente Check-inn.
     const personas = Object.keys(perfiles).length ? Object.keys(perfiles).filter(n => perfiles[n].rol === "admin" && (perfiles[n].auto.cambios || perfiles[n].auto.alertas))
       : (Array.isArray(b.personas) ? b.personas : []).map(n => String(n || "").trim().slice(0, 80)).filter(Boolean).slice(0, 30);
+    const pendHoras = _pendHorasNorm(b.pendHoras, (_aseo.autoCfg || {}).pendHoras); // sin dato en la petición se conservan las guardadas
     const out = await _aseoMutate(_ASEO_AUTO_OBJ, "autoCfg", d => {
       for (const k of Object.keys(d)) delete d[k];
-      Object.assign(d, { on: !!b.on, personas, perfiles, by: String(b.user || "").slice(0, 80), at: new Date().toISOString() });
+      Object.assign(d, { on: !!b.on, personas, perfiles, pendHoras, by: String(b.user || "").slice(0, 80), at: new Date().toISOString() });
       return d;
     });
     _aseo.autoCfgTs = Date.now();
