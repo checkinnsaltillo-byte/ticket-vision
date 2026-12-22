@@ -72537,6 +72537,28 @@ function npResumen_(pf) {
   if (b.length) { const C = NP_CANAL[pf.canal] || NP_CANAL.whatsapp; b.push(`<span class="np-tag ${C.cls}">${C.t}</span>`); }
   return b.join('') || '<span class="np-tag n">Sin funciones asignadas</span>';
 }
+// ── v2866 · Bot de Operaciones: destinatarios del envío automático de «Programación de inventarios» (misma configuración /ivp/auto) ──
+const NP_IVP = [['inv', '📝 Inventarios por levantar'], ['mant', '🔧 Bitácora de tareas de mantenimiento']];
+function npIvpT_(n) { return String(npTel_(n) || '').replace(/\D/g, '').slice(-10); }
+function npIvpTxt_(c) { const p = c.prog || {}; return `${p.tipo === 'semanal' ? TAR_DOW.filter(([v]) => (p.dias_semana || []).includes(v)).map(x => x[1]).join(', ') : (p.tipo === 'bimestral' ? 'cada 2 meses, día ' : 'cada mes, día ') + (p.dias_mes || []).join(', ')} · ${c.hora}`; }
+function npIvpHtml_(n) {
+  const t = npIvpT_(n);
+  if (!IVPA.cfg) { if (!IVPA.err) ivpaCargar_().then(() => { if (ASEO._np) npPintarLista_(); }).catch(() => {}); return `<div class="np-lab">Programación de inventarios</div><div class="np-hint">${IVPA.err ? 'No se pudo leer el envío automático.' : '⏳ Cargando…'}</div>`; }
+  return `<div class="np-lab">Programación de inventarios · envío automático del PDF</div>${NP_IVP.map(([k, tit]) => { const c = IVPA.cfg[k] || {}, on = !!c.on, tiene = !!t && (c.tels || []).includes(t);
+    return `<div class="np-ck ${tiene ? 'on' : ''}" style="${on && t ? '' : 'opacity:.55'}" onclick="npIvp_(this,this.closest('.np-p').dataset.n,'${k}')"><span class="pz-ck sm ${tiene ? 'on' : ''}">${tiene ? '✓' : ''}</span><div><b>${tit}</b><small>${!t ? 'Sin celular en Personal: no puede recibirlo' : on ? 'Envío automático activado · ' + pcEsc(npIvpTxt_(c)) : 'Envío automático desactivado. Se activa en Operaciones › ⚙ › Programación de inventarios; mientras esté apagado no se envía nada.'}</small></div></div>`; }).join('')}`;
+}
+window.npIvp_ = async function (el, n, k) {
+  const t = npIvpT_(n), c = IVPA.cfg && IVPA.cfg[k]; if (!c || IVPA._npG) return;
+  if (!t) return alert('Esta persona no tiene celular capturado en Personal.');
+  if (!c.on) return alert('El envío automático de esta lista está desactivado. Actívalo en Operaciones › ⚙ › Programación de inventarios › «Envío automático por el bot».');
+  const D = JSON.parse(JSON.stringify(c)), i = D.tels.indexOf(t); if (i >= 0) D.tels.splice(i, 1); else D.tels.push(t);
+  if (!D.tels.length) return alert('Debe quedar al menos una persona mientras el envío automático esté activado. Para que no se envíe a nadie, desactívalo en Programación de inventarios.');
+  const pon = on => { el.classList.toggle('on', on); const s = el.querySelector('.pz-ck'); if (s) { s.classList.toggle('on', on); s.textContent = on ? '✓' : ''; } }; pon(i < 0); // sin re-dibujar la lista
+  IVPA._npG = true; const sv = document.getElementById('np-save'); if (sv) sv.textContent = '⏳ Guardando…';
+  try { const j = await fetch(`${BACKEND}/ivp/auto`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tab: k, cfg: D, usuario: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json()); if (!j.ok) throw new Error(j.error || 'error');
+    IVPA.cfg = j.cfg; IVPA.at = Date.now(); IVPA.d[k] = null; if (sv) sv.textContent = '✓ Guardado';
+  } catch (e) { pon(i >= 0); if (sv) sv.textContent = 'Los cambios se guardan solos'; alert('No se pudo guardar: ' + (e.message || e)); } finally { IVPA._npG = false; }
+};
 function npFila_(n) {
   const pf = npPerfilDe_(n), ab = ASEO._np.abierto === n, en = pcEsc(n);
   const ck = (on, txt, sub, fn) => `<div class="np-ck ${on ? 'on' : ''}" onclick="${fn}"><span class="pz-ck sm ${on ? 'on' : ''}">${on ? '✓' : ''}</span><div><b>${txt}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`;
@@ -72554,6 +72576,7 @@ function npFila_(n) {
       ${pf.rol === 'admin' ? `${ck(npAuto_(pf.auto).resumen, '📋 Resumen del día · 2 pm', 'Toda la actividad del día: limpiezas, tareas, tareas programadas e incidencias', `npSet_(this.closest('.np-p').dataset.n,'resumen')`)}
       ${ck(npAuto_(pf.auto).alertas, '🚨 Alertas', 'Incidencias nuevas o con cambios y huéspedes que no han desalojado', `npSet_(this.closest('.np-p').dataset.n,'alertas')`)}
       ${ck(npAuto_(pf.auto).cambios, '🔄 Cada cambio en las tareas', 'Opcional: un aviso cada vez que alguien actualiza una tarea de hoy', `npSet_(this.closest('.np-p').dataset.n,'cambios')`)}` : '<div class="np-hint">El resumen de las 2 pm y las alertas solo les llegan a los administradores.</div>'}` : ''}
+      ${npIvpHtml_(n)}
       <div class="np-lab">Al registrar su salida</div>
       ${ck(pf.cierre !== false, '🕕 Cierre de jornada', 'Al escribir «salir» le pregunta cómo quedaron sus tareas pendientes antes de registrar la salida. Apagado: solo registra la salida. Aplica aunque esté Desactivado (la asistencia funciona igual).', `npSet_(this.closest('.np-p').dataset.n,'cierre')`)}
     </div>` : ''}
