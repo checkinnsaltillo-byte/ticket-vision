@@ -72532,7 +72532,7 @@ function npResumen_(pf) {
   if (pf.rol) b.push(`<span class="np-tag ${pf.rol}">${pf.rol === 'admin' ? 'Administrador' : pf.rol === 'supervisor' ? 'Supervisor' : 'Empleado'}</span>`);
   if (pf.rol === 'supervisor') { const n = CL_SUP.filter(x => (pf.sup || {})[x[0]]).length; b.push(`<span class="np-tag s">${n === 1 ? '1 función' : n + ' funciones'} extra</span>`); }
   const a = npAuto_(pf.auto);
-  if (pf.rol === 'admin') { if (a.resumen) b.push('<span class="np-tag s">📋 Resumen 2 pm</span>'); if (a.alertas) b.push('<span class="np-tag s">🚨 Alertas</span>'); if (a.cambios) b.push('<span class="np-tag s">🔄 Cambios</span>'); }
+  if (pf.rol === 'admin') { if (a.resumen) b.push('<span class="np-tag s">📋 Resumen</span>'); if (a.alertas) b.push('<span class="np-tag s">🚨 Alertas</span>'); if (a.cambios) b.push('<span class="np-tag s">🔄 Cambios</span>'); }
   if (pf.recordatorio && pf.rol) b.push('<span class="np-tag r">🔔 Recordatorio</span>');
   if (pf.cierre === false) b.push('<span class="np-tag" style="background:#f3f4f6;color:#6b7280">🕕 Sin cierre</span>');
   if (pf.pruebaComo) b.push(`<span class="np-tag r">🧪 Probando como ${pcEsc(aseoNombreCorto_(pf.pruebaComo))}</span>`);
@@ -72565,12 +72565,33 @@ window.npIvp_ = async function (el, n, k) {
 const NP_PEND = [['limpieza', '🧹 Limpieza e inspección'], ['mantenimiento', '🔧 Mantenimiento'], ['administrativo', '🗂️ Administrativo'], ['insumos', '📦 Insumos'], ['inventario', '📝 Levantamientos de inventarios']];
 function npPH_() { const h = (ASEO.autonotif || {}).pendHoras, o = {}; NP_PEND.forEach(([t]) => { o[t] = h && Array.isArray(h[t]) ? h[t].slice().sort() : (t === 'limpieza' ? ['15:00', '20:00'] : []); }); return o; }
 function npPend_(pf) { const a = (pf && pf.pend) || {}, o = {}; NP_PEND.forEach(([t]) => { o[t] = typeof a[t] === 'boolean' ? a[t] : (t === 'limpieza' && pf.rol === 'admin'); }); return o; }
-function npPHHtml_() { const H = npPH_(), N = ASEO._np || {};
-  return `<div class="lab">⏰ Recordatorios de tareas sin cerrar · horas de envío</div><div class="np-hint" style="margin:0 0 6px">A cada hora el bot manda la lista de tareas de hoy que siguen pendientes o en proceso, a quien tenga marcada la casilla de ese tipo. Puedes poner varias horas por tipo. ${N.on ? '' : '<b style="color:#b45309">El interruptor de arriba está apagado: no se envía nada.</b>'}</div>
-    <div style="display:grid;gap:8px;margin-bottom:14px;${N.listo ? '' : 'opacity:.5;pointer-events:none'}">${NP_PEND.map(([t, n]) => `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><b style="font-size:12.5px;min-width:230px">${n}</b>${H[t].map(h => `<span class="np-tag s" style="display:inline-flex;align-items:center;gap:6px">${h}<b style="cursor:pointer" title="Quitar esta hora" onclick="npPHDel_('${t}','${h}')">✕</b></span>`).join('') || '<span style="font-size:12px;color:#94a3b8">Sin horas: no se envía</span>'}<input type="time" class="at-in" style="width:auto;padding:4px 8px;font-size:12.5px" id="np-ph-${t}"><button type="button" class="ad-bt" style="padding:4px 10px" onclick="npPHAdd_('${t}')">＋ Hora</button></div>`).join('')}
-    <div class="np-hint" style="margin:0">Limpieza: además, a las 9 pm las limpiezas de salida que sigan pendientes pasan solas al día siguiente (esa hora es fija).</div></div>`; }
-window.npPHAdd_ = function (t) { const el = document.getElementById('np-ph-' + t), v = el && el.value; if (!/^\d{2}:\d{2}$/.test(v || '')) return alert('Elige una hora.'); const H = npPH_(); if (H[t].includes(v)) return; if (H[t].length >= 8) return alert('Máximo 8 horas por tipo.'); H[t].push(v); H[t].sort(); (ASEO.autonotif = ASEO.autonotif || {}).pendHoras = H; npPintar_(); npGuardar_(); };
-window.npPHDel_ = function (t, h) { const H = npPH_(); H[t] = H[t].filter(x => x !== h); (ASEO.autonotif = ASEO.autonotif || {}).pendHoras = H; npPintar_(); npGuardar_(); };
+// v2871 · «Configuración de horarios» (desplegable): horas de todos los mensajes automáticos con hora (recordatorios por tipo, resumen del día, paso al día siguiente).
+const NP_HOPC = Array.from({ length: 48 }, (_, i) => String(Math.floor(i / 2)).padStart(2, '0') + (i % 2 ? ':30' : ':00'));
+function npHTxt_(h) { const H = Number(h.slice(0, 2)), m = h.slice(3); return `${H % 12 || 12}:${m} ${H < 12 ? 'a.m.' : 'p.m.'}`; }
+function npHCorto_(h) { const H = Number(h.slice(0, 2)), m = h.slice(3); return `${H % 12 || 12}${m === '00' ? '' : ':' + m} ${H < 12 ? 'am' : 'pm'}`; }
+function npResH_() { const L = (ASEO.autonotif || {}).resumenHoras; return Array.isArray(L) ? L.slice().sort() : ['14:00']; }
+function npMovH_() { const v = (ASEO.autonotif || {}).moverHora; return /^(1[89]|2[0-3]):(00|30)$/.test(v || '') ? v : '21:00'; }
+function npHGet_(k) { return k === 'resumen' ? npResH_() : k === 'mover' ? [npMovH_()] : npPH_()[k]; }
+function npHPut_(k, L) { const A = ASEO.autonotif = ASEO.autonotif || {}; L = [...new Set(L)].sort();
+  if (k === 'resumen') A.resumenHoras = L; else if (k === 'mover') A.moverHora = L[0] || '21:00'; else { const H = npPH_(); H[k] = L; A.pendHoras = H; }
+  npPintar_(); npGuardar_(); }
+window.npHSet_ = function (k, i, v) { const L = npHGet_(k).slice(); if (L.includes(v) && L[i] !== v) { alert('Esa hora ya está en la lista.'); return npPintar_(); } L[i] = v; npHPut_(k, L); };
+window.npHDel_ = function (k, i) { const L = npHGet_(k).slice(); L.splice(i, 1); npHPut_(k, L); };
+window.npHAdd_ = function (k) { const L = npHGet_(k).slice(); if (L.length >= 8) return alert('Máximo 8 horas.'); const desde = L.length ? NP_HOPC.indexOf(L[L.length - 1]) + 2 : 18; let v = ''; for (let j = 0; j < 48 && !v; j++) { const o = NP_HOPC[(Math.max(desde, 0) + j) % 48]; if (!L.includes(o)) v = o; } L.push(v); npHPut_(k, L); };
+window.npHorTg_ = function () { ASEO._np.hor = !ASEO._np.hor; npPintar_(); };
+function npHGrupo_(k, tit, sub, unico) { const L = npHGet_(k), ops = unico ? NP_HOPC.filter(o => o >= '18:00') : NP_HOPC;
+  return `<div class="np-hg"><b>${tit}</b><small>${sub}</small>${L.map((h, i) => `<div class="np-hr"><select class="at-in" onchange="npHSet_('${k}',${i},this.value)">${(ops.includes(h) ? ops : [h, ...ops].sort()).map(o => `<option value="${o}" ${o === h ? 'selected' : ''}>🕐 ${npHTxt_(o)}</option>`).join('')}</select>${unico ? '' : `<button type="button" class="np-hx" title="Quitar esta hora" onclick="npHDel_('${k}',${i})">✕</button>`}</div>`).join('')}${unico ? '' : (L.length ? '' : '<span class="np-hno">Sin horas: no se envía</span>') + (L.length < 8 ? `<button type="button" class="np-hadd" onclick="npHAdd_('${k}')">＋ Agregar hora</button>` : '')}</div>`; }
+function npPHHtml_() { const N = ASEO._np || {}, H = npPH_(), tot = NP_PEND.reduce((s, [t]) => s + H[t].length, 0) + npResH_().length;
+  return `<style>.np-hh{display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid #e2e8f0;border-radius:12px;cursor:pointer;background:#fff;margin-bottom:12px;user-select:none}.np-hh:hover{background:#f8fafc}.np-hh b{font-size:14px}.np-hh small{color:#64748b;font-size:12px;flex:1}.np-hh i{font-style:normal;color:#64748b;transition:transform .15s}.np-hh.ab{border-radius:12px 12px 0 0;margin-bottom:0}.np-hh.ab i{transform:rotate(180deg)}
+.np-hb{border:1px solid #e2e8f0;border-top:0;border-radius:0 0 12px 12px;padding:14px;margin-bottom:12px}.np-ht{font-size:11px;font-weight:800;letter-spacing:.06em;color:#64748b;text-transform:uppercase;margin:0 0 8px}.np-hgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px 22px;margin-bottom:16px}.np-hg{display:flex;flex-direction:column;gap:6px;min-width:0}.np-hg>b{font-size:13px}.np-hg>small{font-size:11.5px;color:#64748b;line-height:1.35;margin-top:-4px}
+.np-hr{display:flex;align-items:center;gap:6px}.np-hr select{flex:1;min-width:0;padding:7px 10px;font-size:13px}.np-hx{all:unset;cursor:pointer;color:#94a3b8;font-size:13px;padding:4px 6px;border-radius:6px}.np-hx:hover{color:#dc2626;background:#fef2f2}.np-hadd{all:unset;cursor:pointer;font-size:12.5px;font-weight:800;color:#0f766e;align-self:flex-start}.np-hadd:hover{text-decoration:underline}.np-hno{font-size:12px;color:#94a3b8}</style>
+  <div class="np-hh ${N.hor ? 'ab' : ''}" onclick="npHorTg_()"><b>⏰ Configuración de horarios</b><small>${tot} hora${tot === 1 ? '' : 's'} de envío programada${tot === 1 ? '' : 's'}${N.on ? '' : ' · mensajes automáticos apagados'}</small><i>▾</i></div>
+  ${N.hor ? `<div class="np-hb" style="${N.listo ? '' : 'opacity:.5;pointer-events:none'}">
+    <div class="np-ht">Recordatorios de tareas sin cerrar</div><div class="np-hint" style="margin:-4px 0 10px">A cada hora el bot manda las tareas de hoy que siguen pendientes o en proceso, a quien tenga marcada la casilla de ese tipo.</div>
+    <div class="np-hgs">${NP_PEND.map(([t, n]) => npHGrupo_(t, n, '')).join('')}</div>
+    <div class="np-ht">Otros mensajes automáticos</div>
+    <div class="np-hgs" style="margin-bottom:8px">${npHGrupo_('resumen', '📋 Resumen del día', 'Limpiezas, tareas e incidencias del día, a los administradores que lo tengan marcado.')}${npHGrupo_('mover', '📅 Paso al día siguiente', 'Las limpiezas de salida que sigan pendientes a esta hora pasan solas a mañana y se avisa.', true)}</div>
+    <div class="np-hint" style="margin:0">Hora de Saltillo. El envío sale dentro de los 5 minutos siguientes a la hora elegida. Los demás avisos (alertas, cada cambio, tareas del día, cierre de jornada) no tienen hora: salen cuando ocurre el evento. La programación de inventarios conserva su propio horario en su ventana.</div></div>` : ''}`; }
 function npFila_(n) {
   const pf = npPerfilDe_(n), ab = ASEO._np.abierto === n, en = pcEsc(n);
   const ck = (on, txt, sub, fn) => `<div class="np-ck ${on ? 'on' : ''}" onclick="${fn}"><span class="pz-ck sm ${on ? 'on' : ''}">${on ? '✓' : ''}</span><div><b>${txt}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`;
@@ -72585,10 +72606,10 @@ function npFila_(n) {
       <div class="ad-steps" style="grid-template-columns:repeat(3,1fr)">${Object.entries(NP_CANAL).map(([k, C]) => `<button type="button" class="${(pf.canal || 'whatsapp') === k ? 'on' : ''}" style="--c:${C.c}" onclick="npCanal_(this.closest('.np-p').dataset.n,'${k}')">${C.t}</button>`).join('')}</div>
       ${pf.rol ? `<div class="np-lab">Mensajes que recibe</div>
       ${ck(pf.recordatorio, '🔔 Sus tareas del día', 'Su lista al registrar su entrada, y otra vez cada que cambia algo en sus tareas (asignación, solicitudes, no ha desalojado…)', `npSet_(this.closest('.np-p').dataset.n,'recordatorio')`)}
-      ${pf.rol === 'admin' ? `${ck(npAuto_(pf.auto).resumen, '📋 Resumen del día · 2 pm', 'Toda la actividad del día: limpiezas, tareas, tareas programadas e incidencias', `npSet_(this.closest('.np-p').dataset.n,'resumen')`)}
+      ${pf.rol === 'admin' ? `${ck(npAuto_(pf.auto).resumen, '📋 Resumen del día', (npResH_().length ? 'Se envía a las ' + npResH_().map(npHCorto_).join(', ') : 'Sin horas definidas: no se envía') + ' · limpiezas, tareas, tareas programadas e incidencias', `npSet_(this.closest('.np-p').dataset.n,'resumen')`)}
       ${ck(npAuto_(pf.auto).alertas, '🚨 Alertas', 'Incidencias nuevas o con cambios y huéspedes que no han desalojado', `npSet_(this.closest('.np-p').dataset.n,'alertas')`)}
       ${ck(npAuto_(pf.auto).cambios, '🔄 Cada cambio en las tareas', 'Opcional: un aviso cada vez que alguien actualiza una tarea de hoy', `npSet_(this.closest('.np-p').dataset.n,'cambios')`)}` : '<div class="np-hint">El resumen de las 2 pm y las alertas solo les llegan a los administradores.</div>'}` : ''}
-      ${['admin', 'supervisor'].includes(pf.rol) ? `<div class="np-lab">Recordatorios de tareas sin cerrar</div>${(H => NP_PEND.map(([t, nm]) => ck(npPend_(pf)[t], nm, H[t].length ? 'Se envía a las ' + H[t].join(', ') : 'Sin horas definidas arriba: no se envía', `npSet_(this.closest('.np-p').dataset.n,'pend:${t}')`)).join(''))(npPH_())}` : ''}
+      ${['admin', 'supervisor'].includes(pf.rol) ? `<div class="np-lab">Recordatorios de tareas sin cerrar</div>${(H => NP_PEND.map(([t, nm]) => ck(npPend_(pf)[t], nm, H[t].length ? 'Se envía a las ' + H[t].map(npHCorto_).join(', ') : 'Sin horas definidas arriba: no se envía', `npSet_(this.closest('.np-p').dataset.n,'pend:${t}')`)).join(''))(npPH_())}` : ''}
       ${npIvpHtml_(n)}
       <div class="np-lab">Al registrar su salida</div>
       ${ck(pf.cierre !== false, '🕕 Cierre de jornada', 'Al escribir «salir» le pregunta cómo quedaron sus tareas pendientes antes de registrar la salida. Apagado: solo registra la salida. Aplica aunque esté Desactivado (la asistencia funciona igual).', `npSet_(this.closest('.np-p').dataset.n,'cierre')`)}
@@ -72684,7 +72705,7 @@ function npGuardar_() {
   ASEO._npT = setTimeout(async () => {
     try {
       const P = ASEO._np.perfiles;
-      const r = await fetch(`${BACKEND}/aseo/autonotif`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: ASEO._np.on, perfiles: P, pendHoras: npPH_(), user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
+      const r = await fetch(`${BACKEND}/aseo/autonotif`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: ASEO._np.on, perfiles: P, pendHoras: npPH_(), resumenHoras: npResH_(), moverHora: npMovH_(), user: (typeof currentUser !== 'undefined' && currentUser) || '' }) }).then(r => r.json());
       if (!r.ok) throw new Error(r.error || 'Error');
       ASEO.autonotif = r.autonotif;
       const el = document.getElementById('np-save'); if (el) el.textContent = '✓ Guardado';

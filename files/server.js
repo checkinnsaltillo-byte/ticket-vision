@@ -3401,7 +3401,7 @@ async function _cierreParse(items, txt, modo) {
 }
 async function _cierreResponder(ci, txt, fromRaw, phone10) {
   const send = body => _cierreEnviar(fromRaw, phone10, (ci.dry ? `🧪 _Prueba como ${ci.nombre}_\n` : "") + body);
-  const P3 = ci.modo === "pend3", salirTxt = P3 ? "«déjalas» para que pasen al día siguiente a las 9 pm" : "«salir» para registrar tu salida sin cambios";
+  const P3 = ci.modo === "pend3", salirTxt = P3 ? "«déjalas» para que pasen al día siguiente a las " + _moverTxt() : "«salir» para registrar tu salida sin cambios";
   const n = _botNorm(txt);
   const esSi = /^(si|ok|okay|correcto|dale|va|sale|confirmo|asi es|esta bien|perfecto)\b/.test(n) && n.split(" ").length <= 4;
   if (ci.draft && esSi) return _cierreAplicar(ci, fromRaw, phone10);
@@ -3450,7 +3450,7 @@ async function _cierreFinal(ci, hechos, fromRaw, phone10) {
     const L3 = [];
     if (hechos.length) L3.push("✅ *Limpiezas actualizadas*", ...hechos, "");
     const hh = Number(new Date().toLocaleString("en-US", { timeZone: "America/Monterrey", hour: "numeric", hour12: false })) % 24;
-    L3.push(siguen.length ? `⏳ Siguen pendientes: ${siguen.map(x => x.code || x.nombre).join(", ")}.${hh < 20 ? " Te las recuerdo a las 8 pm;" : ""} si nadie las actualiza, a las 9 pm pasan al día siguiente.` : "Listo, no queda ninguna pendiente: ya no habrá recordatorios.");
+    L3.push(siguen.length ? `⏳ Siguen pendientes: ${siguen.map(x => x.code || x.nombre).join(", ")}. Si nadie las actualiza, a las ${_moverTxt()} pasan al día siguiente.` : "Listo, no queda ninguna pendiente: ya no habrá recordatorios.");
     await _cierreEnviar(fromRaw, phone10, L3.join("\n"));
     return;
   }
@@ -18397,13 +18397,13 @@ app.get("/bot/checklist-preview", async (req, res) => {
     res.json(out);
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
-async function _aseoResumen3pm() {
+async function _aseoResumen3pm(hh) {
   await _aseoAutoCfgLoad();
   const cfg = _aseo.autoCfg || {};
   const dest = _aseoDestinatarios("resumen");
   if (!cfg.on || !dest.length) return;
   const hoy = _mxHoy();
-  const toca = await _aseoMutate(_ASEO_R3_OBJ, "r3", d => { if (d.fecha === hoy) return false; d.fecha = hoy; d.at = new Date().toISOString(); return true; });
+  const toca = await _aseoMutate(_ASEO_R3_OBJ, "r3", d => { if (d.fecha !== hoy) { for (const k of Object.keys(d)) delete d[k]; d.fecha = hoy; } d.h = d.h || {}; if (d.h[hh]) return false; d.h[hh] = d.at = new Date().toISOString(); return true; });
   if (!toca) return;
   const msgs = await _aseoActividadDiaTxt(hoy);
   const tels = await _aseoTelPersonal().catch(() => []);
@@ -18436,6 +18436,14 @@ async function _aseoPend3Lista() {
   return r.items.filter(i => i.estId && !i.fantasma && !i.entra && (i.sale || i.reprog) && i.sel === "pendiente" && !(RP[i.estId] && RP[i.estId].fecha > hoy));
 }
 // ── 2026-12-22 · Recordatorios de tareas sin cerrar: por tipo de tarea, con horas configurables (autonotif.pendHoras) y casilla por persona (perfil.pend) ──
+// 2026-12-22 · Horas configurables del resumen del día (autonotif.resumenHoras) y del paso al día siguiente (autonotif.moverHora).
+const _hhOk = x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x);
+function _resHoras(cfg) { const L = cfg && cfg.resumenHoras; return Array.isArray(L) ? [...new Set(L.map(String).filter(_hhOk))].sort().slice(0, 8) : ["14:00"]; }
+function _moverHora(cfg) { const v = cfg && cfg.moverHora; return /^(1[89]|2[0-3]):(00|30)$/.test(v || "") ? v : "21:00"; }
+function _hhTxt(h) { const H = Number(h.slice(0, 2)), m = h.slice(3); return `${H % 12 || 12}${m === "00" ? "" : ":" + m} ${H < 12 ? "am" : "pm"}`; }
+function _moverTxt() { return _hhTxt(_moverHora(_aseo.autoCfg || {})); }
+function _mxMin() { const p = new Date().toLocaleString("en-GB", { timeZone: "America/Monterrey", hour: "2-digit", minute: "2-digit", hour12: false }); return (Number(p.slice(0, 2)) % 24) * 60 + Number(p.slice(3, 5)); }
+const _hhMin = h => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
 const _PEND_TIPOS = ["limpieza", "mantenimiento", "administrativo", "insumos", "inventario"];
 const _PEND_NOM = { limpieza: "Limpieza e inspección", mantenimiento: "Mantenimiento", administrativo: "Administrativo", insumos: "Insumos", inventario: "Levantamientos de inventarios" };
 function _pendHorasNorm(h, prev) {
@@ -18481,7 +18489,7 @@ async function _aseoPend3Avisar(pendientes, recordatorio, soloA) { // soloA: (si
   const txt = [recordatorio ? "🔔 *Recordatorio · limpiezas aún pendientes*" : "⏳ *Limpiezas de hoy aún pendientes*", "",
     ...items.map((x, k) => `${k + 1}. ${x.code ? x.code + " · " : ""}${x.nombre}${x.aseo ? ` — 🧹 ${x.aseo.split(", ").map(_aseoCorto).join(", ")}` : " — sin asignar"}`), "",
     "¿Cómo quedaron? Responde en uno o varios renglones con *Terminado*, *Validado* o *Inspeccionado* (ej. «JC3 validado», «2 inspeccionado», «todas terminadas»).",
-    `Si nadie las actualiza, a las *9 pm* pasan al día siguiente. «déjalas» = que se reprogramen.`].join("\n");
+    `Si nadie las actualiza, a las *${_moverTxt()}* pasan al día siguiente. «déjalas» = que se reprogramen.`].join("\n");
   for (const a of adm) {
     try {
       await _cierreEnviar(_waFormatTo(a.t.tel), a.t.tel, (soloA ? "🧪 _Simulación del aviso de las 3 pm (no se guarda nada)_\n" : "") + txt);
@@ -18492,12 +18500,13 @@ async function _aseoPend3Avisar(pendientes, recordatorio, soloA) { // soloA: (si
 async function _aseoPend3Movidas(mover, man) {
   const adm = await _pendDest("limpieza"); if (!adm.length) return;
   const f = new Date(man + "T12:00:00").toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
-  const txt = `📅 *Pasaron al día siguiente* (${f}) porque siguen pendientes a las 9 pm:\n${mover.map(i => `• ${i.code ? i.code + " · " : ""}${i.nombre}`).join("\n")}\n\n🗓️ Recuerda cerrar la fecha en el calendario.`;
+  const txt = `📅 *Pasaron al día siguiente* (${f}) porque siguen pendientes a las ${_moverTxt()}:\n${mover.map(i => `• ${i.code ? i.code + " · " : ""}${i.nombre}`).join("\n")}\n\n🗓️ Recuerda cerrar la fecha en el calendario.`;
   for (const a of adm) { _asistCierre.delete(a.t.tel); await _aseoEnviarPersona(a.n, a.t.tel, txt, "pend_9pm").catch(() => {}); }
 }
 async function _aseoAutoReprogTick() {
   const h = Number(new Date().toLocaleString("en-US", { timeZone: "America/Monterrey", hour: "numeric", hour12: false })) % 24;
-  if (h >= 14 && h < 18) await _aseoResumen3pm().catch(e => console.warn("[aseo-2pm]", e.message)); // resumen del día a las 2 pm (no se manda de noche)
+  await _aseoAutoCfgLoad(); const _now = _mxMin();
+  for (const hh of _resHoras(_aseo.autoCfg || {})) { const d = _now - _hhMin(hh); if (d >= 0 && d < 30) await _aseoResumen3pm(hh).catch(e => console.warn("[aseo-resumen]", e.message)); } // resumen del día a las horas configuradas
   await _pendRecordatoriosTick().catch(e => console.warn("[pend-rec]", e.message)); // recordatorios por tipo de tarea, a las horas configuradas
   if (h < 15) return;
   // Limpiezas de salida que siguen «Pendiente» (sin entrada ese día): 3 pm aviso a administradores · 8 pm
@@ -18508,13 +18517,13 @@ async function _aseoAutoReprogTick() {
   const RP = _aseo.reprog || {}, E = _aseo.estados || {};
   const pend = id => !E[id] || E[id].estado === "pendiente";
   const pendientes = await _aseoPend3Lista();
-  const mover = h >= 21 ? pendientes : [];
+  const mover = _now >= _hhMin(_moverHora(_aseo.autoCfg || {})) ? pendientes : [];
   const deshacer = Object.entries(RP).filter(([id, x]) => x && x.auto && x.fecha === man && (x.fantasmas || []).slice(-1)[0] === hoy && !pend(id)).map(([id]) => id);
   if (!mover.length && !deshacer.length) return;
   await _aseoMutate(_ASEO_REPROG_OBJ, "reprog", D => {
     mover.forEach(i => {
       const p = D[i.estId];
-      D[i.estId] = { fecha: man, orig: (p && p.orig) || hoy, hid: i.hid, auto: true, fantasmas: [...new Set([...((p && p.fantasmas) || []), hoy])], by: "Automático 9 pm", at: new Date().toISOString() };
+      D[i.estId] = { fecha: man, orig: (p && p.orig) || hoy, hid: i.hid, auto: true, fantasmas: [...new Set([...((p && p.fantasmas) || []), hoy])], by: "Automático " + _moverTxt(), at: new Date().toISOString() };
     });
     deshacer.forEach(id => {
       const x = D[id]; if (!x) return;
@@ -18777,7 +18786,7 @@ app.post("/aseo/autonotif", async (req, res) => {
     const pendHoras = _pendHorasNorm(b.pendHoras, (_aseo.autoCfg || {}).pendHoras); // sin dato en la petición se conservan las guardadas
     const out = await _aseoMutate(_ASEO_AUTO_OBJ, "autoCfg", d => {
       for (const k of Object.keys(d)) delete d[k];
-      Object.assign(d, { on: !!b.on, personas, perfiles, pendHoras, by: String(b.user || "").slice(0, 80), at: new Date().toISOString() });
+      Object.assign(d, { on: !!b.on, personas, perfiles, pendHoras, resumenHoras: _resHoras(Array.isArray(b.resumenHoras) ? b : (_aseo.autoCfg || {})), moverHora: _moverHora(b.moverHora ? b : (_aseo.autoCfg || {})), by: String(b.user || "").slice(0, 80), at: new Date().toISOString() });
       return d;
     });
     _aseo.autoCfgTs = Date.now();
