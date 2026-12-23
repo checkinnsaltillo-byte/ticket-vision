@@ -5808,7 +5808,7 @@ const _ivpaIso = s => (/^\d{4}-\d{2}-\d{2}$/.test(String(s || "")) ? String(s) :
 function _ivpaNorm(c) {
   c = c && typeof c === "object" ? c : {}; const p = c.prog && typeof c.prog === "object" ? c.prog : {};
   const ints = (L, a, b) => [...new Set((Array.isArray(L) ? L : []).map(Number).filter(n => Number.isInteger(n) && n >= a && n <= b))].sort((x, y) => x - y);
-  return { on: !!c.on, hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(c.hora || "")) ? String(c.hora) : "08:00",
+  return { on: !!c.on, dia: c.dia === "sig" ? "sig" : "hoy", hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(c.hora || "")) ? String(c.hora) : "08:00",
     prog: { tipo: ["semanal", "mensual", "bimestral"].includes(p.tipo) ? p.tipo : "semanal", dias_semana: ints(p.dias_semana, 0, 6), dias_mes: ints(p.dias_mes, 1, 31), inicio: _ivpaIso(p.inicio), fin: _ivpaIso(p.fin) },
     tels: [...new Set((Array.isArray(c.tels) ? c.tels : []).map(t => String(t || "").replace(/\D/g, "").slice(-10)).filter(t => t.length === 10))].slice(0, 15) };
 }
@@ -5849,7 +5849,7 @@ app.post("/ivp/auto/tomar", async (req, res) => {
       if (!_ivpaToca(c, hoy) || _ivpaMin(_ivpaAhora()) < _ivpaMin(c.hora)) return { tomar: false, motivo: "no toca" };
       if (L.dia === hoy && (["enviado", "aviso", "vacio"].includes(L.estado) || (L.estado === "tomado" && Date.now() - (L.at || 0) < 10 * 60e3) || (L.estado === "fallo" && (L.intentos || 0) >= 3))) return { tomar: false, motivo: L.estado };
       j.log[tab] = { dia: hoy, estado: "tomado", por: String(b.usuario || "").slice(0, 40), at: Date.now(), intentos: (L.dia === hoy ? L.intentos || 0 : 0) + 1 };
-      return { tomar: true, tels: c.tels, dia: hoy }; });
+      return { tomar: true, tels: c.tels, dia: hoy, sig: c.dia === "sig" }; });
     res.json(Object.assign({ ok: true }, r));
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });

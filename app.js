@@ -76386,7 +76386,7 @@ function ivpaToca_(c, hoy) { const p = (c || {}).prog || {}; if (!c || !c.on) re
   if (p.tipo === 'bimestral' && p.inicio) { const [y0, m0] = p.inicio.split('-').map(Number); if ((((y - y0) * 12 + (m - m0)) % 2 + 2) % 2) return false; } return true; }
 function ivpaCambio_() { const k = ivpaK_(); IVPA.sucio[k] = true; IVPA.msg[k] = ''; const m = document.getElementById('ivpa-msg'); if (m) { m.style.color = '#b45309'; m.textContent = 'Cambios sin guardar.'; } }
 window.ivpaTog_ = function () { const D = ivpaD_(); D.on = !D.on; if (D.on) { IVPA.ver = IVPA.ver || {}; IVPA.ver[ivpaK_()] = true; } ivpaCambio_(); rbDrPintar_(); }; // al activarlo se abre la configuración para llenarla
-window.ivpaSet_ = function (c, v) { const D = ivpaD_(); if (c === 'hora') D.hora = v; else D.prog[c] = v; ivpaCambio_(); if (c === 'tipo') rbDrPintar_(); };
+window.ivpaSet_ = function (c, v) { const D = ivpaD_(); if (c === 'hora') D.hora = v; else if (c === 'dia') D.dia = v === 'sig' ? 'sig' : 'hoy'; else D.prog[c] = v; ivpaCambio_(); if (c === 'tipo') rbDrPintar_(); };
 window.ivpaDow_ = function (v) { const L = ivpaD_().prog.dias_semana, i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v); ivpaCambio_(); rbDrPintar_(); };
 window.ivpaDia_ = function (n) { const L = ivpaD_().prog.dias_mes, i = L.indexOf(n); if (i >= 0) L.splice(i, 1); else L.push(n); ivpaCambio_(); rbDrPintar_(); };
 window.ivpaTel_ = function (el, t) { const L = ivpaD_().tels, i = L.indexOf(t); if (i >= 0) L.splice(i, 1); else L.push(t); el.classList.toggle('on', L.includes(t)); ivpaCambio_(); }; // sin re-dibujar la lista
@@ -76417,7 +76417,8 @@ function ivpaHtml_() {
     <div class="ivpa-s">Vigencia y hora</div><div style="display:flex;gap:10px;flex-wrap:wrap">
       <div>${lb('Desde' + (p.tipo === 'bimestral' ? ' (mes de inicio)' : ''))}<input type="date" value="${pcEsc(p.inicio || '')}" onchange="ivpaSet_('inicio',this.value)" style="${inp}"></div>
       <div>${lb('Hasta (opcional)')}<input type="date" value="${pcEsc(p.fin || '')}" onchange="ivpaSet_('fin',this.value)" style="${inp}"></div>
-      <div>${lb('Hora')}<input type="time" value="${pcEsc(D.hora || '08:00')}" onchange="ivpaSet_('hora',this.value)" style="${inp}"></div></div>
+      <div>${lb('Hora')}<input type="time" value="${pcEsc(D.hora || '08:00')}" onchange="ivpaSet_('hora',this.value)" style="${inp}"></div>
+      <div>${lb('Día que se envía')}<select onchange="ivpaSet_('dia',this.value)" style="${inp}" title="Qué día arma el PDF que se manda"><option value="hoy" ${D.dia === 'sig' ? '' : 'selected'}>Día en curso</option><option value="sig" ${D.dia === 'sig' ? 'selected' : ''}>Día siguiente</option></select></div></div>
     <div class="ivpa-s">Asignados (reciben el mensaje)</div><div class="ivp-wo">${tels.map(x => `<div class="ivp-o ${D.tels.includes(x.t) ? 'on' : ''}" onclick="ivpaTel_(this,'${x.t}')"><i>✓</i>${pcEsc(x.n)}</div>`).join('') || '<div class="rb-s" style="margin:6px 8px">Nadie del personal tiene celular capturado.</div>'}</div>
     <div class="rb-s" style="margin:8px 0 0">El PDF lo arma una sesión de administración que tenga el sistema abierto a esa hora. Si no hay ninguna, 45 minutos después el bot manda solo un mensaje con la liga.</div>${pie}</div>`;
 }
@@ -76425,6 +76426,7 @@ function ivpaHtml_() {
 async function ivpaEnviar_(k, hoy) {
   const pj = (u, b) => fetch(BACKEND + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json());
   const t = await pj('/ivp/auto/tomar', { tab: k, usuario: ivpQuien_() }); if (!t.ok || !t.tomar) return;
+  if (t.sig) { const d = new Date(hoy + 'T12:00:00'); d.setDate(d.getDate() + 1); hoy = d.toISOString().slice(0, 10); }
   let est = 'fallo', det = '';
   try {
     if (!TAR_STATE.loaded) await tarLoad_();
