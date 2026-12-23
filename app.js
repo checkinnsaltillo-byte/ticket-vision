@@ -76419,8 +76419,7 @@ function ivpaHtml_() {
       <div>${lb('Hasta (opcional)')}<input type="date" value="${pcEsc(p.fin || '')}" onchange="ivpaSet_('fin',this.value)" style="${inp}"></div>
       <div>${lb('Hora')}<input type="time" value="${pcEsc(D.hora || '08:00')}" onchange="ivpaSet_('hora',this.value)" style="${inp}"></div>
       <div>${lb('Día que se envía')}<select onchange="ivpaSet_('dia',this.value)" style="${inp}" title="Qué día arma el PDF que se manda"><option value="hoy" ${D.dia === 'sig' ? '' : 'selected'}>Día en curso</option><option value="sig" ${D.dia === 'sig' ? 'selected' : ''}>Día siguiente</option></select></div></div>
-    <div class="ivpa-s">Asignados (reciben el mensaje)</div><div class="ivp-wo">${tels.map(x => `<div class="ivp-o ${D.tels.includes(x.t) ? 'on' : ''}" onclick="ivpaTel_(this,'${x.t}')"><i>✓</i>${pcEsc(x.n)}</div>`).join('') || '<div class="rb-s" style="margin:6px 8px">Nadie del personal tiene celular capturado.</div>'}</div>
-    <div class="rb-s" style="margin:8px 0 0">El PDF lo arma una sesión de administración que tenga el sistema abierto a esa hora. Si no hay ninguna, 45 minutos después el bot manda solo un mensaje con la liga.</div>${pie}</div>`;
+    <div class="rb-s" style="margin:8px 0 0">El PDF lo arma una sesión de administración que tenga el sistema abierto a esa hora. Si no hay ninguna, 45 minutos después el bot manda solo un mensaje con la liga. Quién recibe el mensaje se elige en Configuración Admin › Bot de Operaciones › Personal.</div>${pie}</div>`;
 }
 // Ejecutor: una sesión de administración abierta arma el PDF cuando toca (el servidor reparte el turno para que salga una sola vez).
 async function ivpaEnviar_(k, hoy) {
