@@ -60600,6 +60600,7 @@ function tdIGVars_(r) {
   const i = L.indexOf(r.Plantilla), c = TD_IG_PAL[(i < 0 ? 0 : i) % TD_IG_PAL.length];
   return `;--ig1:${c[0]};--ig2:${c[1]};--ig3:${c[2]}`;
 }
+function tdIGCol_(r) { const m = tdIGVars_(r).match(/--ig1:([^;]+);--ig2:([^;]+)/); return m ? [m[1], m[2]] : ['#6d28d9', '#c026d3']; } // v2889: mismo color que la card del inventario en la lista
 function tdFinMes_(iso) { const d = tarParseIso_(iso); return tarIso_(new Date(d.getFullYear(), d.getMonth() + 1, 0)); }
 function tdIsoDe_(r, iso) { return tdEsIG_(r) ? tdFinMes_(iso) : iso; }
 function tdIsoId_(id, iso) { id = String(id); if (id.includes('~')) { const [pid, hid] = id.split('~'), r = TAR_STATE.list.find(x => x.ID === pid); return r ? tdIGPerDe_(r, hid, iso) : tdFinMes_(iso); } return tdEsIG_(TAR_STATE.list.find(x => x.ID === id)) ? tdFinMes_(iso) : iso; }
@@ -60878,7 +60879,7 @@ function tdKpisInv_() {
     const its = tdIGAlojs_(r).map(h => ({ hid: String(h), R: tdIGRetraso_(r, h), a: atAloj_(h) || {} })).filter(x => x.R.ret >= -3 && !oc.has(x.hid)).sort((a, b) => b.R.ret - a.R.ret || String(a.a.corto || '').localeCompare(String(b.a.corto || ''), 'es', { numeric: true }));
     const nV = its.filter(x => x.R.ret > 0).length, nP = its.length - nV;
     TAR_STATE._kInv[i] = { pid: r.ID, L: its.map(x => ({ hid: x.hid, cod: String(x.a.corto || x.hid).toUpperCase(), nom: String(x.a.nombre || '').replace(/^Calle\s+/i, ''), entra: en.has(x.hid), sale: sa.has(x.hid), txt: ivpInvEst_(x.R), venc: x.R.ret > 0 })) };
-    return `<div class="kt-card" style="--c:${nV ? '#b91c1c' : nP ? '#b45309' : '#64748b'}" ${its.length ? `role="button" title="Ver los alojamientos" onclick="tdKInvPop_(this,${i})"` : ''}><div class="kt-h"><b>${pcEsc(r.Nombre || 'Inventario')}</b></div><div class="kt-sts"><div class="kt-st ${its.length ? '' : 'z'}"><b>${its.length}</b><span>disponible${its.length === 1 ? '' : 's'} hoy${its.length ? ' ▾' : ''}</span></div></div><div class="kt-sub">${nV} vencido${nV === 1 ? '' : 's'} · ${nP} por vencer</div></div>`; });
+    const gc = tdIGCol_(r); return `<div class="kt-card kt-ig" style="--c:${gc[0]};background:linear-gradient(135deg,${gc[0]} 0%,${gc[1]} 100%)" ${its.length ? `role="button" title="Ver los alojamientos" onclick="tdKInvPop_(this,${i})"` : ''}><div class="kt-h"><b>${pcEsc(r.Nombre || 'Inventario')}</b></div><div class="kt-sts"><div class="kt-st ${its.length ? '' : 'z'}"><b>${its.length}</b><span>disponible${its.length === 1 ? '' : 's'} hoy${its.length ? ' ▾' : ''}</span></div></div><div class="kt-sub">${nV} vencido${nV === 1 ? '' : 's'} · ${nP} por vencer</div></div>`; });
   if (!cajas.length) return '';
   return `<div class="ad-kpis">${ktCss_()}<div class="kt-row">${cajas.join('')}</div>${sinR ? '<div style="font-size:11.5px;color:#b45309;font-weight:700;margin-top:6px">⏳ Cargando las reservas para descartar los alojamientos ocupados…</div>' : bk.length ? '' : '<div style="font-size:11.5px;color:#b45309;font-weight:700;margin-top:6px">⚠ No se pudieron leer las reservas: se cuentan todos los alojamientos, sin descartar los ocupados.</div>'}</div>`;
 }
