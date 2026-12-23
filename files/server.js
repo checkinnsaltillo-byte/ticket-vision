@@ -17962,7 +17962,11 @@ async function _nocheCambiar(pid, f, bloquear, user, auto) {
   if (a0 === null) return { st: 502, body: { ok: false, error: "No se pudo leer la noche en el calendario de Lodgify; no se cambió nada.", periodos: antes.periodos } };
   const N = await _aseoNochesLoad(), nb = (N.bloq || {})[pid];
   if (bloquear) {
-    if (a0 <= 0) return { st: 200, body: { ok: true, sinCambio: true, msg: "Esa noche ya no estaba disponible en Lodgify (reservada o cerrada); no se cambió nada." } };
+    if (a0 <= 0) { // ya cerrada en Lodgify sin reserva encima (la cerraron allá): se anota para que la card la muestre como cerrada
+      const pf = (antes.periodos || []).find(x => x && x.s <= f && f <= x.e), fuera = !!(pf && pf.cp && !(pf.bk || []).length);
+      if (fuera && !((N.ext || {})[pid] === f)) { await _aseoMutate(_ASEO_NOCHES_OBJ, "noches", d => { d.ext = { ...(d.ext || {}), [pid]: f }; Object.keys(d.ext).forEach(k => { if (d.ext[k] !== f) delete d.ext[k]; }); }); _aseo.nochesTs = 0; console.log("[noche] cerrada en Lodgify (externa)", pid, f); }
+      return { st: 200, body: { ok: true, sinCambio: true, cerradaFuera: fuera, msg: "Esa noche ya no estaba disponible en Lodgify (reservada o cerrada); no se cambió nada." } }; }
+    if ((N.ext || {})[pid]) await _aseoMutate(_ASEO_NOCHES_OBJ, "noches", d => { if (d.ext) delete d.ext[pid]; }).catch(() => {});
     let variante = "";
     for (const fin of [f, m1]) { // rango mínimo primero; si Lodgify no lo toma como la noche de hoy, se amplía un día
       pasos.push(`set ${f}→${fin} = 0: ${await _nochePoner(pid, rt, H, f, fin, 0)}`);
@@ -19039,7 +19043,7 @@ const _aseoHoraMx = () => Number(new Date().toLocaleString("en-US", { timeZone: 
 function _aseoGuiasTodas() {
   const idx = _aseoIdxCasas(), hoy = _mxHoy(), h = _aseoHoraMx(), out = {};
   idx.forEach((m, hid) => { const g = _aseoGuiaCalc(hid, m, hoy, h); out[hid] = { modo: g.modo, estado: g.estado, texto: g.texto, textoPrev: g.textoPrev, noPub: g.noPub, keyPub: g.keyPub }; });
-  const N = _aseo.noches || {}; Object.keys(out).forEach(k => { if (_nocheRegla(N, k)) out[k].cn = true; }); Object.keys(N.bloq || {}).forEach(k => { const b = N.bloq[k]; if (b && b.fecha === hoy && out[k]) out[k].nb = { by: b.by, auto: !!b.auto }; });
+  const N = _aseo.noches || {}; Object.keys(out).forEach(k => { if (_nocheRegla(N, k)) out[k].cn = true; }); Object.keys(N.bloq || {}).forEach(k => { const b = N.bloq[k]; if (b && b.fecha === hoy && out[k]) out[k].nb = { by: b.by, auto: !!b.auto }; }); Object.keys(N.ext || {}).forEach(k => { if (N.ext[k] === hoy && out[k] && !out[k].nb) out[k].nb = { ext: true }; });
   return out;
 }
 const _ASEO_GUIAOFF_OBJ = "aseo/guiaoff.json";
