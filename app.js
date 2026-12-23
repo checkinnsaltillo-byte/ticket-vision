@@ -84059,3 +84059,5 @@ window.geometrikaInit = function () {
   });
   try { let q = 0; new MutationObserver(() => { if (q) return; q = 1; requestAnimationFrame(() => { q = 0; try { pinta(); } catch (_) {} }); }).observe(document.body, { childList: true, subtree: true }); } catch (_) {}
 })();
+// v2891: los menús que se deslizan con el dedo (pestañas de Operaciones, chips, accesos rápidos…) solo se mueven en horizontal: sin desplazamiento vertical ni rebote.
+(function () { try { if (document.getElementById('hx-solo-x')) return; const st = document.createElement('style'); st.id = 'hx-solo-x'; st.textContent = '.cl-tabs,.cl-chips,.cl-nav-slot,.bk-tabs,.dp-nav,.hm-quick{overflow-y:hidden!important;overscroll-behavior:contain;touch-action:pan-x pinch-zoom}.cl-tabs{padding-bottom:1px}'; document.head.appendChild(st); } catch (_) {} })();
