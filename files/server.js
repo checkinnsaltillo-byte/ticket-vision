@@ -5787,12 +5787,14 @@ app.post("/rh/reporte/enviar", async (req, res) => {
     const url = `https://api.check-inn.mx/rh/reporte/f/${clave}/${nombre}`;
     if (b.simular) return res.json({ ok: true, simulado: true, url, envios: [] });
     const texto = String(b.texto || "Reporte de asistencia y puntualidad").slice(0, 600), envios = [];
+    // Canal según el perfil de la persona (Bot de Operaciones): WhatsApp lleva el PDF adjunto; por SMS va la liga (un SMS no admite adjuntos).
+    await _aseoAutoCfgLoad().catch(() => {}); const _tp = await _aseoTelPersonal().catch(() => []);
     for (const tel of tels) {
-      try {
-        const ult = await _pmUltimoHuesped(tel).catch(() => 0);
-        await _twilioSendMessage({ to: "whatsapp:+52" + tel, body: texto, mediaUrl: url, skipMirror: false });
-        envios.push({ tel, ok: true, ventana: !!ult && Date.now() - ult < 23.5 * 3600e3 });
-      } catch (e) { envios.push({ tel, ok: false, error: String(e.message || e).slice(0, 160) }); }
+      const per = _tp.find(x => x.tel === tel), pf = (per && _aseoPerfil(per.nombre)) || {}, canal = pf.canal === "sms" || pf.canal === "ambos" ? pf.canal : "whatsapp";
+      let ok = false, err = null, ult = 0;
+      if (canal !== "sms") { try { ult = await _pmUltimoHuesped(tel).catch(() => 0); await _twilioSendMessage({ to: "whatsapp:+52" + tel, body: texto, mediaUrl: url, skipMirror: false }); ok = true; } catch (e) { err = e; } }
+      if (canal !== "whatsapp") { try { await _vSendSms("+52" + tel, texto.replace(/\*/g, "") + "\nPDF: " + url); ok = true; } catch (e) { err = err || e; } }
+      envios.push(ok ? { tel, ok: true, canal, ventana: canal === "sms" || (!!ult && Date.now() - ult < 23.5 * 3600e3) } : { tel, ok: false, error: String((err && err.message) || err).slice(0, 160) });
     }
     console.log(`[rh-reporte] ${nombre} → ${envios.map(x => x.tel.slice(-4) + (x.ok ? "✓" : "✗")).join(" ")} · por ${String(b.usuario || "").slice(0, 40)}`);
     res.json({ ok: true, url, envios });

@@ -72388,6 +72388,7 @@ window.npSimular_ = async function (btn, n) {
   finally { btn.disabled = false; btn.textContent = t0; }
 };
 window.npPrueba_ = function (n, v) { const pf = ASEO._np.perfiles[n] = Object.assign(npPerfilDe_(n), {}); pf.pruebaComo = v || ''; npPruebaPintar_(); npRefila_(n); npGuardar_(); };
+window.npCanalT_ = function (n, k) { const c = npPerfilDe_(n).canal || 'whatsapp', S = new Set(c === 'ambos' ? ['whatsapp', 'sms'] : [c]); if (S.has(k)) S.delete(k); else S.add(k); if (!S.size) return alert('Debe quedar al menos un canal.'); npCanal_(n, S.size === 2 ? 'ambos' : [...S][0]); };
 window.npCanal_ = function (n, k) { const pf = ASEO._np.perfiles[n] = Object.assign(npPerfilDe_(n), {}); pf.canal = k; npRefila_(n); npGuardar_(); };
 // «?» Reglas del bot: resumen de todo lo que rige la interacción con el bot (mismo contenido que valida el servidor).
 const NP_REGLAS = [
@@ -72636,7 +72637,7 @@ function npFila_(n) {
       <ul class="np-puede">${(NP_PUEDE[pf.rol || ''] || []).map((t, i) => `<li class="${pf.rol === 'admin' && !i ? 'h' : ''}">${t}</li>`).join('')}</ul>
       ${pf.rol === 'supervisor' ? `<div class="np-lab">Funciones extra en Operaciones</div>${CL_SUP.map(([k, t, d]) => ck(k === 'crear' ? (pf.sup || {}).crear !== false : !!(pf.sup || {})[k], t, d, `npSup_(this.closest('.np-p').dataset.n,'${k}')`)).join('')}` : ''}
       <div class="np-lab">Canal de envío ${npTel_(n) ? `· ${npTel_(n).replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}` : '· <span style="color:#dc2626">sin celular en Personal</span>'}</div>
-      <div class="ad-steps" style="grid-template-columns:repeat(3,1fr)">${Object.entries(NP_CANAL).map(([k, C]) => `<button type="button" class="${(pf.canal || 'whatsapp') === k ? 'on' : ''}" style="--c:${C.c}" onclick="npCanal_(this.closest('.np-p').dataset.n,'${k}')">${C.t}</button>`).join('')}</div>
+      <div class="ad-steps" style="grid-template-columns:repeat(2,1fr)">${['whatsapp', 'sms'].map(k => { const C = NP_CANAL[k], on = (pf.canal || 'whatsapp') === k || pf.canal === 'ambos'; return `<button type="button" class="${on ? 'on' : ''}" style="--c:${C.c}" title="Puedes marcar uno o los dos" onclick="npCanalT_(this.closest('.np-p').dataset.n,'${k}')">${on ? '✓ ' : ''}${C.t}</button>`; }).join('')}</div>
       ${pf.rol ? `<div class="np-lab">Mensajes que recibe</div>
       ${ck(pf.recordatorio, '🔔 Sus tareas del día', 'Su lista al registrar su entrada, y otra vez cada que cambia algo en sus tareas (asignación, solicitudes, no ha desalojado…)', `npSet_(this.closest('.np-p').dataset.n,'recordatorio')`)}
       ${pf.rol === 'admin' ? `${ck(npAuto_(pf.auto).resumen, '📋 Resumen del día', (npResH_().length ? 'Se envía a las ' + npResH_().map(npHCorto_).join(', ') : 'Sin horas definidas: no se envía') + ' · limpiezas, tareas, tareas programadas e incidencias', `npSet_(this.closest('.np-p').dataset.n,'resumen')`)}
