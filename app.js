@@ -60827,7 +60827,7 @@ function tdRender_() {
     const oc0 = tdOcDias_(tdDiasVista_(ym), false).filter(x => !tdEsIG_(x.r)).concat(lvs), oc = oc0.filter(x => tarPasaFiltro_(x.r)), board = tdTablero_(oc, dia);
     const filasMes = [...new Map(oc0.map(x => [x.r.ID, x.r])).values()];
     root.innerHTML = `<div style="max-width:1440px;margin:0 auto">${head}
-      <div class="ad-v2 ck-kpis">${tdKpisOc_(oc0, ym)}</div>${nav}${bar.replace('__SEGV__', TAR_STATE._segV || '')}${TAR_STATE.filAb ? `<div class="ad-v2">${tdFiltros_(filasMes)}</div>` : ''}
+      <div class="ad-v2 ck-kpis">${TAR_STATE.sub !== 'rec' ? tdKpisInv_() : tdKpisOc_(oc0, ym)}</div>${nav}${bar.replace('__SEGV__', TAR_STATE._segV || '')}${TAR_STATE.filAb ? `<div class="ad-v2">${tdFiltros_(filasMes)}</div>` : ''}
       <div class="ad-v2 td-board">${ckSplitHtml_(!!TAR_STATE.cal, `<div class="td-cal">${tarCalendarioHtml_()}</div>`, board, TAR_STATE.sub === 'rec' ? '' : 'ig')}</div></div>`;
   }
   if (typeof pzRender_ === 'function') pzRender_();
@@ -60867,6 +60867,32 @@ function tdOcMes_(ym, filtrar) {
   rec.forEach(x => { const hoy = tarIso_(tarToday_()); if (hoy.slice(0, 7) === ym && x.iso > hoy) x.iso = hoy; out.push(x); });
   return out;
 }
+// v2878 · KPIs de Inventarios: una caja por inventario con los alojamientos disponibles hoy que están vencidos o vencen en ≤ 3 días.
+function tdKpisInv_() {
+  const hoy = tarIso_(tarToday_()), bk = (typeof pcMovBookings_ === 'function' ? pcMovBookings_() : []).filter(b => /^booked$/i.test(String(b.Status || '').trim())), oc = new Set(), en = new Set(), sa = new Set();
+  bk.forEach(b => { const a = _pagosDateIso(b.DateArrival), d = _pagosDateIso(b.DateDeparture), h = String(b.HouseId); if (!a || !d) return; if (a < hoy && d > hoy) oc.add(h); if (a === hoy) en.add(h); if (d === hoy) sa.add(h); });
+  if (!bk.length && !TAR_STATE._kInvB && typeof lodgifyLoadAll === 'function') { TAR_STATE._kInvB = 1; }
+  TAR_STATE._kInv = {};
+  const cajas = (TAR_STATE.list || []).filter(r => tdEsIG_(r) && tarVigencia_(r) !== 'Cancelada').map((r, i) => {
+    const its = tdIGAlojs_(r).map(h => ({ hid: String(h), R: tdIGRetraso_(r, h), a: atAloj_(h) || {} })).filter(x => x.R.ret >= -3 && !oc.has(x.hid)).sort((a, b) => b.R.ret - a.R.ret || String(a.a.corto || '').localeCompare(String(b.a.corto || ''), 'es', { numeric: true }));
+    const nV = its.filter(x => x.R.ret > 0).length, nP = its.length - nV;
+    TAR_STATE._kInv[i] = { pid: r.ID, L: its.map(x => ({ hid: x.hid, cod: String(x.a.corto || x.hid).toUpperCase(), nom: String(x.a.nombre || '').replace(/^Calle\s+/i, ''), entra: en.has(x.hid), sale: sa.has(x.hid), txt: ivpInvEst_(x.R), venc: x.R.ret > 0 })) };
+    return `<div class="ad-kpi" ${its.length ? `role="button" style="cursor:pointer;flex:1 1 190px" title="Ver los alojamientos" onclick="tdKInvPop_(this,${i})"` : 'style="flex:1 1 190px"'}><small>📝 ${pcEsc(r.Nombre || 'Inventario')}</small><div class="n">${its.length}<em>disponible${its.length === 1 ? '' : 's'} hoy ${its.length ? '▾' : ''}</em></div><div style="font-size:11.5px;font-weight:700;margin-top:2px"><span style="color:${nV ? '#b91c1c' : '#94a3b8'}">${nV} vencido${nV === 1 ? '' : 's'}</span> · <span style="color:${nP ? '#b45309' : '#94a3b8'}">${nP} por vencer</span></div></div>`; });
+  if (!cajas.length) return '';
+  return `<div class="ad-kpis"><div class="ad-krow" style="display:flex;flex-wrap:wrap;gap:10px">${cajas.join('')}</div>${bk.length ? '' : '<div style="font-size:11.5px;color:#b45309;font-weight:700;margin-top:6px">⚠ No se pudieron leer las reservas: se cuentan todos los alojamientos, sin descartar los ocupados.</div>'}</div>`;
+}
+window.tdKInvPop_ = function (btn, i) {
+  document.querySelectorAll('.pz-pop').forEach(p => p.remove());
+  const G = (TAR_STATE._kInv || {})[i]; if (!G || !G.L.length) return;
+  const pop = document.createElement('div'); pop.className = 'pz-pop ad-kpop'; pop.style.maxHeight = '360px'; pop.style.overflowY = 'auto';
+  const tag = (t, c) => `<i style="font-style:normal;font-size:10px;font-weight:800;color:#fff;background:${c};border-radius:4px;padding:1px 5px;margin-left:5px">${t}</i>`;
+  pop.innerHTML = G.L.map((x, k) => `<button type="button" class="ad-kli" onclick="tdKInvIr_(${i},${k})"><b style="color:#4338ca;text-decoration:underline;text-underline-offset:2px">${pcEsc(x.cod)}</b><span>${pcEsc(x.nom)}${x.sale ? tag('↗ SALE', '#dc2626') : ''}${x.entra ? tag('↘ ENTRA', '#16a34a') : ''}<small style="display:block;margin-top:1px;font-size:11.5px;font-weight:700;color:${x.venc ? '#b91c1c' : '#b45309'}">${pcEsc(x.txt)}</small></span></button>`).join('');
+  document.body.appendChild(pop);
+  const rc = btn.getBoundingClientRect(), w = 320;
+  pop.style.position = 'absolute'; pop.style.width = w + 'px'; pop.style.left = (window.scrollX + Math.max(8, Math.min(window.innerWidth - w - 8, rc.left))) + 'px'; pop.style.top = (window.scrollY + rc.bottom + 6) + 'px';
+  setTimeout(() => { const out = e => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('mousedown', out); } }; document.addEventListener('mousedown', out); }, 0);
+};
+window.tdKInvIr_ = function (i, k) { const G = (TAR_STATE._kInv || {})[i], x = G && G.L[k]; if (!x) return; document.querySelectorAll('.pz-pop').forEach(p => p.remove()); tdAbrirHijo_(G.pid, x.hid, ''); };
 function tdKpisOc_(O, ym) {
   if (typeof clSoloEtiq_ === 'function') O = O.filter(x => clSoloEtiq_(tdIGPersT_(x.r))); // modo personal: solo lo asignado a la persona
   const est = x => tdEst_(x.r, x.iso), vivos = O.filter(x => est(x) !== 'Cancelado'), n = k => O.filter(x => est(x) === k).length;
@@ -70889,8 +70915,13 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
     };
     return `<div class="ad-kpi ad-ktipo"><small>Avance por tipo</small>${fila('Total', T)}${['limpieza', 'inspeccion', 'mantenimiento'].map(k => fila(AT_DEPTO[k].t, T.filter(I => tipo(I) === k))).join('')}</div>`;
   })();
-  const kpis = `<div class="ad-kpis">
-    <div class="ad-krow">${kpi('Pendientes', n('pendiente'), '', 'k-pend', 'pend', kv.filter(I => eK(I) === 'pendiente'))}${kpi('En proceso', n('en_proceso'), '', 'k-proc', 'proc', kv.filter(I => eK(I) === 'en_proceso'))}${kpi('Terminados', `${n('terminado')}<span style="margin-left:7px;font-size:13px;font-weight:700;color:#047857;letter-spacing:0" title="Avance ${esHoy ? 'del día' : ''}: ${pct}% terminado">${pct}%</span>`, porV ? `${porV} por validar` : '', 'k-term', 'term', kv.filter(I => eK(I) === 'terminado'))}
+  // v2878: KPIs por tipo de tarea (solo los tipos que tienen tareas); cada contador abre su lista.
+  const kTipos = (() => { const T = vivos.concat(tInfos.filter(I => I.selE !== 'cancelado')), tp = I => { const k = I.tarea ? (I.t.rt ? 'mantenimiento' : (I.t.depto || 'limpieza')) : (I.depto || 'limpieza'); return k === 'inspeccion' ? 'limpieza' : k; }, fin = I => I.tarea && I.t.rt ? !rtAbierto_(I.t) : I.selE === 'terminado' || I.selE === 'inspeccionado';
+    return CL_SUBS.filter(x => x[0] !== 'todos' && (!fSub || x[0] === fSub)).map(([k, , nom]) => { const L = T.filter(I => tp(I) === k); if (!L.length) return ''; const D = AT_DEPTO[k] || {}, te = L.filter(fin), pr = L.filter(I => !fin(I) && I.selE === 'en_proceso'), pe = L.filter(I => !fin(I) && I.selE !== 'en_proceso'), pc = Math.round(te.length / L.length * 100);
+      const c = (t, key, LL, col) => { kl(key, LL); return `<button type="button" ${LL.length ? `onclick="event.stopPropagation();adKpiMas_(this,'${key}')" title="Ver la lista"` : 'disabled'} style="all:unset;cursor:${LL.length ? 'pointer' : 'default'};display:flex;flex-direction:column;align-items:flex-start;min-width:56px"><b style="font-size:21px;font-weight:800;color:${LL.length ? col : '#cbd5e1'};line-height:1.1">${LL.length}</b><span style="font-size:10.5px;font-weight:700;color:#64748b">${t}</span></button>`; };
+      return `<div class="ad-kpi" style="border-top:3px solid ${D.c || '#64748b'}"><small>${D.ico || ''} ${nom || D.t || k} · ${pc}%</small><div style="display:flex;gap:14px;margin-top:6px">${c('Pendientes', k + '_pe', pe, '#475569')}${c('En proceso', k + '_pr', pr, '#b45309')}${c('Terminados', k + '_te', te, '#047857')}</div><div class="ad-prog" style="margin-top:8px"><i style="width:${(te.length / L.length * 100).toFixed(1)}%;background:#047857"></i><i style="width:${(pr.length / L.length * 100).toFixed(1)}%;background:#f59e0b"></i></div></div>`; }).join(''); })();
+  const kpis = `<div class="ad-kpis"><style>.ad-krow.kt{display:flex;flex-wrap:wrap;gap:10px}.ad-krow.kt>.ad-kpi{flex:1 1 215px}</style>
+    <div class="ad-krow kt">${kTipos}
     ${kpi('Alertas', aL.length, [aInc.length ? `${aInc.length} incidencia${aInc.length === 1 ? '' : 's'}` : '', aCorr.length ? `${aCorr.length} correctiva${aCorr.length === 1 ? '' : 's'}` : '', aNs.length ? `${aNs.length} sin desalojar` : ''].filter(Boolean).join(' · '), 'k-al', 'alert', aL)}</div>
   </div>`;
   // Barra de avance por columna (mismos colores que el KPI de arriba).
@@ -71605,7 +71636,23 @@ function atRepTxt_(r, fecha) {
     anual: `Anualmente el ${a.getDate()} de ${a.toLocaleDateString('es-MX', { month: 'long' })}`, cada: `Cada ${r.n || 1} día${(r.n || 1) === 1 ? '' : 's'}` }[r.tipo] || '';
   return txt + (r.fin ? ` · hasta ${aseoDiaTxt_(r.fin)}` : '');
 }
-function atLista_() { return Object.values(ASEO.tareas || {}).filter(t => !axEx_('T' + t.id).archivada).concat(rtTareas_().filter(t => !axEx_('R' + t.rtId).archivada)); } // sin las archivadas (incidencia archivada)
+// v2878 · «Levantamientos de inventarios»: una card por cada levantamiento en proceso o terminado (sale del avance de su plantilla; no se guarda como tarea).
+function lvVirtSync_() {
+  const T = ASEO.tareas = ASEO.tareas || {}, now = Date.now(); if (ASEO._lvV && ASEO._lvV.t === T && now - ASEO._lvV.at < 4000) return;
+  Object.keys(T).forEach(k => { if (T[k] && T[k].virt) delete T[k]; }); ASEO._lvV = { at: now, t: T };
+  try {
+    if (typeof TAR_STATE === 'undefined' || typeof tdEsIG_ !== 'function') return;
+    if (!TAR_STATE.loaded) { if (!ASEO._lvLd && typeof tarLoad_ === 'function') { ASEO._lvLd = 1; Promise.resolve(tarLoad_()).catch(() => {}).then(() => { ASEO._lvV = null; try { if (TAR_STATE.loaded) aseoRender_(); } catch (_) {} }); } return; }
+    const hoy = aseoHoyIso_();
+    (TAR_STATE.list || []).filter(r => tdEsIG_(r) && r.Plantilla && tarVigencia_(r) !== 'Cancelada').forEach(r => tdIGAlojs_(r).forEach(h => { try {
+      const e = tdIGEstH_(r, h, hoy); if (e !== 'En proceso' && e !== 'Resuelto') return;
+      const key = tdIGKey_(r, h, hoy), x = plIdxGet_(key) || {}, cod = String((atAloj_(h) || {}).corto || h).toUpperCase();
+      const f = e === 'Resuelto' && x.at ? new Date(x.at).toLocaleDateString('en-CA', { timeZone: 'America/Monterrey' }) : hoy, id = ('lv' + r.ID + 'x' + h).toLowerCase().replace(/[^a-z0-9]/g, '');
+      T[id] = { id, virt: true, vEst: e === 'Resuelto' ? 'terminado' : 'en_proceso', hid: String(h), depto: 'inventario', titulo: `${r.Nombre || 'Inventario'} · ${cod}`, fecha: f, prioridad: 'media', asignados: tdIGPersH_(r, h) || [], plantilla: r.Plantilla, inv: { id: r.ID, hid: String(h), key, nom: r.Nombre || '' }, adjuntos: [], refs: [] };
+    } catch (_) {} }));
+  } catch (_) {}
+}
+function atLista_() { lvVirtSync_(); return Object.values(ASEO.tareas || {}).filter(t => !axEx_('T' + t.id).archivada).concat(rtTareas_().filter(t => !axEx_('R' + t.rtId).archivada)); } // sin las archivadas (incidencia archivada)
 function atAloj_(hid) { if (!hid) return { houseId: '', nombre: 'Sin alojamiento', corto: '' }; const a = atAlojs_().find(x => x.houseId === String(hid)); return a || { houseId: String(hid), nombre: 'Alojamiento ' + hid, corto: '' }; } // el alojamiento es opcional en las tareas
 // Info de una tarea en un día (para el tablero, la ventana y el calendario).
 function atInfo_(t, dia) {
@@ -71616,7 +71663,7 @@ function atInfo_(t, dia) {
   }
   const key = `T${t.id}-${dia}`, reg = aseoEstDe_(key);
   const a = atAloj_(t.hid);
-  return { tarea: true, t, dia, key, k: 'T' + t.id, hid: t.hid, selE: (reg || {}).estado || 'pendiente', reg, corto: String(a.corto || '').toUpperCase(), aloj: a.nombre,
+  return { tarea: true, t, dia, key, k: 'T' + t.id, hid: t.hid, selE: t.virt ? t.vEst : (reg || {}).estado || 'pendiente', reg, corto: String(a.corto || '').toUpperCase(), aloj: a.nombre,
     g: { hid: t.hid, aloj: a.nombre, sal: [], ent: [] }, fantasma: false, pA: t.asignados || [], pI: [] };
 }
 function rtCardA_(I) {
