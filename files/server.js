@@ -18468,8 +18468,8 @@ async function _pendDest(tipo) {
 // Cards automáticas de hoy (limpieza de salida, inspección de entrada) que siguen abiertas; «sin» = estId que ya van en otro aviso.
 async function _pendLimpAuto(sin) {
   const r = await _aseoResumenHoy().catch(() => ({ items: [] })), S = new Set(sin || []);
-  return (r.items || []).filter(i => i.estId && !S.has(i.estId) && (["pendiente", "en_proceso"].includes(i.sel) || (i.sel === "terminado" && i.entra))).map(i => {
-    const que = i.sel === "terminado" ? "Inspección (limpieza terminada)" : i.sale ? "Limpieza check-out" : "Inspección antes de la entrada";
+  return (r.items || []).filter(i => i.estId && !S.has(i.estId) && ["pendiente", "en_proceso"].includes(i.sel)).map(i => {
+    const que = i.sale ? "Limpieza check-out" : "Inspección antes de la entrada";
     const q = [i.aseo, i.insp].filter(Boolean).join(", ");
     return `${i.code ? i.code + " · " : ""}${que} — ${i.sel === "en_proceso" ? "en proceso" : "pendiente"}${i.entra ? " · entra hoy" : ""}${i.fantasma ? " · pasó al día siguiente" : ""}${q ? " · " + q.split(", ").map(_aseoCorto).join(", ") : " · sin asignar"}`; });
 }
