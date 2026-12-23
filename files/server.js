@@ -18465,6 +18465,14 @@ async function _pendDest(tipo) {
   const P = cfg.perfiles || {}, tels = await _aseoTelPersonal().catch(() => []);
   return Object.keys(P).filter(n => ["admin", "supervisor"].includes(P[n].rol) && _pendDe(P[n])[tipo]).map(n => ({ n, rol: P[n].rol, t: tels.find(x => _aseoMismaPersona(x.nombre, n)) })).filter(x => x.t && x.t.tel);
 }
+// Cards automáticas de hoy (limpieza de salida, inspección de entrada) que siguen abiertas; «sin» = estId que ya van en otro aviso.
+async function _pendLimpAuto(sin) {
+  const r = await _aseoResumenHoy().catch(() => ({ items: [] })), S = new Set(sin || []);
+  return (r.items || []).filter(i => i.estId && !S.has(i.estId) && (["pendiente", "en_proceso"].includes(i.sel) || (i.sel === "terminado" && i.entra))).map(i => {
+    const que = i.sel === "terminado" ? "Inspección (limpieza terminada)" : i.sale ? "Limpieza check-out" : "Inspección antes de la entrada";
+    const q = [i.aseo, i.insp].filter(Boolean).join(", ");
+    return `${i.code ? i.code + " · " : ""}${que} — ${i.sel === "en_proceso" ? "en proceso" : "pendiente"}${i.entra ? " · entra hoy" : ""}${i.fantasma ? " · pasó al día siguiente" : ""}${q ? " · " + q.split(", ").map(_aseoCorto).join(", ") : " · sin asignar"}`; });
+}
 async function _pendRecordatoriosTick() {
   await _aseoAutoCfgLoad(); const cfg = _aseo.autoCfg || {}; if (!cfg.on) return;
   const H = _pendHorasNorm(cfg.pendHoras), hoy = _mxHoy();
@@ -18476,16 +18484,17 @@ async function _pendRecordatoriosTick() {
     if (!toca) continue;
     const rec = H[tipo].indexOf(hh) > 0;
     try {
-      if (tipo === "limpieza") { const pend = await _aseoPend3Lista(); if (pend.length) await _aseoPend3Avisar(pend, rec); }
+      let auto = [];
+      if (tipo === "limpieza") { const pend = await _aseoPend3Lista(); if (pend.length) await _aseoPend3Avisar(pend, rec); auto = await _pendLimpAuto(pend.map(x => x.estId)); }
       tareas = tareas || await _clTareas(hoy).catch(() => []);
       const L = tareas.filter(t => (tipo === "limpieza" ? ["limpieza", "inspeccion"].includes(t.tipo) : t.tipo === tipo) && ["pendiente", "en_proceso"].includes(t.est));
-      if (!L.length) continue;
+      if (!L.length && !auto.length) continue;
       const dest = await _pendDest(tipo); if (!dest.length) continue;
       const txt = [`${rec ? "🔔 *Recordatorio*" : "⏳ *Tareas de hoy sin cerrar*"} · ${_PEND_NOM[tipo]}`, "",
         ...L.slice(0, 40).map((t, k) => `${k + 1}. ${t.aloj ? t.aloj + " · " : ""}${t.titulo} — ${t.est === "en_proceso" ? "🧽 en proceso" : "⏳ pendiente"}${t.asig.length ? " · " + t.asig.map(_aseoCorto).join(", ") : " · sin asignar"}`),
-        ...(L.length > 40 ? [`… y ${L.length - 40} más`] : [])].join("\n");
+        ...(L.length > 40 ? [`… y ${L.length - 40} más`] : []), ...auto.slice(0, 40).map((x, k) => `${Math.min(L.length, 40) + k + 1}. ${x}`)].join("\n");
       for (const a of dest) await _aseoEnviarPersona(a.n, a.t.tel, txt, "pend_tareas").catch(e => console.warn(`[pend-rec] ${a.n}:`, e.message));
-      console.log(`[pend-rec] ${tipo} ${hh}: ${L.length} tarea(s) → ${dest.length} persona(s)`);
+      console.log(`[pend-rec] ${tipo} ${hh}: ${L.length + auto.length} tarea(s) → ${dest.length} persona(s)`);
     } catch (e) { console.warn("[pend-rec]", tipo, e.message); }
   }
 }
@@ -18501,9 +18510,10 @@ app.post("/aseo/pend/probar", async (req, res) => {
     for (const tipo of _PEND_TIPOS) {
       if (!mio[tipo]) { out.push({ tipo, estado: "sin casilla" }); continue; }
       const L = tareas.filter(t => (tipo === "limpieza" ? ["limpieza", "inspeccion"].includes(t.tipo) : t.tipo === tipo) && ["pendiente", "en_proceso"].includes(t.est));
-      if (!L.length) { out.push({ tipo, estado: "sin tareas abiertas" }); continue; }
-      const txt = [`Tareas de hoy sin cerrar · ${_PEND_NOM[tipo]}`, "", ...L.slice(0, 40).map((t, k) => `${k + 1}. ${t.aloj ? t.aloj + " · " : ""}${t.titulo} — ${t.est === "en_proceso" ? "en proceso" : "pendiente"}${t.asig.length ? " · " + t.asig.map(_aseoCorto).join(", ") : " · sin asignar"}`), ...(L.length > 40 ? [`… y ${L.length - 40} más`] : [])].join("\n").slice(0, 1500);
-      try { await _vSendSms("+52" + tel, txt); out.push({ tipo, estado: "enviado", tareas: L.length }); } catch (e) { out.push({ tipo, estado: "fallo", error: String(e.message).slice(0, 160) }); }
+      const auto = tipo === "limpieza" ? await _pendLimpAuto() : [];
+      if (!L.length && !auto.length) { out.push({ tipo, estado: "sin tareas abiertas" }); continue; }
+      const txt = [`Tareas de hoy sin cerrar · ${_PEND_NOM[tipo]}`, "", ...auto.map((x, k) => `${k + 1}. ${x}`), ...L.slice(0, 40).map((t, k) => `${k + 1}. ${t.aloj ? t.aloj + " · " : ""}${t.titulo} — ${t.est === "en_proceso" ? "en proceso" : "pendiente"}${t.asig.length ? " · " + t.asig.map(_aseoCorto).join(", ") : " · sin asignar"}`), ...(L.length > 40 ? [`… y ${L.length - 40} más`] : [])].join("\n").slice(0, 1500);
+      try { await _vSendSms("+52" + tel, txt); out.push({ tipo, estado: "enviado", tareas: L.length + auto.length, lista: auto.map(x => x.slice(0, 60)) }); } catch (e) { out.push({ tipo, estado: "fallo", error: String(e.message).slice(0, 160) }); }
     }
     console.log(`[pend-rec] prueba SMS → ${tel.slice(-4)}: ${out.map(x => x.tipo + "=" + x.estado).join(", ")}`);
     res.json({ ok: true, out });
