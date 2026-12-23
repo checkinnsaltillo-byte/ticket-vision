@@ -18494,7 +18494,7 @@ async function _aseoPend3Avisar(pendientes, recordatorio, soloA) { // soloA: (si
     `Si nadie las actualiza, a las *${_moverTxt()}* pasan al día siguiente. «déjalas» = que se reprogramen.`].join("\n");
   for (const a of adm) {
     try {
-      await _cierreEnviar(_waFormatTo(a.t.tel), a.t.tel, (soloA ? "🧪 _Simulación del aviso de las 3 pm (no se guarda nada)_\n" : "") + txt);
+      if (soloA) await _cierreEnviar(_waFormatTo(a.t.tel), a.t.tel, "🧪 _Simulación del aviso de las 3 pm (no se guarda nada)_\n" + txt); else await _aseoEnviarPersona(a.n, a.t.tel, txt, "pend_3pm"); // respeta el canal de la persona (WhatsApp, SMS o ambos)
       if (soloA || a.rol === "admin") _asistCierre.set(a.t.tel, { modo: "pend3", nombre: a.n, items: JSON.parse(JSON.stringify(items)), draft: null, dry: !!soloA, exp: Date.now() + 7 * 3600 * 1000 });
     } catch (e) { console.warn(`[aseo-3pm] ${a.n}:`, e.message); }
   }

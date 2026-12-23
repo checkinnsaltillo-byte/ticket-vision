@@ -76175,7 +76175,7 @@ const RB_CSS2 = `<style>#ad-drawer.rb-ancho{width:min(880px,100vw)!important;max
   #ad-drawer .rb-t{width:100%!important;display:table!important;table-layout:auto}#ad-drawer .rb-t{box-sizing:border-box;min-width:0!important}#ad-drawer .rb-t td:last-child{width:1%;white-space:nowrap}#ad-drawer .rbd-lb{font-size:11px;font-weight:700;color:#64748b;margin-right:6px}.rb-param{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;background:#fff;border:1.5px solid #a5b4fc;color:#4338ca;font-weight:800;font-size:13px;flex:none}.rb-param:hover{background:#eef2ff}.rb-auto+.rb-param{margin-left:0}
   .rb-q{all:unset;box-sizing:border-box;cursor:pointer;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1.5px solid #a5b4fc;color:#4f46e5;font-weight:800;font-size:15px;margin-left:auto;flex:none}.rb-q:hover{background:#eef2ff}</style><style>.np-tabs{display:inline-flex;gap:0;padding:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}.np-tabs button{all:unset;cursor:pointer;padding:8px 14px;border-radius:0;font-size:13px;font-weight:700;color:#475569;border-left:1px solid #e2e8f0}.np-tabs button:first-child{border-left:0}.np-tabs button:hover{background:#e2e8f0}.np-tabs button.on{background:#0f1729;color:#fff}.np-tabs.sm button{font-size:12.5px;padding:6px 12px}</style>`; // estilos de la propuesta (módulo y ventana lateral de Tareas)
 // ═══ v2825 · Inventarios › «🗓 Programación»: alojamientos con actividad del día → bitácora de hallazgos (urgencia Alta y Media) → PDF / WhatsApp ═══
-const IVP = { tab: 'inv', wa: false, destT: {}, A: null, on: '', dest: new Set(), dd: false, busy: false, msg: '', msgC: '', tries: 0, fotos: [], B: null, fil: 'todas' };
+const IVP = { tab: 'mant', wa: false, destT: {}, A: null, on: '', dest: new Set(), dd: false, busy: false, msg: '', msgC: '', tries: 0, fotos: [], B: null, fil: 'todas' };
 const IVP_FIL = [['todas', 'Crítica, alta y media'], ['critica', '🔴 Solo crítica'], ['alta', '🟠 Solo alta'], ['media', '🟡 Solo media']];
 function ivpCnt_(o, sep, pre, ico) { return [['nC', 'critica'], ['nA', 'alta'], ['nM', 'media']].filter(q => o[q[0]]).map(q => `${ico ? TD_NIV[q[1]].e + ' ' : ''}${o[q[0]]} ${pre || ''}${TD_NIV[q[1]].t.toLowerCase()}`).join(sep || ', '); } // «2 crítica, 3 alta, 1 media»
 window.ivpFil_ = function (k) { IVP.fil = k; rbDrPintar_(); };
@@ -76225,13 +76225,26 @@ window.ivpDd_ = function () { IVP.dd = !IVP.dd; const p = document.getElementByI
 function ivpDdLbl_() { const n = IVP.dest.size; return n ? `${n} persona${n === 1 ? '' : 's'}` : 'Elegir personal'; }
 window.ivpDest_ = function (el, t) { if (IVP.dest.has(t)) IVP.dest.delete(t); else IVP.dest.add(t); el.classList.toggle('on', IVP.dest.has(t)); const l = document.getElementById('ivp-ddl'); if (l) l.textContent = ivpDdLbl_(); }; // sin re-dibujar la lista
 function ivpMsg_(t, c) { IVP.msg = t || ''; IVP.msgC = c || '#475569'; const m = document.getElementById('ivp-msg'); if (m) { m.style.color = IVP.msgC; m.textContent = IVP.msg; } }
+// v2877 · Programación: incidencias pendientes por atender (arriba de la bitácora), con la misma selección por casillas; entran al PDF.
+function ivpIncPend_() { try { return icTodas_().filter(x => !icCerrada_(x) && !x.arch).sort((a, b) => ((TD_NIV[b.prio] || {}).r || 0) - ((TD_NIV[a.prio] || {}).r || 0) || b.fecha.localeCompare(a.fecha)); } catch (_) { return []; } }
+function ivpIncHtml_() {
+  if (!IVP._incL && typeof incLoadIncidencias === 'function' && !(INC_STATE.list || []).length) { IVP._incL = 1; Promise.resolve(incLoadIncidencias()).catch(() => {}).then(() => { if (RB.dr && RB.inv) rbDrPintar_(); }); }
+  const L = IVP.inc = ivpIncPend_(), gi = ((IVP.B || {}).grupos || []).length;
+  const tit = `<div class="ivp-t">🚨 Incidencias pendientes por atender</div>`;
+  if (!L.length) return `${tit}<div class="rb-s" style="margin-bottom:14px">No hay incidencias pendientes.</div>`;
+  const its = L.map(x => { const nv = TD_NIV[x.prio] || { t: x.prio || '—', c: '#64748b' }, e = IC_EST.find(q => q.k === x.est) || IC_EST[0], k = 'INC|' + x.id;
+    return `<div class="ivp-it" data-s="${pcEsc(k)}" style="--c:${nv.c}"><div class="l1">${ivpCk_(`data-k="${pcEsc(k)}" onclick="ivpSel_(this.dataset.k)"`)}<span class="nv"><i></i>${nv.t}</span><b>${x.corto ? pcEsc(x.corto) + ' · ' : ''}${pcEsc(x.titulo)}</b></div>
+      <div class="l2"><span>Alojamiento: <b>${pcEsc(x.aloj)}</b></span><span>Fecha: <b>${pcEsc(x.fecha || '—')}</b></span><span>Estado: <b style="color:${e.c}">${e.t}</b></span>${x.pers.length ? `<span>Responsables: <b>${pcEsc(x.pers.join(', '))}</b></span>` : ''}</div>
+      ${x.desc.trim() ? `<div class="l3">📝 ${pcEsc(x.desc.trim())}</div>` : ''}</div>`; }).join('');
+  return `${tit}<div class="ivp-g" style="margin-bottom:16px"><div class="ivp-gh" onclick="ivpCol_(this,'inc')">${ivpAr_('inc')}${ivpCk_(`data-g="${gi}" onclick="event.stopPropagation();ivpSelG_(${gi})"`)}<span class="nm">🚨 Incidencias</span><em>${L.length} pendiente${L.length === 1 ? '' : 's'}</em></div><div class="ivp-gb" style="${ivpAb_('inc') ? '' : 'display:none'}">${its}</div></div>`;
+}
 function ivpMantHtml_(dia) {
   const B = ivpDatos_(dia);
   if (!B || B.cargando) { if (IVP.tries < 30) { IVP.tries++; setTimeout(() => { if (RB.dr && RB.inv && IVP.on === dia) rbDrPintar_(); }, 1400); }
     return `<div><div class="rbtd-load"><i></i><i></i><i></i> Cargando los inventarios…</div></div>`; }
-  IVP.tries = 0; IVP.B = B; IVP.fotos = [];
+  IVP.tries = 0; IVP.B = B; IVP.fotos = []; const incH = ivpIncHtml_();
   const tit = `<div class="ivp-t">📋 Bitácora de tareas de mantenimiento · ${pcEsc(aseoDiaTxt_(dia))}</div><div class="ivp-fl"><small>Mostrar:</small>${IVP_FIL.map(f => `<button type="button" class="${IVP.fil === f[0] ? 'on' : ''}" onclick="ivpFil_('${f[0]}')">${f[1]}</button>`).join('')}</div>`;
-  if (!B.n) return `<div>${tit}<div class="rb-s">Los ${B.nSel} alojamientos marcados no tienen campos de inventario ${IVP.fil === 'todas' ? 'con prioridad crítica, alta o media' : 'de prioridad ' + TD_NIV[IVP.fil].t.toLowerCase()} sin resolver.</div></div>`;
+  if (!B.n) return `<div>${incH}${tit}<div class="rb-s">Los ${B.nSel} alojamientos marcados no tienen campos de inventario ${IVP.fil === 'todas' ? 'con prioridad crítica, alta o media' : 'de prioridad ' + TD_NIV[IVP.fil].t.toLowerCase()} sin resolver.</div>${(IVP.inc || []).length ? ivpSelBar_() + ivpPieHtml_() : ''}</div>`;
   const exp = ivpPieHtml_();
   const grupos = B.grupos.map((g, gi) => { const nom = String(g.a.nombre || g.h.hid).replace(/^Calle\s+/i, '');
     const its = g.items.map(x => { const F = ivpFotosDe_(x), fi = IVP.fotos.push(F.map(f => f.loc || BACKEND + (f.url || f.turl))) - 1;
@@ -76240,7 +76253,7 @@ function ivpMantHtml_(dia) {
         ${String(x.rr.nota || '').trim() ? `<div class="l3">📝 ${pcEsc(String(x.rr.nota).trim())}</div>` : ''}
         ${F.length ? `<div class="fs">${F.map((f, j) => `<img loading="lazy" src="${pcEsc(f.loc || BACKEND + (f.turl || f.url))}" onclick="ivpFoto_(${fi},${j})" alt="Foto">`).join('')}</div>` : ''}</div>`; }).join('');
     return `<div class="ivp-g"><div class="ivp-gh" onclick="ivpCol_(this,'m${pcEsc(g.h.hid)}')">${ivpAr_('m' + g.h.hid)}${ivpCk_(`data-g="${gi}" onclick="event.stopPropagation();ivpSelG_(${gi})"`)}<b class="cd">${pcEsc(String(g.h.cod || g.a.corto || '—').toUpperCase())}</b><span class="nm">${pcEsc(nom)}</span>${g.h.sale ? '<span class="mv s">↗ SALE</span>' : ''}${g.h.entra ? '<span class="mv e">↘ ENTRA</span>' : ''}${g.h.entra && g.h.sale ? '<span class="mv md">⚠ Entra huésped el mismo día</span>' : ''}<em>${ivpCnt_(g, ' · ', '', 1)}</em></div><div class="ivp-gb" style="${ivpAb_('m' + g.h.hid) ? '' : 'display:none'}"><div class="ivp-lk">${ivpLvs_(g).map(l => `<a href="${pcEsc(l.u)}" target="_blank" rel="noopener">🔗 Ver levantamiento · ${pcEsc(l.t)}</a>`).join('')}</div>${its}</div></div>`; }).join('');
-  return `<div>${tit}${ivpSelBar_()}<div class="rb-s">${B.grupos.length} de ${B.nSel} alojamientos marcados tienen pendientes · ${B.n} campos (prioridad: ${ivpCnt_(B)}). Primero los alojamientos con más pendientes de prioridad crítica.</div>${grupos}${exp}</div>`;
+  return `<div>${incH}${tit}${ivpSelBar_()}<div class="rb-s">${B.grupos.length} de ${B.nSel} alojamientos marcados tienen pendientes · ${B.n} campos (prioridad: ${ivpCnt_(B)}). Primero los alojamientos con más pendientes de prioridad crítica.</div>${grupos}${exp}</div>`;
 }
 // ── v2849: Programación de inventarios en dos pestañas: a) Inventarios por levantar · b) Tareas de mantenimiento (bitácora) ──
 const IVP_DEST_DEF = ['Adán']; // destinatario predeterminado de la bitácora de mantenimiento (se puede quitar o sumar más)
@@ -76254,7 +76267,7 @@ function ivpDestSet_(tels) {
     IVP.destT[k] = S; }
   IVP.dest = IVP.destT[k] || new Set(); return IVP.dest;
 }
-function ivpListo_() { try { const k = ivpaK_(), S = ivpSelDatos_(k); if (!S || !S.n) return false; const dia = S.dia || aseoHoyIso_(); return k === 'inv' ? S.grupos.every(g => g.items.every(x => ivpInvTarea_(tdIGKey_(g.r, x.hid, dia)))) : S.grupos.every(g => g.items.every(x => x.T)); } catch (_) { return false; } } // v2858: todos los seleccionados ya tienen tarea
+function ivpListo_() { try { const k = ivpaK_(), S = ivpSelDatos_(k); if (!S || (!S.n && !(S.inc || []).length)) return false; const dia = S.dia || aseoHoyIso_(); return k === 'inv' ? S.grupos.every(g => g.items.every(x => ivpInvTarea_(tdIGKey_(g.r, x.hid, dia)))) : S.grupos.every(g => g.items.every(x => x.T)); } catch (_) { return false; } } // v2858: todos los seleccionados ya tienen tarea
 function ivpPieSync_() { const ok = ivpListo_(); document.querySelectorAll('#ad-drawer .ivp-bx').forEach(b => { b.style.opacity = ok ? '' : '.45'; b.style.cursor = ok ? '' : 'not-allowed'; b.title = ok ? '' : 'Primero oprime «Validar y generar tareas»: el PDF y el envío se activan cuando los elementos seleccionados ya tienen su tarea.'; }); }
 function ivpPieHtml_() {
   const tels = typeof arptTels_ === 'function' ? arptTels_() : []; ivpDestSet_(tels);
@@ -76285,7 +76298,7 @@ function ivpInvHtml_(dia) {
   return `${tit}${ivpSelBar_()}<div class="rb-s">${A.grupos.length} inventario${A.grupos.length === 1 ? '' : 's'} · ${A.n} alojamiento${A.n === 1 ? '' : 's'} disponible${A.n === 1 ? '' : 's'}${A.nV ? ` · ${A.nV} ya vencido${A.nV === 1 ? '' : 's'}` : ''}.</div>${grupos}${ivpPieHtml_()}`;
 }
 // ── v2852: modo edición — elegir con casillas qué entra al PDF y al envío (predeterminado: todo) ──
-function ivpSelGr_(k) { k = k || ivpaK_(); return k === 'inv' ? ((IVP.A || {}).grupos || []).map(g => g.items.map(x => g.r.ID + '|' + x.hid)) : ((IVP.B || {}).grupos || []).map(g => g.items.map(x => g.h.hid + '|' + x.key + '|' + x.it.id)); }
+function ivpSelGr_(k) { k = k || ivpaK_(); return k === 'inv' ? ((IVP.A || {}).grupos || []).map(g => g.items.map(x => g.r.ID + '|' + x.hid)) : [...((IVP.B || {}).grupos || []).map(g => g.items.map(x => g.h.hid + '|' + x.key + '|' + x.it.id)), (IVP.inc || []).map(x => 'INC|' + x.id)]; }
 function ivpDes_(k) { IVP.des = IVP.des || {}; k = k || ivpaK_(); return IVP.des[k] || (IVP.des[k] = new Set()); }
 window.ivpEd_ = function () { IVP.ed = IVP.ed || {}; const k = ivpaK_(); IVP.ed[k] = !IVP.ed[k]; rbDrPintar_(); };
 window.ivpSel_ = function (key) { const D = ivpDes_(); if (D.has(key)) D.delete(key); else D.add(key); ivpSelSync_(); };
@@ -76305,7 +76318,7 @@ function ivpSelDatos_(k) { const D = ivpDes_(k);
   const B = IVP.B; if (!B) return null;
   const grupos = B.grupos.map(g => { const items = g.items.filter(x => !D.has(g.h.hid + '|' + x.key + '|' + x.it.id)), nC = items.filter(x => x.niv.k === 'critica').length, nA = items.filter(x => x.niv.k === 'alta').length; return Object.assign({}, g, { items, nC, nA, nM: items.length - nC - nA }); }).filter(g => g.items.length);
   const n = grupos.reduce((s, g) => s + g.items.length, 0), nA = grupos.reduce((s, g) => s + g.nA, 0), nC = grupos.reduce((s, g) => s + g.nC, 0);
-  return Object.assign({}, B, { grupos, n, nC, nA, nM: n - nA - nC }); }
+  return Object.assign({}, B, { grupos, n, nC, nA, nM: n - nA - nC, inc: (IVP.inc || []).filter(x => !D.has('INC|' + x.id)) }); }
 // PDF de «Inventarios por levantar»: mismo formato que la bitácora de mantenimiento (franja con logo, índice con enlaces, bloques por grupo, pie).
 async function ivpPdfInv_(A) {
   const jsPDF = await arptLibPdf_(), logo = await arptLogo_(), pdf = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'p', compress: true });
@@ -76403,7 +76416,7 @@ window.ivpGenerar_ = async function () {
 };
 function ivpBitHtml_(dia) {
   if (IVP.on !== dia) return '';
-  const tabs = `<div class="ivp-tabs">${[['inv', '📝 Inventarios'], ['mant', '🔧 Tareas de mantenimiento']].map(([k, t]) => `<button type="button" class="${(IVP.tab === 'mant' ? 'mant' : 'inv') === k ? 'on' : ''}" onclick="ivpTab_('${k}')">${t}</button>`).join('')}</div>`;
+  const tabs = ''; IVP.tab = 'mant';
   if (!TAR_STATE.loaded && !IVP._lvF) { ivpCargaLv_(); return `<div id="ivp-bit">${tabs}<div class="rbtd-load" style="margin-top:12px"><i></i><i></i><i></i> Cargando los inventarios del sistema…</div></div>`; }
   return `<div id="ivp-bit">${tabs}${IVP.tab === 'mant' ? ivpMantHtml_(dia) : ivpInvHtml_(dia)}</div>`;
 }
@@ -76453,8 +76466,8 @@ async function ivpaEnviar_(k, hoy) {
     if (k === 'inv') B = ivpInvDatos_(hoy);
     else { const T = (await rbProgramar_(hoy, { headless: true, soloT: true })) || [], H = ivpHids_(hoy, T, new Set(T.filter(x => (x.inf || {}).ext).map(x => x.id)));
       for (let i = 0; i < 40; i++) { B = ivpDatos_(hoy, H, 'todas'); if (B && !B.cargando) break; await new Promise(r => setTimeout(r, 1500)); }
-      if (!B || B.cargando) throw new Error('no terminaron de cargar los inventarios'); }
-    if (!B.n) { est = 'vacio'; det = 'sin pendientes'; }
+      if (!B || B.cargando) throw new Error('no terminaron de cargar los inventarios'); try { if (!(INC_STATE.list || []).length) await incLoadIncidencias(); } catch (_) {} B.inc = ivpIncPend_(); }
+    if (!B.n && !(B.inc || []).length) { est = 'vacio'; det = 'sin pendientes'; }
     else { const { pdf, nombre } = await (k === 'inv' ? ivpPdfInv_(B) : ivpPdf_(B)), b64 = pdf.output('datauristring').split(',').pop();
       const texto = k === 'inv' ? `Inventarios por levantar\n${aseoDiaTxt_(B.dia)}\n${B.grupos.length} inventarios · ${B.n} alojamientos disponibles${B.nV ? ` · ${B.nV} vencidos` : ''}` : `Bitácora de tareas de mantenimiento\n${aseoDiaTxt_(B.dia)}\n${B.grupos.length} alojamientos · ${B.n} campos por atender (prioridad: ${ivpCnt_(B)})`;
       const j = await pj('/rh/reporte/enviar', { tels: t.tels, archivo: nombre, pdf: b64, texto, usuario: 'Envío automático' }); if (!j.ok) throw new Error(j.error || 'error');
@@ -76567,6 +76580,18 @@ async function ivpPdf_(B) {
     });
     y += 10;
   });
+  { const INCL = B.inc || []; if (INCL.length) { // v2877: incidencias seleccionadas
+    if (y + 90 > H - 44) nueva();
+    pdf.setFillColor(15, 23, 42); pdf.rect(M, y, CW, 20, 'F'); txt(`INCIDENCIAS PENDIENTES POR ATENDER  ·  ${INCL.length}`, M + 8, y + 13.5, { s: 10.5, b: 1, c: [255, 255, 255] }); y += 28;
+    INCL.forEach(x => { const nv = TD_NIV[x.prio] || { t: x.prio || '-', c: '#64748b' }, col = rgb(nv.c), e = IC_EST.find(q => q.k === x.est) || IC_EST[0];
+      const ti = parte(`${x.corto ? x.corto + ' · ' : ''}${x.titulo}`, CW - 70, 10, 1), meta = parte([`Alojamiento: ${x.aloj}`, `Fecha: ${x.fecha || '-'}`, `Estado: ${e.t}`, x.pers.length ? `Responsables: ${x.pers.join(', ')}` : ''].filter(Boolean).join('   ·   '), CW - 14, 8, 0), desc = x.desc.trim() ? parte('Descripción: ' + x.desc.trim(), CW - 14, 8.5, 0) : [];
+      if (y + ti.length * 12 + meta.length * 10 + desc.length * 10.5 + 16 > H - 44) nueva();
+      const y0 = y; txt(lim(nv.t).toUpperCase(), M + 10, y + 9, { s: 8, b: 1, c: col });
+      ti.forEach((l, i) => txt(l, M + 70, y + 9 + i * 12, { s: 10, b: 1 })); y += ti.length * 12 + 2;
+      meta.forEach((l, i) => txt(l, M + 10, y + 8 + i * 10, { s: 8, c: [71, 85, 105] })); y += meta.length * 10 + 2;
+      desc.forEach((l, i) => txt(l, M + 10, y + 8 + i * 10.5, { s: 8.5 })); y += desc.length * 10.5;
+      y += 6; pdf.setFillColor(col[0], col[1], col[2]); pdf.rect(M, y0, 3, y - y0 - 3, 'F'); pdf.setDrawColor(226, 232, 240); pdf.setLineWidth(.5); pdf.line(M, y, M + CW, y); y += 6; });
+  } }
   pie();
   pdf.setPage(1);
   const mini = (x, yy, t, bg) => { pdf.setFont('helvetica', 'bold'); pdf.setFontSize(6.5); const w = pdf.getTextWidth(t) + 8; pdf.setFillColor(bg[0], bg[1], bg[2]); pdf.roundedRect(x, yy - 7.5, w, 10, 2, 2, 'F'); txt(t, x + 4, yy, { s: 6.5, b: 1, c: [255, 255, 255] }); return x + w + 3; };
@@ -76578,13 +76603,13 @@ async function ivpPdf_(B) {
   return { pdf, nombre: `Bitacora-mantenimiento-${B.dia}.pdf` };
 }
 window.ivpDescargar_ = async function () { if (!ivpListo_()) { IVP.wa = false; return ivpMsg_('Primero oprime «Validar y generar tareas»: el PDF y el envío se activan cuando los elementos seleccionados ya tienen su tarea.', '#b45309'); } 
-  const inv = IVP.tab !== 'mant', B = ivpSelDatos_(inv ? 'inv' : 'mant'); if (IVP.busy) return; if (!B || !B.n) return ivpMsg_('No hay elementos seleccionados para descargar.', '#b91c1c'); IVP.busy = true; ivpMsg_('Generando el PDF…');
+  const inv = IVP.tab !== 'mant', B = ivpSelDatos_(inv ? 'inv' : 'mant'); if (IVP.busy) return; if (!B || (!B.n && !(B.inc || []).length)) return ivpMsg_('No hay elementos seleccionados para descargar.', '#b91c1c'); IVP.busy = true; ivpMsg_('Generando el PDF…');
   try { const { pdf, nombre } = await (inv ? ivpPdfInv_(B) : ivpPdf_(B)); pdf.save(nombre); ivpMsg_('Listo: se descargó ' + nombre, '#15803d'); }
   catch (e) { ivpMsg_('No se pudo generar el PDF: ' + (e.message || e), '#b91c1c'); }
   finally { IVP.busy = false; }
 };
 window.ivpEnviar_ = async function () { if (!ivpListo_()) { IVP.wa = false; return ivpMsg_('Primero oprime «Validar y generar tareas»: el PDF y el envío se activan cuando los elementos seleccionados ya tienen su tarea.', '#b45309'); } 
-  const inv = IVP.tab !== 'mant', B = ivpSelDatos_(inv ? 'inv' : 'mant'); if (IVP.busy) return; if (!B || !B.n) return ivpMsg_('No hay elementos seleccionados para enviar.', '#b91c1c'); const tels = [...IVP.dest];
+  const inv = IVP.tab !== 'mant', B = ivpSelDatos_(inv ? 'inv' : 'mant'); if (IVP.busy) return; if (!B || (!B.n && !(B.inc || []).length)) return ivpMsg_('No hay elementos seleccionados para enviar.', '#b91c1c'); const tels = [...IVP.dest];
   if (!tels.length) { ivpMsg_('Marca al menos una persona.', '#b91c1c'); return; }
   const L = typeof arptTels_ === 'function' ? arptTels_() : [], nom = t => (L.find(x => x.t === t) || {}).n || t;
   if (!confirm(`Se enviará ${inv ? 'la lista de inventarios' : 'la bitácora'} por WhatsApp a: ${tels.map(nom).join(', ')}. ¿Continuar?`)) return;
