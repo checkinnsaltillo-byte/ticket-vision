@@ -18485,6 +18485,26 @@ async function _pendRecordatoriosTick() {
     } catch (e) { console.warn("[pend-rec]", tipo, e.message); }
   }
 }
+// Prueba: manda por SMS, a UN celular de un Administrador/Supervisor, los recordatorios de tareas sin cerrar que le tocan (sus casillas). No marca nada como enviado.
+app.post("/aseo/pend/probar", async (req, res) => {
+  if (!_vOriginOk(req)) return res.status(403).json({ ok: false, error: "Origen no permitido" });
+  try {
+    const tel = String((req.body || {}).tel || "").replace(/\D/g, "").slice(-10); if (tel.length !== 10) return res.status(400).json({ ok: false, error: "Celular inválido" });
+    await _aseoAutoCfgLoad(); const cfg = _aseo.autoCfg || {}, P = cfg.perfiles || {}, tels = await _aseoTelPersonal().catch(() => []);
+    const per = tels.find(x => x.tel === tel), n = per && Object.keys(P).find(k => _aseoMismaPersona(per.nombre, k));
+    if (!n || !["admin", "supervisor"].includes(P[n].rol)) return res.status(403).json({ ok: false, error: "El celular no es de un administrador o supervisor" });
+    const hoy = _mxHoy(), tareas = await _clTareas(hoy).catch(() => []), mio = _pendDe(P[n]), out = [];
+    for (const tipo of _PEND_TIPOS) {
+      if (!mio[tipo]) { out.push({ tipo, estado: "sin casilla" }); continue; }
+      const L = tareas.filter(t => (tipo === "limpieza" ? ["limpieza", "inspeccion"].includes(t.tipo) : t.tipo === tipo) && ["pendiente", "en_proceso"].includes(t.est));
+      if (!L.length) { out.push({ tipo, estado: "sin tareas abiertas" }); continue; }
+      const txt = [`Tareas de hoy sin cerrar · ${_PEND_NOM[tipo]}`, "", ...L.slice(0, 40).map((t, k) => `${k + 1}. ${t.aloj ? t.aloj + " · " : ""}${t.titulo} — ${t.est === "en_proceso" ? "en proceso" : "pendiente"}${t.asig.length ? " · " + t.asig.map(_aseoCorto).join(", ") : " · sin asignar"}`), ...(L.length > 40 ? [`… y ${L.length - 40} más`] : [])].join("\n").slice(0, 1500);
+      try { await _vSendSms("+52" + tel, txt); out.push({ tipo, estado: "enviado", tareas: L.length }); } catch (e) { out.push({ tipo, estado: "fallo", error: String(e.message).slice(0, 160) }); }
+    }
+    console.log(`[pend-rec] prueba SMS → ${tel.slice(-4)}: ${out.map(x => x.tipo + "=" + x.estado).join(", ")}`);
+    res.json({ ok: true, out });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
 async function _aseoPend3Avisar(pendientes, recordatorio, soloA) { // soloA: (simulación) { n, t:{tel} } en seco
   const adm = soloA ? [soloA] : await _pendDest("limpieza"); if (!adm.length) return;
   const items = pendientes.map(i => ({ t: "aseo", hid: i.hid, estId: i.estId, code: i.code, nombre: i.nombre, que: "Limpieza", est: "pendiente", insp: false, aseo: i.aseo }));
