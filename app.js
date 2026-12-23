@@ -69888,8 +69888,10 @@ function icVeSup_(x) { const yo = clVerComo_() || (typeof currentUser !== 'undef
   const ks = [String(x.row.Auto_aseo || ''), ...icLigs_(x.row), ...((icVeSup_.idx || {})[x.id] || [])].filter(Boolean); return ks.some(k => ['limpieza', 'inspeccion'].includes(clTipoK_(k))); }
 function icVeSupIdx_() { const E = (window.ASEO && ASEO.extra) || {}, M = {}; Object.keys(E).forEach(k => { const e = E[k] || {}; (Array.isArray(e.incIds) ? e.incIds : e.incId ? [e.incId] : []).forEach(i => { (M[String(i)] = M[String(i)] || []).push(k); }); }); icVeSup_.idx = M; }
 function clEsMio_(nombres) { const yo = clVerComo_() || (typeof currentUser !== 'undefined' && currentUser) || ''; return clVeTodo_(yo) || (nombres || []).some(n => clMisma_(n, yo)); }
+const CK_PRUEBA_SOLO = ['Andrés Carreón Lozano']; // v2888 (pedido expreso del dueño): el botón «🧪 Prueba» solo lo ve esta persona
 function ckVerComoHtml_() {
   if (!clEsAdminReal_()) return '';
+  if (!CK_PRUEBA_SOLO.some(n => clMisma_(n, (typeof currentUser !== 'undefined' && currentUser) || ''))) return '';
   const on = !!ASEO.pruebaOn, v = clVerComo_();
   const L = typeof pzNombres_ === 'function' ? pzNombres_() : [];
   return `<button type="button" class="ck-pb ${on ? 'on' : ''}" onclick="ckPrueba_()" title="Ver el Operaciones como lo vería otra persona">🧪 Prueba</button>${on ? `<label class="ck-vc-l">Ver como:<select class="ck-vc-s" onchange="ckVerComo_(this.value)"><option value="">— Elige a alguien —</option>${L.map(n => `<option ${n === v ? 'selected' : ''}>${pcEsc(n)}</option>`).join('')}</select></label>${v ? `<span class="ck-vc-tag">${clEsAdminNombre_(v) ? 'Administrador' : 'Empleado'}</span>` : ''}` : ''}`;
