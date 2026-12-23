@@ -63994,11 +63994,12 @@ window.aseoNocheRegla_ = async function (hid, on) {
 // Botón de la barra "Publicar en guías": marca o desmarca la casilla Publicado de TODAS las cards en pantalla.
 // v2641 · Toggle general «Cerrar noches» de la barra (junto a «Publicar»): enciende/apaga la regla en TODOS los alojamientos.
 // v2651 · «Programar limpiezas» solo se muestra con el tipo «Limpieza».
+const ASEO_PROG_OCULTO = true; // v2890: botón «Programar limpiezas» oculto por el momento (pedido del dueño); poner false para volver a mostrarlo
 function aseoProgPaint_() { const p = document.getElementById('aseo-prog-btn');
   try { const pers = typeof clModoPersonal_ === 'function' && clModoPersonal_(), ve = pers && clCap_('crear'); let c = document.getElementById('aseo-crear-btn');
     if (ve && !c && p && p.parentNode) { c = document.createElement('button'); c.type = 'button'; c.id = 'aseo-crear-btn'; c.className = 'cl-keep'; c.title = 'Crear una tarea de limpieza o inspección'; c.textContent = '＋ Nueva tarea'; c.onclick = () => atForm_();
       c.style.cssText = 'flex:none;height:36px;box-sizing:border-box;padding:0 13px;margin-left:8px;border-radius:10px;border:1px solid #4f46e5;background:#fff;color:#4f46e5;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap'; p.parentNode.insertBefore(c, p.nextSibling); }
-    if (c) c.style.display = ve ? '' : 'none'; } catch (_) {} if (p) p.style.display = ['limpieza', 'inspeccion'].includes(window.ASEO && ASEO.sub) || (typeof clModoPersonal_ === 'function' && clModoPersonal_() && clCap_('programar')) ? '' : 'none'; }
+    if (c) c.style.display = ve ? '' : 'none'; } catch (_) {} if (p && ASEO_PROG_OCULTO) { p.style.setProperty('display', 'none', 'important'); return; } if (p) p.style.display = ['limpieza', 'inspeccion'].includes(window.ASEO && ASEO.sub) || (typeof clModoPersonal_ === 'function' && clModoPersonal_() && clCap_('programar')) ? '' : 'none'; }
 function aseoCnPaint_() {
   aseoProgPaint_();
   const b = document.getElementById('aseo-cn-btn'); if (!b) return;
