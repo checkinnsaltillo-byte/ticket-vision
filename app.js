@@ -72596,7 +72596,7 @@ function npIvpaG_(k, tit) {
         <div>${lb('Desde' + (p.tipo === 'bimestral' ? ' (mes de inicio)' : ''))}<input type="date" class="at-in" style="width:auto;padding:7px 10px;font-size:13px" value="${pcEsc(p.inicio || '')}" onchange="npIvpa_('${k}','inicio',this.value)"></div>
         <div>${lb('Hasta (opcional)')}<input type="date" class="at-in" style="width:auto;padding:7px 10px;font-size:13px" value="${pcEsc(p.fin || '')}" onchange="npIvpa_('${k}','fin',this.value)"></div>
         <div>${lb('Hora')}<select class="at-in" style="width:auto;padding:7px 10px;font-size:13px" onchange="npIvpa_('${k}','hora',this.value)">${ops.map(o => `<option value="${o}" ${o === hora ? 'selected' : ''}>🕐 ${npHTxt_(o)}</option>`).join('')}</select></div>
-        <div>${lb('Día que se envía')}<select class="at-in" style="width:auto;padding:7px 10px;font-size:13px" onchange="npIvpa_('${k}','dia',this.value)"><option value="hoy" ${c.dia === 'sig' ? '' : 'selected'}>Día en curso</option><option value="sig" ${c.dia === 'sig' ? 'selected' : ''}>Día siguiente</option></select></div>
+        <div>${lb('Programación que se envía')}<select class="at-in" style="width:auto;padding:7px 10px;font-size:13px" title="El mensaje sale el día en curso a la hora definida; aquí eliges de qué día es la programación que trae el PDF" onchange="npIvpa_('${k}','dia',this.value)"><option value="hoy" ${c.dia === 'sig' ? '' : 'selected'}>Del día en curso</option><option value="sig" ${c.dia === 'sig' ? 'selected' : ''}>Del día siguiente</option></select></div>
       </div></div></div>`;
 }
 window.npIvpa_ = async function (k, campo, v) {
