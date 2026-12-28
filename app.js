@@ -9328,6 +9328,7 @@ window.clSubIr_ = function (k) {
   clSubMenuCerrar_();
   const mA = document.getElementById('module-aseo'), vis = mA && !mA.classList.contains('hidden');
   if (!vis) { switchModule(k === 'mantenimiento' ? 'mantenimiento' : 'aseo'); if (k === 'mantenimiento') return; }
+  if (window.ASEO) ASEO.fTipo = [];
   clSub_(k);
 };
 // Submenú de Tareas: «Todos» = todos los tipos; los demás, solo su tipo. Mantenimiento usa su sección (reportes técnicos).
@@ -70861,6 +70862,8 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   const fPr = ASEO.fPrio || [];
   const prioHtml = `<div class="mv-pf ad-prf"><small>⚑ Prioridad:</small>${PRIO4_ORD.map(k => `<button type="button" class="mv-pf-c ad-pr ${fPr.includes(k) ? 'on' : ''}" onclick="adPrioFiltro_('${k}')">${prio4Html_(k, true)} ${PRIO4[k].t}<b>${todos.filter(I => prioDe(I) === k).length}</b></button>`).join('')}${fPr.length ? '<button type="button" class="mv-pf-x" onclick="ASEO.fPrio=[];aseoRender_()">Quitar filtro</button>' : ''}</div>`;
   const tipoHtml = `<div class="mv-pf ad-prf"><small>🏷️ Tipo:</small>${Object.entries(AT_DEPTO).map(([k, D]) => `<button type="button" class="mv-pf-c ad-pr ad-ty ${fT.includes(k) ? 'on' : ''}" style="--tc:${D.c}" onclick="adTipoToggle_('${k}')"><i></i>${D.t}<b>${todos.filter(I => tipoDe(I) === k).length}</b></button>`).join('')}${fT.length ? '<button type="button" class="mv-pf-x" onclick="ASEO.fTipo=[];aseoRender_()">Quitar filtro</button>' : ''}</div>`;
+  // v2895: en «Limpieza e inspección» el filtro Tipo distingue Limpieza de Inspección
+  const tipoLI = `<div class="mv-pf ad-prf"><small>🏷️ Tipo:</small>${['limpieza', 'inspeccion'].map(k => `<button type="button" class="mv-pf-c ad-pr ad-ty ${fT.includes(k) ? 'on' : ''}" style="--tc:${AT_DEPTO[k].c}" onclick="adTipoToggle_('${k}')"><i></i>${AT_DEPTO[k].t}<b>${todos.filter(I => tipoDe(I) === k).length}</b></button>`).join('')}${fT.length ? '<button type="button" class="mv-pf-x" onclick="ASEO.fTipo=[];aseoRender_()">Quitar filtro</button>' : ''}</div>`;
   ver.length = 0; verT.forEach(I => ver.push(I));
   { // Grupos: cards que comparten alguna incidencia (una card puede tener varias).
     const par = new Map(ver.map(I => [I, I])), raiz = I => { while (par.get(I) !== I) I = par.get(I); return I; }, porId = new Map();
@@ -71021,7 +71024,7 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   const nFil = (MP ? 0 : (ASEO.fPers || []).length) + fP.length + fT.length + fPr.length + (ASEO.verArch ? 1 : 0);
   const archHtml = nArch && !MP ? `<div class="mv-pf ad-prf"><small>🗄 Archivadas:</small><button type="button" class="mv-pf-c ad-pr ${ASEO.verArch ? 'on' : ''}" onclick="ASEO.verArch=!ASEO.verArch;aseoRender_()">Ver archivadas<b>${nArch}</b></button></div>` : '';
   ASEO._hamHtml = `<button type="button" class="ad-ham ${ASEO.filtrosAb ? 'on' : ''}" onclick="adFiltrosToggle_()" title="${ASEO.filtrosAb ? 'Ocultar filtros' : 'Mostrar filtros'}${nFil ? ` (${nFil} activo${nFil === 1 ? '' : 's'})` : ''}">☰${nFil ? `<b>${nFil}</b>` : ''}</button>`;
-  ASEO._filtrosHtml = ASEO.filtrosAb ? `<div class="ad-gfil">${filtroHtml}${propHtml}${ASEO.sec === 'aseo' ? '' : tipoHtml}${prioHtml}${archHtml}</div>` : '';
+  ASEO._filtrosHtml = ASEO.filtrosAb ? `<div class="ad-gfil">${filtroHtml}${propHtml}${ASEO.sec === 'aseo' ? (ASEO.sub === 'limpieza' ? tipoLI : '') : tipoHtml}${prioHtml}${archHtml}</div>` : '';
   ASEO._segVHtml = segV;
   // Vista «Semana» (planeador): col. 1 = tareas sin fecha (fija); col. 2–8 = lunes a domingo de la semana elegida. Arrastrar una card a un día le asigna esa fecha.
   const semanaHtml = () => {
