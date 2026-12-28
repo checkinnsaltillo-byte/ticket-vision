@@ -70171,6 +70171,8 @@ function axArchDia_(k, dia) {
   const dep = b ? _pagosDateIso(b.DateDeparture) : '';
   return !(dep && dep > d0);
 }
+// v2899: «Ocultar» vale para el día en que se ocultó; si la tarea pasa al día siguiente, vuelve a verse.
+function axOcDia_(k, dia) { const ex = axEx_(k); if (!ex.oculta) return false; let d0 = ex.ocDia || ''; if (!d0 && ex.ocAt) { const d = new Date(ex.ocAt); if (!isNaN(d)) d0 = d.toLocaleDateString('en-CA', { timeZone: 'America/Monterrey' }); } return !d0 || !dia || dia <= d0; }
 function axCO_(k, auto) { const e = axEx_(k); return typeof e.checkout === 'boolean' ? e.checkout : !!auto; }
 // Tipo de servicio: Check-out · Correctivo · Preventivo · General (aseo/extra.json: checkout / correctivo / preventivo).
 const AX_SRV = [['checkout', '⇥ Check-out', '#0f766e'], ['correctivo', '🛠 Correctivo', '#b45309'], ['preventivo', '🛡 Preventivo', '#0369a1'], ['general', 'General', '#9aa1ad']];
@@ -70732,7 +70734,7 @@ function adCard_(I) {
     <div class="mv bw-mvw">${movS}</div>
     ${bwEvHtml_(I)}
     </div>
-    <div class="r3" ${(info && noAdm) || (noAdm && typeof clEsSup_ === 'function' && !clEsSup_()) ? 'style="display:none!important"' : ''}><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}</div>
+    <div class="r3" ${(info && noAdm) || (noAdm && typeof clEsSup_ === 'function' && !clEsSup_()) ? 'style="display:none!important"' : ''}><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch || I.oc ? 'Regresar esta card al tablero' : 'Ocultar o eliminar (archivar) esta card'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!(I.arch || I.oc)})">${I.arch || I.oc ? '↩' : '🗑'}</button>${I.depto === 'limpieza' && I.hid ? rbCardRetBtn_('A' + I.hid, I._dia || aseoDia_()) : ''}${axIncMini_(I.asigId, I.hid, aseoDia_())}</div>
     ${(ids => ids.length ? `<div class="ad-incrow"><button type="button" class="ad-incchip" title="Ver la incidencia" onclick="event.stopPropagation();axIncAbrir_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}','${aseoDia_()}')">⚠️ ${ids.length > 1 ? `Incidencias (${ids.length})` : 'Incidencia'}${ids.some(id => { const r = axIncRow_(id); return r && icLigsVal_(r).length; }) ? ' (tarea)' : ''}</button></div>` : '')(axEx_(I.asigId).incidencia ? axIncActivas_(I.asigId) : [])}
     ${I._obS ? '' : axObjChipRow_(I)}
     ${info ? '' : adEstRapido_(I.asigId, I.hid, I.selE, false, false) + plB}
@@ -70752,16 +70754,17 @@ function adCard_(I) {
     </div>
     <div class="r3 ad-r3w">${(h => h ? `<div class="ad-chd">${h}</div>` : '')(axFila_(I.asigId, I.g.sal.length > 0, I.hid, aseoDia_()) + axObjFila_(I) + axNocheFila_(I))}</div>
     ${info ? '' : adEstRapido_(I.asigId, I.hid, I.selE, false, false) + plB}
-    <span class="ad-r3b ad-ft" ${info && noAdm ? 'style="display:none!important"' : ''}><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch ? 'Regresar esta card al tablero' : 'Archivar esta card (sale del tablero)'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!I.arch})">${I.arch ? '↩' : '🗑'}</button><button type="button" class="ax-mini ${axEx_(I.asigId).incidencia ? 'on' : ''}" title="Incidencias de esta tarea" onclick="event.stopPropagation();adAbrirSolo_('${pcEsc(I.k)}','otros')">＋⚠</button>${axObjMini_(I)}${nsIco}${axEstadoMini_(I)}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span>
+    <span class="ad-r3b ad-ft" ${info && noAdm ? 'style="display:none!important"' : ''}><span class="sp"></span><button type="button" class="ad-arch" title="${I.arch || I.oc ? 'Regresar esta card al tablero' : 'Ocultar o eliminar (archivar) esta card'}" onclick="event.stopPropagation();adArchivar_('${pcEsc(I.asigId)}','${pcEsc(String(I.hid || ''))}',${!(I.arch || I.oc)})">${I.arch || I.oc ? '↩' : '🗑'}</button><button type="button" class="ax-mini ${axEx_(I.asigId).incidencia ? 'on' : ''}" title="Incidencias de esta tarea" onclick="event.stopPropagation();adAbrirSolo_('${pcEsc(I.k)}','otros')">＋⚠</button>${axObjMini_(I)}${nsIco}${axEstadoMini_(I)}${guia}<button type="button" class="ad-det" onclick="event.stopPropagation();adAbrir_('${pcEsc(I.k)}')">Detalles</button></span>
   </div>`;
 }
 // ── Tablero: indicadores + filtro de personal + 4 columnas por estado ──
 function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   const infos0 = gs.map(g => { if (!g.__dia) return adInfo_(g, hoy, { esHoy }); /* las reprogramadas a hoy también son del día en curso (guía, avisos) */
     const I = adInfo_(g, g.__dia, { esHoy: g.__dia === aseoHoyIso_() }); I._dia = g.__dia; return I; }); // semana/mes: una card por día
-  infos0.forEach(I => { I.arch = axArchDia_(I.asigId, I._dia || hoy); });
+  infos0.forEach(I => { I.arch = axArchDia_(I.asigId, I._dia || hoy); I.oc = !I.arch && axOcDia_(I.asigId, I._dia || hoy); });
   const nArch = infos0.filter(I => I.arch).length; if (!nArch) ASEO.verArch = false;
-  const infos = infos0.filter(I => ASEO.verArch ? I.arch : !I.arch); // archivadas: solo con «🗄 Ver archivadas»
+  const nOc = infos0.filter(I => I.oc).length; if (!nOc) ASEO.verOc = false; // v2899: ocultas (siguen activas para el bot)
+  const infos = infos0.filter(I => ASEO.verArch ? I.arch : ASEO.verOc ? I.oc : !I.arch && !I.oc); // archivadas / ocultas: solo con su «Ver…»
   ASEO._cardsHid = new Map(); infos0.forEach(I => { const k = String(I.hid || ''); if (k && !ASEO._cardsHid.has(k)) ASEO._cardsHid.set(k, I); }); // para los avisos de las tareas con reserva
   // Filtro de propiedad (varias a la vez; sin selección = todas) + vista por estado o por propiedad.
   const propDe = I => mvPropiedadDe_(I.g).replace(/^Calle\s+/i, '');
@@ -71021,10 +71024,11 @@ function adTablero_(gs, gsF, hoy, esHoy, filtroHtml) {
   ASEO._kpisHtml = kpis; // se pintan arriba del calendario y de las cards (#aseo-top)
   if (ASEO._nVer !== ver.length) { ASEO._nVer = ver.length; if (MP) setTimeout(() => { try { clNavPaint_(); } catch (_) {} }, 0); } // v2685: menú del personal según cards
   // Filtros generales (cards + calendario) detrás del botón ☰ — contraídos por defecto.
-  const nFil = (MP ? 0 : (ASEO.fPers || []).length) + fP.length + fT.length + fPr.length + (ASEO.verArch ? 1 : 0);
-  const archHtml = nArch && !MP ? `<div class="mv-pf ad-prf"><small>🗄 Archivadas:</small><button type="button" class="mv-pf-c ad-pr ${ASEO.verArch ? 'on' : ''}" onclick="ASEO.verArch=!ASEO.verArch;aseoRender_()">Ver archivadas<b>${nArch}</b></button></div>` : '';
+  const nFil = (MP ? 0 : (ASEO.fPers || []).length) + fP.length + fT.length + fPr.length + (ASEO.verArch ? 1 : 0) + (ASEO.verOc ? 1 : 0);
+  const archHtml = nArch && !MP ? `<div class="mv-pf ad-prf"><small>🗄 Archivadas:</small><button type="button" class="mv-pf-c ad-pr ${ASEO.verArch ? 'on' : ''}" onclick="ASEO.verArch=!ASEO.verArch;ASEO.verOc=false;aseoRender_()">Ver archivadas<b>${nArch}</b></button></div>` : '';
+  const ocHtml = nOc && !MP ? `<div class="mv-pf ad-prf"><small>🙈 Ocultas:</small><button type="button" class="mv-pf-c ad-pr ${ASEO.verOc ? 'on' : ''}" title="Cards ocultas de la pantalla; siguen activas para el bot y los avisos" onclick="ASEO.verOc=!ASEO.verOc;ASEO.verArch=false;aseoRender_()">Ver ocultas<b>${nOc}</b></button></div>` : '';
   ASEO._hamHtml = `<button type="button" class="ad-ham ${ASEO.filtrosAb ? 'on' : ''}" onclick="adFiltrosToggle_()" title="${ASEO.filtrosAb ? 'Ocultar filtros' : 'Mostrar filtros'}${nFil ? ` (${nFil} activo${nFil === 1 ? '' : 's'})` : ''}">☰${nFil ? `<b>${nFil}</b>` : ''}</button>`;
-  ASEO._filtrosHtml = ASEO.filtrosAb ? `<div class="ad-gfil">${filtroHtml}${propHtml}${ASEO.sec === 'aseo' ? (ASEO.sub === 'limpieza' ? tipoLI : '') : tipoHtml}${prioHtml}${archHtml}</div>` : '';
+  ASEO._filtrosHtml = ASEO.filtrosAb ? `<div class="ad-gfil">${filtroHtml}${propHtml}${ASEO.sec === 'aseo' ? (ASEO.sub === 'limpieza' ? tipoLI : '') : tipoHtml}${prioHtml}${ocHtml}${archHtml}</div>` : '';
   ASEO._segVHtml = segV;
   // Vista «Semana» (planeador): col. 1 = tareas sin fecha (fija); col. 2–8 = lunes a domingo de la semana elegida. Arrastrar una card a un día le asigna esa fecha.
   const semanaHtml = () => {
@@ -71263,8 +71267,21 @@ window.adKpiMas_ = function (btn, key) {
   setTimeout(() => { const out = e => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('mousedown', out); } }; document.addEventListener('mousedown', out); }, 0);
 };
 window.adArchivar_ = function (k, hid, on) {
-  if (!confirm(on ? '¿Archivar esta card? Sale del tablero y de las listas del bot. Puedes verla en ☰ › Ver archivadas.' : '¿Regresar esta card al tablero?')) return;
-  axSet_(k, on && !ASEO._rango ? { archivada: true, archDia: aseoDia_() } : { archivada: !!on }, hid);
+  if (!on) { if (!confirm('¿Regresar esta card al tablero?')) return; axSet_(k, { archivada: false, oculta: false }, hid); return; }
+  // v2899: dos opciones — Ocultar (sigue activa para el bot) o Eliminar (archivar: sale también del bot).
+  const old = document.getElementById('ad-archq'); if (old) old.remove();
+  const m = document.createElement('div'); m.id = 'ad-archq';
+  m.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  const bt = 'display:block;width:100%;text-align:left;border:1px solid #e2e8f0;background:#fff;border-radius:12px;padding:12px 14px;margin-top:10px;cursor:pointer;font:inherit';
+  m.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:380px;width:100%;padding:18px 18px 14px;box-shadow:0 20px 50px rgba(15,23,42,.3)" onclick="event.stopPropagation()">
+    <div style="font-weight:700;font-size:15.5px;color:#0f172a">¿Qué quieres hacer con esta card?</div>
+    <button type="button" data-a="oc" style="${bt}"><b style="font-size:14px;color:#0f172a">🙈 Ocultar</b><div style="font-size:12px;color:#64748b;margin-top:3px;line-height:1.35">Solo sale de la pantalla. Sigue activa: si no se termina, el bot pregunta y pasa al día siguiente. Se ve en ☰ › Ver ocultas.</div></button>
+    <button type="button" data-a="ar" style="${bt}"><b style="font-size:14px;color:#b91c1c">🗑 Eliminar (archivar)</b><div style="font-size:12px;color:#64748b;margin-top:3px;line-height:1.35">Sale del tablero y de las listas, avisos y resúmenes del bot. Se ve en ☰ › Ver archivadas.</div></button>
+    <div style="text-align:right;margin-top:12px"><button type="button" data-a="x" style="border:0;background:transparent;color:#475569;font:inherit;font-weight:600;padding:6px 8px;cursor:pointer">Cancelar</button></div></div>`;
+  m.onclick = e => { const b = e.target.closest('[data-a]'), a = b ? b.dataset.a : (e.target === m ? 'x' : ''); if (!a) return; m.remove();
+    if (a === 'oc') axSet_(k, ASEO._rango ? { oculta: true } : { oculta: true, ocDia: aseoDia_() }, hid);
+    else if (a === 'ar') axSet_(k, ASEO._rango ? { archivada: true } : { archivada: true, archDia: aseoDia_() }, hid); };
+  document.body.appendChild(m);
 };
 window.adFiltrosToggle_ = function () { ASEO.filtrosAb = !ASEO.filtrosAb; aseoRender_(); };
 window.adAbrir_ = function (k, dia, origen) {
@@ -72487,6 +72504,7 @@ const NP_REGLAS = [
     '<b>Estados de la card:</b> Pendiente · En proceso · Terminado · Inspeccionado. «Terminado» va en dos pasos con el mismo botón: 1er clic = terminado (por validar), 2º clic = validado (✓ Term.), otro clic quita la validación. Los demás no requieren validación. «Inspeccionado» pide confirmación.',
     '<b>Incidencia en una card:</b> aparece debajo de la card en un recuadro rojo; si sigue abierta y no tiene tarea correctiva, el enlace «🛠 Crear tarea» abre directo esa sección.',
     '<b>Archivar una card:</b> sale del tablero, de los KPIs y de las listas, resúmenes y avisos del bot. Se ven en ☰ › «Ver archivadas», donde se pueden desarchivar.',
+    '<b>Ocultar una card:</b> solo sale de la pantalla ese día; sigue activa para el bot, los avisos y el paso al día siguiente. Se ven en ☰ › «Ver ocultas».',
     '<b>🧪 Prueba · Ver como:</b> junto al título del Operaciones, un administrador puede ver la pantalla como la vería cualquier persona del personal (sus permisos y asignaciones). El borde punteado ámbar indica que estás en prueba; lo que hagas se guarda a tu nombre.',
     '<b>Marcas en las listas:</b> ✱ = entra huésped hoy (prioridad) · ✱✱ = además la reserva pide entrada temprana.',
     '<b>Orden de las listas del bot:</b> agrupadas por propiedad, sin intercalar (todas las de José Cárdenas juntas, luego las de Cumbres…). Va primero la propiedad con la tarea más urgente. Dentro de cada propiedad, primero la <b>entrada más temprana</b> (hora de la entrada temprana o 3:00 p.m.) y al final la <b>salida más tardía</b> (hora de la salida tardía o 10:00 a.m.). Las que no tienen entrada ese día van después.',

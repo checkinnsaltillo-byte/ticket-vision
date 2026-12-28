@@ -17590,6 +17590,8 @@ app.post("/aseo/extra", async (req, res) => {
       if (typeof b.correctivo === "boolean") cur.correctivo = b.correctivo; // Tipo de servicio: Check-out · Correctivo · Preventivo · General
       if (typeof b.preventivo === "boolean") cur.preventivo = b.preventivo;
       if (typeof b.archivada === "boolean") { if (b.archivada) { cur.archivada = true; cur.archAt = new Date().toISOString(); cur.archBy = user; if (/^\d{4}-\d{2}-\d{2}$/.test(String(b.archDia || ""))) cur.archDia = String(b.archDia); else delete cur.archDia; } else { delete cur.archivada; delete cur.archDia; } } // tarea archivada con su incidencia
+      // v2899: «Ocultar» solo quita la card de la pantalla ese día; sigue activa para el bot, los avisos y el paso al día siguiente.
+      if (typeof b.oculta === "boolean") { if (b.oculta) { cur.oculta = true; cur.ocAt = new Date().toISOString(); cur.ocBy = user; if (/^\d{4}-\d{2}-\d{2}$/.test(String(b.ocDia || ""))) cur.ocDia = String(b.ocDia); else delete cur.ocDia; } else { delete cur.oculta; delete cur.ocDia; } }
       if (typeof b.incidencia === "boolean") { cur.incidencia = b.incidencia; cur.incBy = user; cur.incAt = new Date().toISOString(); if (!b.incidencia) delete cur.incId; }
       if (typeof b.incId === "string" && b.incId) cur.incId = b.incId.replace(/[^\w-]/g, "").slice(0, 60); // incidencia ligada (Check-Flow › Incidencias)
       if (Array.isArray(b.incIds)) { // varias incidencias por card
@@ -17621,6 +17623,7 @@ app.post("/aseo/extra", async (req, res) => {
       if (["checkout", "correctivo", "preventivo"].some(k => typeof b[k] === "boolean")) H.push(["Tipo de servicio", srvDe(a), srvDe(n)]);
       if (typeof b.incidencia === "boolean") H.push(["Incidencia", a.incidencia ? "Reportada" : "Sin incidencia", n.incidencia ? "Reportada" : "Sin incidencia"]);
       if (typeof b.archivada === "boolean") H.push(["Archivada", !!a.archivada, !!n.archivada]);
+      if (typeof b.oculta === "boolean") H.push(["Oculta", !!a.oculta, !!n.oculta]);
       if (typeof b.notas === "string" && String(a.notas || "") !== String(n.notas || "")) H.push(["Notas", String(a.notas || "—").slice(0, 120), String(n.notas || "—").slice(0, 120)]);
       if (Array.isArray(b.rel)) { const t = L => (L || []).map(x => `${x.dir === "a" ? "se cambia a" : "viene de"} ${x.n || x.hid}${x.guest ? " (" + x.guest + ")" : ""}`).join(", ") || "—"; if (t(a.rel) !== t(n.rel)) H.push(["Reservas relacionadas", t(a.rel).slice(0, 200), t(n.rel).slice(0, 200)]); }
       if (typeof b.comentarios === "string" && String(a.comentarios || "") !== String(n.comentarios || "")) H.push(["Comentarios", String(a.comentarios || "—").slice(0, 120), String(n.comentarios || "—").slice(0, 120)]);
