@@ -71285,7 +71285,7 @@ window.adArchivar_ = function (k, hid, on) {
   document.body.appendChild(m);
 };
 // v2904: selector «Limpieza e inspección / Limpieza / Inspección» a la derecha de «Vista»; solo en Tareas › Todos y Tareas › Limpieza e inspección.
-function liSelOn_() { return !!window.ASEO && ASEO.sec === 'aseo' && (!ASEO.sub || ASEO.sub === 'todos' || ASEO.sub === 'limpieza'); }
+function liSelOn_() { return !!window.ASEO && (ASEO.sec === 'todos' || (ASEO.sec === 'aseo' && (!ASEO.sub || ASEO.sub === 'todos' || ASEO.sub === 'limpieza'))); }
 function liSelPaint_() {
   const vw = document.getElementById('aseo-vw'); if (!vw) return;
   let el = document.getElementById('aseo-li');
