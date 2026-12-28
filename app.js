@@ -71273,7 +71273,7 @@ window.adArchivar_ = function (k, hid, on) {
   const m = document.createElement('div'); m.id = 'ad-archq';
   m.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px';
   const bt = 'display:block;width:100%;text-align:left;border:1px solid #e2e8f0;background:#fff;border-radius:12px;padding:12px 14px;margin-top:10px;cursor:pointer;font:inherit';
-  m.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:380px;width:100%;padding:18px 18px 14px;box-shadow:0 20px 50px rgba(15,23,42,.3)" onclick="event.stopPropagation()">
+  m.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:380px;width:100%;padding:18px 18px 14px;box-shadow:0 20px 50px rgba(15,23,42,.3)">
     <div style="font-weight:700;font-size:15.5px;color:#0f172a">¿Qué quieres hacer con esta card?</div>
     <button type="button" data-a="oc" style="${bt}"><b style="font-size:14px;color:#0f172a">🙈 Ocultar</b><div style="font-size:12px;color:#64748b;margin-top:3px;line-height:1.35">Solo sale de la pantalla. Sigue activa: si no se termina, el bot pregunta y pasa al día siguiente. Se ve en ☰ › Ver ocultas.</div></button>
     <button type="button" data-a="ar" style="${bt}"><b style="font-size:14px;color:#b91c1c">🗑 Eliminar (archivar)</b><div style="font-size:12px;color:#64748b;margin-top:3px;line-height:1.35">Sale del tablero y de las listas, avisos y resúmenes del bot. Se ve en ☰ › Ver archivadas.</div></button>
